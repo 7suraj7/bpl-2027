@@ -191,13 +191,13 @@ $("publishAnnouncement").onclick=async()=>{
 startAnnouncementListener();
 
 const teamPlayers={
- "M.S. Strikers":["गुरुनाथ गोवारी","नैतिक डुकले","भावेश गोवारी","शुभम पवार","सुधाकर बुंधे","महेंद्र गोवारी","बाळू भिमरा","रोहन डुकले","बळीराम पवार","किरण पवार"],
- "Tanmay Fighter":["अक्षय गोवारी","उमेश डुकले","मंगेश गोवारी","दिपक बुंधे","विजय गोवारी","अनिल डुकले","संदिप डुकले","संजय गोवारी (1)","श्रेयश बसवत","रोहित भंडारी","निलेश रिंजड","विकास बसवत"],
- "Advocate Panther":["रोशन गोवारी","महेश जाधव","कल्पेश रिंजड","स्वराज गोवारी","विराज भंडारी","गौरव गोवारी","प्रशांत गोवारी","अविनाश गोवारी","कृपेश बसवत","विकास जाधव","नितेश गोवारी","विघ्नेश रीन्जड"],
- "Aai Ekvira":["शिलेन रिंजड","विशाल निसाळ","सुरेश जाधव","कल्पेश गोवारी","हेमंत गोवारी","श्रीधर गोवारी","विठ्ठल भिमरा","मंगेश रिंजड","पंकज रिंजड","सुमित गोवारी"],
- "Harsh 11":["किशोर गोवारी","महेश गोवारी","रतीश धापशी","प्रेम धापशी","भारत धापशी","प्रवीण धापशी","समाधान धापशी","शंकर पवार","सुरज धापशी","उल्हास धापशी","समीर धापशी","संजय धापशी","पंकज धापशी","अविनाश निसाळ","निरज धापशी"],
- "Mauli Panthers":["विनोद बुंधे","मनोज डुकले","आकाश गोवारी","युवराज निसाळ","निलेश बुंधे","प्रल्हाद गोवारी","राहुल पवार","सचिन पवार","अविनाश सुतार","गुरु पवार"],
- "Devanshi 11":["दामोदर भोईर","जगदीश भंडारी","कुणाल कोरडा","योगेश डुकले","शांताराम भोईर","उत्तम भंडारी","सागर गोवारी","योगेश भंडारी","नवनाथ डुकले","एकनाथ डुकले","संतोष भोईर","सागर भंडारी","स्वप्नील भंडारी"]
+ "M.S. Strikers":["मयूर सुतार","दिलीप सुतार","गुरुनाथ गोवारी","नैतिक डुकले","भावेश गोवारी","शुभम पवार","सुधाकर बुंधे","महेंद्र गोवारी","बाळू भिमरा","रोहन डुकले","बळीराम पवार","किरण पवार"],
+ "Tanmay Fighter":["महेंद्र गोवारी","जिग्नेश बसवत","अक्षय गोवारी","उमेश डुकले","मंगेश गोवारी","दिपक बुंधे","विजय गोवारी","अनिल डुकले","संदिप डुकले","संजय गोवारी (1)","श्रेयश बसवत","रोहित भंडारी","निलेश रिंजड","विकास बसवत"],
+ "Advocate Panther":["संजन गोवारी","मयूर गोवारी","रोशन गोवारी","महेश जाधव","कल्पेश रिंजड","स्वराज गोवारी","विराज भंडारी","गौरव गोवारी","प्रशांत गोवारी","अविनाश गोवारी","कृपेश बसवत","विकास जाधव","नितेश गोवारी","विघ्नेश रीन्जड"],
+ "Aai Ekvira":["राहुल सुतार","पिंट्या सुतार","शिलेन रिंजड","विशाल निसाळ","सुरेश जाधव","कल्पेश गोवारी","हेमंत गोवारी","श्रीधर गोवारी","विठ्ठल भिमरा","मंगेश रिंजड","पंकज रिंजड","सुमित गोवारी"],
+ "Harsh 11":["कल्पेश धापशी","सुभाष भोईर","किशोर गोवारी","महेश गोवारी","रतीश धापशी","प्रेम धापशी","भारत धापशी","प्रवीण धापशी","समाधान धापशी","शंकर पवार","सुरज धापशी","उल्हास धापशी","समीर धापशी","संजय धापशी","पंकज धापशी","अविनाश निसाळ","निरज धापशी"],
+ "Mauli Panthers":["रतीश गोवारी","कुणाल गोवारी","विनोद बुंधे","मनोज डुकले","आकाश गोवारी","युवराज निसाळ","निलेश बुंधे","प्रल्हाद गोवारी","राहुल पवार","सचिन पवार","अविनाश सुतार","गुरु पवार"],
+ "Devanshi 11":["राकेश डुकले","राहुल डुकले","दामोदर भोईर","जगदीश भंडारी","कुणाल कोरडा","योगेश डुकले","शांताराम भोईर","उत्तम भंडारी","सागर गोवारी","योगेश भंडारी","नवनाथ डुकले","एकनाथ डुकले","संतोष भोईर","सागर भंडारी","स्वप्नील भंडारी"]
 };
 const fixtures=[
 [1,"Aai Ekvira","Tanmay Fighter"],[2,"Harsh 11","Mauli Panthers"],[3,"Devanshi 11","M.S. Strikers"],[4,"Tanmay Fighter","Harsh 11"],[5,"Advocate Panther","Aai Ekvira"],[6,"Mauli Panthers","Devanshi 11"],[7,"M.S. Strikers","Advocate Panther"],[8,"Aai Ekvira","Mauli Panthers"],
@@ -306,7 +306,7 @@ function showScore(s){
 }
 function fillPlayerSelect(id,team,selected){
  const el=$(id);el.innerHTML='<option value="">Select player</option>';
- (teamPlayers[team]||[]).forEach(name=>{const o=document.createElement("option");o.value=name;o.textContent=name;el.append(o)});
+ [...new Set(teamPlayers[team]||[])].forEach(name=>{const o=document.createElement("option");o.value=name;o.textContent=name;el.append(o)});
  if(selected&&[...el.options].some(o=>o.value===selected))el.value=selected;
 }
 function updateDismissedOptions(){
@@ -483,7 +483,24 @@ $("startMatch").onclick=async()=>{if(current?.finalSubmitted){alert("This match 
  if(!confirm("Start / reset Match "+n+"?\nToss winner: "+tossWinner+"\nDecision: "+(decision==="bat"?"Bat first":"Bowl first")+"\nBatting first: "+battingTeam+"\nBowling first: "+bowlingTeam))return;
  history=[];
  current={matchNumber:n,teamA:a,teamB:b,tossWinner,tossDecision:decision,innings:1,battingTeam,bowlingTeam,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},battingStats:{},bowlingStats:{},playerSetup:{},awaitingNextBowler:false,lastBowler:null,status:"live",events:[],firstInnings:null,target:null,updatedAt:new Date().toISOString()};
- await save();setupPlayerSelectors(current);
+ setupPlayerSelectors(current);
+ current.playerSetup={
+  striker:$("strikerSelect").value,
+  nonStriker:$("nonStrikerSelect").value,
+  bowler:$("bowlerSelect").value,
+  manualStriker:"",
+  manualNonStriker:"",
+  manualBowler:""
+ };
+ try{
+  await save();
+  showScore(current);
+  $("savedState").textContent="Innings 1 started. Player lists loaded for "+battingTeam+" and "+bowlingTeam+".";
+ }catch(err){
+  $("savedState").textContent="Could not start match: "+err.message;
+  alert("Match could not be saved: "+err.message);
+  return;
+ }
  $("endInnings").disabled=false;
 };
 async function ball({runs=0,legal=true,wicket=false,extra=null,dismissedRole="striker",incomingBatter=""}){if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
