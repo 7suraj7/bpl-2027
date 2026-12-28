@@ -50,7 +50,7 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
 <section class="panel" id="adminMatchReports">
  <h2 class="section-title">📄 BPL Match PDF Reports (Admin Only)</h2>
  <p class="muted">Reports are available here only after an administrator finally submits each match result.</p>
- <div class="row"><button id="adminDownloadAllReports" type="button" disabled>📥 Save All Match Reports (PDF)</button><span id="adminReportCount" class="muted">Loading reports…</span></div>
+ <div class="row"><button id="adminDownloadAllReports" type="button" disabled>📥 Save All Match Reports (PDF)</button><button id="adminTournamentReport" type="button" class="gold" disabled>🏆 Generate Final Tournament Report</button><span id="adminReportCount" class="muted">Loading reports…</span></div><p class="muted">Use the gold button after the tournament final is submitted. It creates one combined PDF with every finally submitted match report.</p>
  <div id="adminIndividualReports" style="margin-top:10px">Loading submitted matches…</div>
 </section>
 <section class="panel"><h2 class="section-title">🏏 Live Match Scoring · Compact Scorer</h2><p class="muted">Select match and toss, then score from this screen. Changes sync to Firebase.</p>
@@ -236,6 +236,7 @@ function renderAdminReports(snapshot){
  adminReportMatches=snapshot.docs.map(d=>({id:d.id,...d.data()})).filter(m=>m.finalSubmitted===true&&m.firstInnings&&Number(m.innings)===2).sort((a,b)=>Number(a.matchNumber)-Number(b.matchNumber));
  $("adminReportCount").textContent=adminReportMatches.length+" submitted match report(s)";
  $("adminDownloadAllReports").disabled=!adminReportMatches.length;
+ $("adminTournamentReport").disabled=!adminReportMatches.length;
  $("adminIndividualReports").innerHTML=adminReportMatches.length?adminReportMatches.map(m=>"<div class='row' style='padding:8px 0;border-bottom:1px solid #e8eaf4'><b>Match "+adminReportEsc(m.matchNumber)+": "+adminReportEsc(m.teamA)+" vs "+adminReportEsc(m.teamB)+"</b><button type='button' class='admin-one-report' data-match='"+adminReportEsc(m.matchNumber)+"'>Save PDF</button></div>").join(""):"<p class='muted'>No finally submitted match reports yet.</p>";
 }
 function adminOpenPdf(matches){
@@ -244,6 +245,30 @@ function adminOpenPdf(matches){
  const w=window.open("","_blank");if(!w){alert("Allow pop-ups to save the PDF report.");return;}w.document.open();w.document.write(html);w.document.close();
 }
 $("adminDownloadAllReports").onclick=()=>adminOpenPdf(adminReportMatches);
+function adminTournamentSummary(matches){
+ const wins={},batting={},bowling={};let totalRuns=0,totalWickets=0,tied=0;
+ matches.forEach(m=>{
+  const first=m.firstInnings||{};
+  const second={battingTeam:m.battingTeam,bowlingTeam:m.bowlingTeam,runs:m.runs,wickets:m.wickets,legalBalls:m.legalBalls,battingStats:m.battingStats||{},bowlingStats:m.bowlingStats||{}};
+  totalRuns+=Number(first.runs||0)+Number(second.runs||0);
+  totalWickets+=Number(first.wickets||0)+Number(second.wickets||0);
+  if(/tied/i.test(m.result||""))tied++;
+  else {const winner=(m.result||"").includes(first.battingTeam)?first.battingTeam:(m.result||"").includes(second.battingTeam)?second.battingTeam:"";if(winner)wins[winner]=(wins[winner]||0)+1;}
+  [first,second].forEach(inn=>{
+   Object.entries(inn.battingStats||{}).forEach(([name,v])=>{const x=batting[name]||(batting[name]={team:inn.battingTeam,runs:0,balls:0,fours:0,sixes:0});x.runs+=Number(v.runs||0);x.balls+=Number(v.balls||0);x.fours+=Number(v.fours||0);x.sixes+=Number(v.sixes||0);});
+   Object.entries(inn.bowlingStats||{}).forEach(([name,v])=>{const x=bowling[name]||(bowling[name]={team:inn.bowlingTeam,runs:0,wickets:0,balls:0});x.runs+=Number(v.runs||0);x.wickets+=Number(v.wickets||0);x.balls+=Number(v.balls||0);});
+  });
+ });
+ const rows=(obj,fields)=>Object.entries(obj).sort((a,b)=>b[1][fields[0]]-a[1][fields[0]]).slice(0,10);
+ const table=(title,items,headers,render)=>"<h3>"+title+"</h3><table><tr>"+headers.map(h=>"<th>"+h+"</th>").join("")+"</tr>"+(items.length?items.map(render).join(""):"<tr><td colspan='"+headers.length+"'>No data available</td></tr>")+"</table>";
+ return "<article class='report'><div class='brand'>BORANDA PREMIERE LEAGUE 2027</div><h1>OFFICIAL TOURNAMENT REPORT</h1><h2>Final Tournament Summary</h2><div class='summary'><p><b>Matches finally submitted:</b> "+matches.length+"</p><p><b>Total runs scored:</b> "+totalRuns+"</p><p><b>Total wickets:</b> "+totalWickets+"</p><p><b>Tied matches:</b> "+tied+"</p></div>"+table("Team wins",Object.entries(wins).sort((a,b)=>b[1]-a[1]),["Team","Wins"],x=>"<tr><td>"+adminReportEsc(x[0])+"</td><td>"+x[1]+"</td></tr>")+table("Top run scorers",rows(batting,["runs"]),["Player","Team","Runs","Balls","4s","6s"],x=>"<tr><td>"+adminReportEsc(x[0])+"</td><td>"+adminReportEsc(x[1].team)+"</td><td>"+x[1].runs+"</td><td>"+x[1].balls+"</td><td>"+x[1].fours+"</td><td>"+x[1].sixes+"</td></tr>")+table("Top wicket takers",rows(bowling,["wickets"]),["Player","Team","Wickets","Runs conceded","Overs"],x=>"<tr><td>"+adminReportEsc(x[0])+"</td><td>"+adminReportEsc(x[1].team)+"</td><td>"+x[1].wickets+"</td><td>"+x[1].runs+"</td><td>"+Math.floor(x[1].balls/6)+"."+(x[1].balls%6)+"</td></tr>")+"</article>";
+}
+function adminOpenTournamentPdf(){
+ if(!adminReportMatches.length)return;
+ const html="<!doctype html><html><head><meta charset='utf-8'><title>BPL 2027 Final Tournament Report</title><style>body{font-family:Arial,sans-serif;color:#172044;margin:24px}.report{page-break-after:always;break-after:page;max-width:900px;margin:0 auto 35px}.report:last-child{page-break-after:auto;break-after:auto}.brand{background:#101b55;color:white;padding:15px;text-align:center;font-weight:bold;letter-spacing:2px}h1{text-align:center;color:#263b9d}h2{color:#202e70}h3{border-bottom:2px solid #d9def0;padding-bottom:6px;margin-top:20px}.total{font-size:22px;font-weight:bold}table{border-collapse:collapse;width:100%;margin-bottom:12px;font-size:12px}th,td{border:1px solid #dce1ed;padding:7px;text-align:left}th{background:#eef1fb}.result{background:#eef8f0;padding:12px}.sign{text-align:center;margin-top:35px;color:#65708c;font-size:11px}.summary{display:grid;grid-template-columns:1fr 1fr;gap:4px}@page{size:A4;margin:14mm}@media print{body{margin:0}}</style></head><body>"+adminTournamentSummary(adminReportMatches)+adminReportMatches.map(adminOneReport).join("")+"<script>window.onload=()=>setTimeout(()=>window.print(),400);<\\/script></body></html>";
+ const w=window.open("","_blank");if(!w){alert("Allow pop-ups to generate the tournament PDF.");return;}w.document.open();w.document.write(html);w.document.close();
+}
+$("adminTournamentReport").onclick=adminOpenTournamentPdf;
 $("adminIndividualReports").addEventListener("click",e=>{const b=e.target.closest(".admin-one-report");if(!b)return;const m=adminReportMatches.find(x=>String(x.matchNumber)===b.dataset.match);if(m)adminOpenPdf([m]);});
 function watchAvailableMatches(){
  if(unsubscribeMatchList)unsubscribeMatchList();
