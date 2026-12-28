@@ -28,6 +28,11 @@ main{max-width:1100px;margin:25px auto;padding:0 15px}.panel{background:white;bo
 <div class="grid" style="margin-top:16px"><div class="metric"><b>7</b><span>Teams</span></div><div class="metric"><b>82</b><span>Squad entries</span></div><div class="metric"><b>21</b><span>League fixtures</span></div><div class="metric"><b>5</b><span>Overs per innings</span></div></div></section>
 <section class="panel"><h2 class="section-title">Live Match Scoring</h2><p class="muted">Choose a fixture and start scoring. Every update is saved to Cloud Firestore and synced in real time.</p>
 <label>Select match</label><select id="matchSelect"></select>
+<div class="grid" style="margin-top:12px">
+ <div class="metric"><label for="tossWinner">🪙 Toss winner</label><select id="tossWinner"><option value="">Select toss-winning team</option></select></div>
+ <div class="metric"><label for="tossDecision">Toss decision</label><select id="tossDecision"><option value="">Choose batting or bowling</option><option value="bat">Bat first</option><option value="bowl">Bowl first</option></select></div>
+</div>
+<p class="muted">Select the toss winner and their decision before starting the match. The batting and bowling teams will be assigned automatically.</p>
 <div class="row" style="margin-top:12px"><button id="startMatch">Start / Reset Innings 1</button><button id="endInnings" class="secondary" disabled>End Innings</button><button id="startSecond" class="gold" disabled>Start Innings 2</button></div>
 <div style="margin-top:20px"><div class="muted" id="inningsLabel">No match started</div><div class="score"><span id="runs">0</span>/<span id="wickets">0</span> <small>(<span id="overs">0.0</span> ov)</small></div><div class="grid" style="margin-top:14px">
 <div class="metric" style="background:#fff0d5;border:2px solid #f0b52c"><span style="font-weight:900;color:#865400">🏏 BATTING TEAM</span><b id="battingTeamName" style="font-size:22px;color:#713f00;margin-top:7px">—</b><span class="muted">Currently batting</span></div>
@@ -127,8 +132,25 @@ function attachLive(){if(unsubscribe)unsubscribe();activeMatch=$("matchSelect").
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginError").textContent="Signing in…";try{const cred=await signInWithEmailAndPassword(auth,$("email").value,$("password").value);if(cred.user.uid!==ADMIN_UID){await signOut(auth);throw new Error("This account is not authorised as the BPL administrator.")}}catch(err){$("loginError").textContent=err.message}});
 onAuthStateChanged(auth,user=>{if(user&&user.uid===ADMIN_UID){$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("adminEmail").textContent=user.email||"Admin";attachLive()}else{$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("logoutBtn").classList.add("hidden")}});
 $("logoutBtn").onclick=()=>signOut(auth);
-$("matchSelect").onchange=()=>{if(auth.currentUser?.uid===ADMIN_UID)attachLive()};
-$("startMatch").onclick=async()=>{const [n,a,b]=fixtures.find(x=>String(x[0])===$("matchSelect").value);if(!confirm("Start or reset innings 1 for Match "+n+"?"))return;history=[];current={matchNumber:n,teamA:a,teamB:b,innings:1,battingTeam:a,bowlingTeam:b,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},battingStats:{},bowlingStats:{},playerSetup:{},status:"live",events:[],firstInnings:null,target:null,updatedAt:new Date().toISOString()};await save();setupPlayerSelectors(current);};
+function updateTossTeams(){
+ const fixture=fixtures.find(x=>String(x[0])===$("matchSelect").value);
+ const el=$("tossWinner");el.innerHTML='<option value="">Select toss-winning team</option>';
+ if(fixture){[fixture[1],fixture[2]].forEach(team=>{const o=document.createElement("option");o.value=team;o.textContent=team;el.append(o)})}
+}
+$("matchSelect").onchange=()=>{updateTossTeams();if(auth.currentUser?.uid===ADMIN_UID)attachLive()};
+updateTossTeams();
+$("startMatch").onclick=async()=>{
+ const [n,a,b]=fixtures.find(x=>String(x[0])===$("matchSelect").value);
+ const tossWinner=$("tossWinner").value,decision=$("tossDecision").value;
+ if(!tossWinner||!decision){alert("Please select the toss-winning team and whether they chose to bat or bowl.");return}
+ const other=tossWinner===a?b:a;
+ const battingTeam=decision==="bat"?tossWinner:other;
+ const bowlingTeam=decision==="bat"?other:tossWinner;
+ if(!confirm("Start / reset Match "+n+"?\nToss winner: "+tossWinner+"\nDecision: "+(decision==="bat"?"Bat first":"Bowl first")+"\nBatting first: "+battingTeam+"\nBowling first: "+bowlingTeam))return;
+ history=[];
+ current={matchNumber:n,teamA:a,teamB:b,tossWinner,tossDecision:decision,innings:1,battingTeam,bowlingTeam,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},battingStats:{},bowlingStats:{},playerSetup:{},status:"live",events:[],firstInnings:null,target:null,updatedAt:new Date().toISOString()};
+ await save();setupPlayerSelectors(current);
+};
 async function ball({runs=0,legal=true,wicket=false,extra=null}){
  if(!current||current.status!=="live"){alert("This innings is not live.");return}
  if(current.legalBalls>=30&&legal){alert("Five overs are complete.");return}
