@@ -326,22 +326,26 @@ async function ball({runs=0,legal=true,wicket=false,extra=null,dismissedRole="st
   manualNonStriker:$("manualNonStriker").value.trim(),
   manualBowler:$("manualBowler").value.trim()
  };
+ const completedFirstInnings=(current.status==="completed" && current.innings===1 && current.firstInnings)
+  ? JSON.parse(JSON.stringify(current)) : null;
  await save();
- if(current.status==="completed" && current.innings===1 && current.firstInnings){
-  await beginSecondInnings();
+ if(completedFirstInnings){
+  await beginSecondInnings(completedFirstInnings);
  }
  if(wicket && current.status==="live"){
   alert("Wicket recorded. Select the replacement batter using the player controls.");
  }
 }
-async function beginSecondInnings(){
- if(!current||current.innings!==1||current.status!=="completed"||!current.firstInnings)return;
- history.push(JSON.parse(JSON.stringify(current)));
- const first=current.firstInnings;
- current={...current,innings:2,battingTeam:first.bowlingTeam,bowlingTeam:first.battingTeam,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},battingStats:{},bowlingStats:{},playerSetup:{},events:[],target:first.runs+1,status:"live",result:null,updatedAt:new Date().toISOString()};
- await save();
- setupPlayerSelectors(current);
- alert("First innings completed! Second innings has started automatically. Target: "+current.target);
+async function beginSecondInnings(firstState=current){
+ if(!firstState||firstState.innings!==1||firstState.status!=="completed"||!firstState.firstInnings)return;
+ history.push(JSON.parse(JSON.stringify(firstState)));
+ const first=firstState.firstInnings;
+ const next={...firstState,innings:2,battingTeam:first.bowlingTeam,bowlingTeam:first.battingTeam,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},battingStats:{},bowlingStats:{},playerSetup:{},events:[],target:first.runs+1,status:"live",result:null,updatedAt:new Date().toISOString()};
+ current=next;
+ await setDoc(matchDoc(),next);
+ showScore(next);
+ setupPlayerSelectors(next);
+ alert("First innings completed! Second innings has started automatically. Target: "+next.target);
 }
 document.querySelectorAll("[data-runs]").forEach(b=>b.onclick=()=>ball({runs:Number(b.dataset.runs)}));
 function extraAmount(minimum=1){
@@ -421,7 +425,10 @@ $("endInnings").onclick=async()=>{
    else if(current.runs>first.runs)current.result=current.battingTeam+" won.";
    else current.result=first.battingTeam+" won by "+(first.runs-current.runs)+" runs.";
  }
+ const completedFirstInnings=(current.innings===1 && current.firstInnings)
+  ? JSON.parse(JSON.stringify(current)) : null;
  await save();
+ if(completedFirstInnings) await beginSecondInnings(completedFirstInnings);
 };
 $("startSecond").onclick=async()=>{
  if(!current||current.innings!==1||current.status!=="completed"||!current.firstInnings)return;
