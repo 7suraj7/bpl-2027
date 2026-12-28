@@ -43,7 +43,7 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
  <div class="metric"><label for="tossDecision">Toss decision</label><select id="tossDecision"><option value="">Choose batting or bowling</option><option value="bat">Bat first</option><option value="bowl">Bowl first</option></select></div>
 </div>
 <p class="muted">Select the toss winner and their decision before starting the match. The batting and bowling teams will be assigned automatically.</p>
-<div class="row" style="margin-top:12px"><button id="startMatch">Start / Reset Innings 1</button><button id="endInnings" class="secondary" disabled>End Innings</button><button id="startSecond" class="gold" disabled>Start Innings 2</button></div>
+<div class="row" style="margin-top:12px"><button id="startMatch">Start / Reset Innings 1</button><button id="endInnings" class="secondary" disabled>End Innings</button><button id="startSecond" class="gold" disabled>MANUALLY START INNINGS 2</button></div>
 <div style="margin-top:20px"><div class="muted" id="inningsLabel">No match started</div><div class="score"><span id="runs">0</span>/<span id="wickets">0</span> <small>(<span id="overs">0.0</span> ov)</small></div><div class="grid" style="margin-top:14px">
 <div class="metric" style="background:#fff0d5;border:2px solid #f0b52c"><span style="font-weight:900;color:#865400">🏏 BATTING TEAM</span><b id="battingTeamName" style="font-size:22px;color:#713f00;margin-top:7px">—</b><span class="muted">Currently batting</span></div>
 <div class="metric" style="background:#e7edff;border:2px solid #5474e8"><span style="font-weight:900;color:#203b9b">🎯 BOWLING TEAM</span><b id="bowlingTeamName" style="font-size:22px;color:#203b9b;margin-top:7px">—</b><span class="muted">Currently bowling</span></div>
@@ -139,7 +139,7 @@ function showScore(s){
  $("savedState").textContent=JSON.stringify(s,null,2);
  renderPlayerCards(s);
  $("endInnings").disabled=s.status!=="live";
- $("startSecond").disabled=!(s.innings===1&&s.status==="completed"&&s.firstInnings);
+ $("startSecond").disabled=!(s.innings===1&&(s.status==="live"||s.status==="completed"));
  $("matchResult").classList.toggle("hidden",!s.result);
  $("resultText").textContent=s.result||"";
  document.querySelectorAll(".scoring button").forEach(btn=>{btn.disabled=s.status!=="live"});
@@ -431,8 +431,27 @@ $("endInnings").onclick=async()=>{
  if(completedFirstInnings) await beginSecondInnings(completedFirstInnings);
 };
 $("startSecond").onclick=async()=>{
- if(!current||current.innings!==1||current.status!=="completed"||!current.firstInnings)return;
- await beginSecondInnings();
+ if(!current||current.innings!==1||(current.status!=="live"&&current.status!=="completed")){
+  alert("Select and start a first-innings match before switching.");
+  return;
+ }
+ if(!confirm("Manually end Innings 1 and start Innings 2 now? The current score will become the first-innings score."))return;
+ if(!current.firstInnings){
+  current.firstInnings={
+   battingTeam:current.battingTeam,
+   bowlingTeam:current.bowlingTeam,
+   runs:Number(current.runs)||0,
+   wickets:Number(current.wickets)||0,
+   legalBalls:Number(current.legalBalls)||0,
+   extras:{...(current.extras||{})},
+   events:[...(current.events||[])]
+  };
+ }
+ current.status="completed";
+ const firstState=JSON.parse(JSON.stringify(current));
+ await setDoc(matchDoc(),firstState);
+ current=firstState;
+ await beginSecondInnings(firstState);
 };
 $("publishAnnouncement").onclick=async()=>{const message=$("announcementText").value.trim();if(!message)return alert("Enter an announcement first.");try{await addDoc(collection(db,"announcements"),{message,createdAt:serverTimestamp(),active:true,createdBy:auth.currentUser.uid});$("announcementText").value="";$("announcementStatus").textContent="Published successfully."}catch(e){$("announcementStatus").textContent=e.message}};
 </script>
