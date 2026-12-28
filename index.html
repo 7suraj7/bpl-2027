@@ -1475,26 +1475,42 @@ function renderTopPerformers(records){
  const batters={},bowlers={};
  const submitted=records.filter(m=>m.finalSubmitted===true&&Number(m.matchNumber)>=1&&Number(m.matchNumber)<=21&&m.firstInnings&&Number(m.innings)===2);
  submitted.forEach(m=>{
-  const innings=[m.firstInnings,{battingTeam:m.battingTeam,bowlingTeam:m.bowlingTeam,battingStats:m.battingStats||{},bowlingStats:m.bowlingStats||{}}];
+  const innings=[
+   {battingTeam:m.firstInnings.battingTeam,bowlingTeam:m.firstInnings.bowlingTeam,battingStats:m.firstInnings.battingStats||{},bowlingStats:m.firstInnings.bowlingStats||{}},
+   {battingTeam:m.battingTeam,bowlingTeam:m.bowlingTeam,battingStats:m.battingStats||{},bowlingStats:m.bowlingStats||{}}
+  ];
   innings.forEach(inn=>{
-   Object.entries(inn.battingStats||{}).forEach(([name,v])=>{
-    const key=name+"|"+inn.battingTeam;
-    if(!batters[key])batters[key]={name,team:inn.battingTeam,runs:0,balls:0};
-    batters[key].runs+=Number(v.runs||0);batters[key].balls+=Number(v.balls||0);
+   Object.entries(inn.battingStats).forEach(([name,v])=>{
+    const key=name.trim().toLowerCase();
+    if(!key)return;
+    if(!batters[key])batters[key]={name,team:inn.battingTeam,runs:0,balls:0,matches:new Set()};
+    batters[key].runs+=Number(v.runs||0);
+    batters[key].balls+=Number(v.balls||0);
+    batters[key].matches.add(Number(m.matchNumber));
    });
-   Object.entries(inn.bowlingStats||{}).forEach(([name,v])=>{
-    const key=name+"|"+inn.bowlingTeam;
-    if(!bowlers[key])bowlers[key]={name,team:inn.bowlingTeam,wickets:0,runs:0,balls:0};
-    bowlers[key].wickets+=Number(v.wickets||0);bowlers[key].runs+=Number(v.runs||0);bowlers[key].balls+=Number(v.balls||0);
+   Object.entries(inn.bowlingStats).forEach(([name,v])=>{
+    const key=name.trim().toLowerCase();
+    if(!key)return;
+    if(!bowlers[key])bowlers[key]={name,team:inn.bowlingTeam,wickets:0,runs:0,balls:0,matches:new Set()};
+    bowlers[key].wickets+=Number(v.wickets||0);
+    bowlers[key].runs+=Number(v.runs||0);
+    bowlers[key].balls+=Number(v.balls||0);
+    bowlers[key].matches.add(Number(m.matchNumber));
    });
   });
  });
- const topRuns=Object.values(batters).sort((a,b)=>b.runs-a.runs||a.balls-b.balls||a.name.localeCompare(b.name));
- const topWickets=Object.values(bowlers).sort((a,b)=>b.wickets-a.wickets||a.runs-b.runs||a.name.localeCompare(b.name));
- const bat=topRuns[0],bowl=topWickets[0];
+ const batList=Object.values(batters);
+ const bowlList=Object.values(bowlers);
+ const maxRuns=batList.length?Math.max(...batList.map(p=>p.runs)):0;
+ const maxWickets=bowlList.length?Math.max(...bowlList.map(p=>p.wickets)):0;
+ const topRuns=batList.filter(p=>p.runs===maxRuns&&maxRuns>0).sort((a,b)=>a.name.localeCompare(b.name));
+ const topWickets=bowlList.filter(p=>p.wickets===maxWickets&&maxWickets>0).sort((a,b)=>a.name.localeCompare(b.name));
  const cards=document.getElementById("topPerformersCards");
- const card=(emoji,title,person,stat,team,sub)=>'<article class="card" style="padding:18px;background:linear-gradient(135deg,'+sub+');border:1px solid #d9e1f3"><div style="font-size:28px">'+emoji+'</div><b>'+title+'</b><h3 style="margin:8px 0 2px">'+(person?safeText(person):"Awaiting first submitted match")+'</h3><div style="font-size:28px;font-weight:900">'+(person?stat:"—")+'</div><div class="muted">'+(person?safeText(team):"Player statistics will appear here")+'</div></article>';
- cards.innerHTML=card("🏏","ORANGE CAP · HIGHEST RUN SCORER",bat?.name,bat?bat.runs+" RUNS":"",bat?.team,"#fff4d8,#fff")+card("🎯","PURPLE CAP · HIGHEST WICKET TAKER",bowl?.name,bowl?bowl.wickets+" WICKETS":"",bowl?.team,"#e6f1ff,#fff");
+ const renderCard=(emoji,title,leaders,metric,teamColor)=>{
+  const content=leaders.length?leaders.map(p=>'<div style="padding:9px 0;border-top:1px solid #e6eaf2"><h3 style="margin:0 0 3px">'+safeText(p.name)+'</h3><div style="font-size:28px;font-weight:900">'+(metric==="runs"?p.runs+" RUNS":p.wickets+" WICKETS")+'</div><div class="muted">'+safeText(p.team||"BPL Player")+' · '+p.matches.size+' match'+(p.matches.size===1?"":"es")+'</div></div>').join(""):'<p class="muted">Leaderboard will appear after the first match is finally submitted.</p>';
+  return '<article class="card" style="padding:18px;background:linear-gradient(135deg,'+teamColor+');border:1px solid #d9e1f3"><div style="font-size:28px">'+emoji+'</div><b>'+title+'</b>'+content+'</article>';
+ };
+ cards.innerHTML=renderCard("🏏","ORANGE CAP · TOTAL RUNS",topRuns,"runs","#fff4d8,#fff")+renderCard("🎯","PURPLE CAP · TOTAL WICKETS",topWickets,"wickets","#e6f1ff,#fff");
 }
 function renderPointsTable(records){
  const stats={};
