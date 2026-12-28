@@ -208,6 +208,7 @@ let current=null,history=[],unsubscribe=null,activeMatch=null,unsubscribeMatchLi
 function refreshAvailableMatches(snapshot){
  const finished=new Set(snapshot.docs.filter(d=>d.data().finalSubmitted===true).map(d=>d.id.replace("match-","")));
  const select=$("matchSelect"),previous=select.value;
+ const savedMatch=localStorage.getItem("bplAdminLastMatch")||"";
  const available=fixtures.filter(([n])=>!finished.has(String(n)));
  select.innerHTML="";
  if(!available.length){
@@ -216,8 +217,9 @@ function refreshAvailableMatches(snapshot){
   return;
  }
  available.forEach(([n,a,b])=>{const option=document.createElement("option");option.value=String(n);option.textContent="Match "+n+" — "+a+" vs "+b;select.append(option)});
- const next=available.some(([n])=>String(n)===previous)?previous:String(available[0][0]);
+ const next=available.some(([n])=>String(n)===previous)?previous:(available.some(([n])=>String(n)===savedMatch)?savedMatch:String(available[0][0]));
  select.value=next;
+ localStorage.setItem("bplAdminLastMatch",next);
  if(activeMatch!==next)attachLive();
 }
 let adminReportMatches=[];
@@ -485,7 +487,7 @@ function updateTossTeams(){
  const el=$("tossWinner");el.innerHTML='<option value="">Select toss-winning team</option>';
  if(fixture){[fixture[1],fixture[2]].forEach(team=>{const o=document.createElement("option");o.value=team;o.textContent=team;el.append(o)})}
 }
-$("matchSelect").onchange=()=>{updateTossTeams();if(auth.currentUser?.uid===ADMIN_UID)attachLive()};
+$("matchSelect").onchange=()=>{localStorage.setItem("bplAdminLastMatch",$("matchSelect").value);updateTossTeams();if(auth.currentUser?.uid===ADMIN_UID)attachLive()};
 updateTossTeams();
 $("startMatch").onclick=async()=>{if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
  const [n,a,b]=fixtures.find(x=>String(x[0])===$("matchSelect").value);
@@ -497,6 +499,7 @@ $("startMatch").onclick=async()=>{if(current?.finalSubmitted){alert("This match 
  if(!confirm("Start / reset Match "+n+"?\nToss winner: "+tossWinner+"\nDecision: "+(decision==="bat"?"Bat first":"Bowl first")+"\nBatting first: "+battingTeam+"\nBowling first: "+bowlingTeam))return;
  activeMatch=String(n);
  $("matchSelect").value=activeMatch;
+ localStorage.setItem("bplAdminLastMatch",activeMatch);
  history=[];
  current={matchNumber:n,teamA:a,teamB:b,tossWinner,tossDecision:decision,innings:1,battingTeam,bowlingTeam,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},battingStats:{},bowlingStats:{},playerSetup:{},awaitingNextBowler:false,lastBowler:null,status:"live",events:[],firstInnings:null,target:null,updatedAt:new Date().toISOString()};
  setupPlayerSelectors(current);
