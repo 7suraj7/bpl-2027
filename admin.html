@@ -59,7 +59,13 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
 <div class="metric" style="background:#fff0d5;border:2px solid #f0b52c"><span style="font-weight:900;color:#865400">🏏 BATTING TEAM</span><b id="battingTeamName" style="font-size:22px;color:#713f00;margin-top:7px">—</b><span class="muted">Currently batting</span></div>
 <div class="metric" style="background:#e7edff;border:2px solid #5474e8"><span style="font-weight:900;color:#203b9b">🎯 BOWLING TEAM</span><b id="bowlingTeamName" style="font-size:22px;color:#203b9b;margin-top:7px">—</b><span class="muted">Currently bowling</span></div>
 </div>
-<div class="muted" id="battingTeams" style="margin-top:8px">Select a fixture to begin scoring.</div><div id="matchResult" class="metric hidden" style="margin-top:12px"><b id="resultText" style="font-size:20px"></b><span>Match result</span></div></div>
+<div class="muted" id="battingTeams" style="margin-top:8px">Select a fixture to begin scoring.</div><div id="matchResult" class="metric hidden" style="margin-top:12px"><b id="resultText" style="font-size:20px"></b><span>Match result</span></div>
+<div id="finalSubmitPanel" class="metric hidden" style="margin-top:10px;background:#edfff3;border:2px solid #64c58b">
+<b style="font-size:16px;color:#176b3e">🏁 FINAL MATCH SUBMISSION</b>
+<p id="finalSubmitInfo" class="muted">Check both innings before submitting the official result.</p>
+<button id="finalSubmitBtn" type="button" style="background:#16834a;width:100%">✅ FINAL SUBMIT MATCH RESULT</button>
+<p id="finalSubmitStatus" class="muted"></p>
+</div></div>
 <div class="grid" style="margin-top:16px">
 <div class="metric"><label>🏏 Striker</label><select id="strikerSelect"></select><label for="manualStriker">Or enter striker name manually</label><input id="manualStriker" placeholder="Type player name if not listed"></div>
 <div class="metric"><label>Non-striker</label><select id="nonStrikerSelect"></select><label for="manualNonStriker">Or enter non-striker name manually</label><input id="manualNonStriker" placeholder="Type player name if not listed"></div>
@@ -157,6 +163,11 @@ function showScore(s){
  $("startSecond").disabled=!(s.innings===1&&(s.status==="live"||s.status==="completed"));
  $("matchResult").classList.toggle("hidden",!s.result);
  $("resultText").textContent=s.result||"";
+ $("finalSubmitPanel").classList.toggle("hidden",!(s.status==="completed"&&s.innings===2&&s.firstInnings));
+ $("finalSubmitBtn").disabled=!!s.finalSubmitted;
+ $("finalSubmitBtn").textContent=s.finalSubmitted?"✓ RESULT FINALLY SUBMITTED":"✅ FINAL SUBMIT MATCH RESULT";
+ $("finalSubmitInfo").textContent=s.finalSubmitted?"Match is locked and included in the public points table.":"Verify both innings, then submit. This locks the match and publishes its points/NRR.";
+ $("finalSubmitStatus").textContent=s.finalSubmitted?"Submitted: "+(s.finalSubmittedAt||"confirmed"):"";
  document.querySelectorAll(".scoring button").forEach(btn=>{btn.disabled=s.status!=="live"||!!s.awaitingNextBowler});
  $("manualRunBtn").disabled=s.status!=="live"||!!s.awaitingNextBowler;
  $("manualAddTotalBtn").disabled=s.status!=="live"||!!s.awaitingNextBowler;
@@ -267,6 +278,18 @@ function rotateStrike(){
 }
 function matchDoc(){return doc(db,"liveScores","match-"+$("matchSelect").value)}
 async function save(){if(!activeMatch||!current)return;current.updatedAt=new Date().toISOString();await setDoc(matchDoc(),current);showScore(current)}
+$("finalSubmitBtn").onclick=async()=>{
+ if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Admin access required.");return;}
+ if(!current||current.status!=="completed"||current.innings!==2||!current.firstInnings){alert("Complete both innings first.");return;}
+ if(current.finalSubmitted){alert("This match is already submitted.");return;}
+ const a=current.firstInnings,b=current;
+ const result=Number(b.runs)===Number(a.runs)?"Match tied.":Number(b.runs)>Number(a.runs)?b.battingTeam+" won by "+(10-Number(b.wickets||0))+" wickets.":a.battingTeam+" won by "+(Number(a.runs)-Number(b.runs))+" runs.";
+ if(!confirm("FINAL SUBMISSION\n"+a.battingTeam+": "+a.runs+"/"+a.wickets+"\n"+b.battingTeam+": "+b.runs+"/"+b.wickets+"\n"+result+"\n\nSubmit and lock this match?"))return;
+ try{
+  current.result=result;current.finalSubmitted=true;current.finalSubmittedAt=new Date().toISOString();current.finalSubmittedBy=auth.currentUser.uid;
+  await save();alert("Final result submitted. Public points table and NRR will update.");
+ }catch(err){current.finalSubmitted=false;alert("Submission failed: "+err.message);}
+};
 function attachLive(){
  if(unsubscribe)unsubscribe();
  activeMatch=$("matchSelect").value;
