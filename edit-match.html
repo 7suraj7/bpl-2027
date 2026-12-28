@@ -182,8 +182,24 @@ function rows(which,type,data,team){return Object.entries(data).map(([name,v])=>
 function row(which,type,name,v,team){let defaults=type==="bat"?["runs","balls","fours","sixes"]:["balls","runs","wickets","maidens","noBalls","wides"],keys=[...new Set([...defaults,...Object.keys(v||{})])],manual=!!name&&!teamRoster(team).includes(name);return '<div class=statrow data-player="'+which+'-'+type+'"><div class=playername><label>Player name</label><select data-pname>'+playerOptions(team,manual?"__manual__":name)+'</select><input data-manual-name class="'+(manual?"":"hidden")+'" placeholder="Enter player name" value="'+(manual?esc(name):"")+'"></div>'+keys.map(k=>'<div><label>'+esc(k)+'</label><input data-stat="'+esc(k)+'" value="'+esc((v||{})[k]??0)+'"></div>').join("")+'<button type=button data-remove>×</button></div>'}
 document.addEventListener("click",e=>{let add=e.target.closest("[data-add]");if(add){let [w,t]=add.dataset.add.split("-"),el=$(w+(t==="bat"?"Bat":"Bowl")),team=$(w+"Innings").querySelector('[data-field="'+(t==="bat"?"battingTeam":"bowlingTeam")+'"]').value;el.insertAdjacentHTML("beforeend",row(w,t,"",t==="bat"?{runs:0,balls:0,fours:0,sixes:0}:{balls:0,runs:0,wickets:0,maidens:0,noBalls:0,wides:0},team));return}let rem=e.target.closest("[data-remove]");if(rem)rem.closest("[data-player]").remove()});
 document.addEventListener("change",e=>{if(e.target.matches('[data-field="battingTeam"],[data-field="bowlingTeam"]')){let box=e.target.closest(".innings"),which=box.id==="firstInnings"?"first":"second",type=e.target.dataset.field==="battingTeam"?"bat":"bowl",container=$(which+(type==="bat"?"Bat":"Bowl")),team=e.target.value;container.querySelectorAll("[data-player]").forEach(r=>{let sel=r.querySelector("[data-pname]"),old=sel.value,manual=r.querySelector("[data-manual-name]");if(old==="__manual__"){sel.innerHTML=playerOptions(team,"__manual__");sel.value="__manual__"}else if(old&&!teamRoster(team).includes(old)){sel.innerHTML=playerOptions(team,"__manual__");sel.value="__manual__";manual.classList.remove("hidden");manual.value=old}else{sel.innerHTML=playerOptions(team,old)}})}if(e.target.matches("[data-pname]")){let manual=e.target.closest("[data-player]").querySelector("[data-manual-name]");if(e.target.value==="__manual__"){manual.classList.remove("hidden");manual.focus()}else{manual.classList.add("hidden");manual.value=""}}});
+function recalculateTotal(box){
+ if(!box)return;
+ const bat=box.querySelectorAll('[data-player$="-bat"]');
+ let batterRuns=0;
+ bat.forEach(r=>{const i=r.querySelector('[data-stat="runs"]');if(i)batterRuns+=Number(i.value)||0});
+ let extras=0;
+ box.querySelectorAll('[data-field^="extra-"]').forEach(i=>{extras+=Number(i.value)||0});
+ const total=box.querySelector('[data-field="runs"]');
+ if(total)total.value=batterRuns+extras;
+}
+document.addEventListener("input",e=>{
+ if(e.target.matches("[data-stat],[data-field^='extra-']")){
+  const box=e.target.closest(".innings");
+  if(box)recalculateTotal(box);
+ }
+});
 function stats(which,type){let out={},el=$(which+(type==="bat"?"Bat":"Bowl"));el.querySelectorAll("[data-player]").forEach(r=>{let sel=r.querySelector("[data-pname]"),n=sel.value==="__manual__"?r.querySelector("[data-manual-name]").value.trim():sel.value;if(!n)return;let o={};r.querySelectorAll("[data-stat]").forEach(i=>{let v=i.value;if(v!==""&&!Number.isNaN(Number(v)))v=Number(v);o[i.dataset.stat]=v});out[n]=o});return out}
-function innings(id,which,base){if(!base)return null;let o=copy(base),el=$(id);el.querySelectorAll("[data-field]").forEach(i=>{let k=i.dataset.field;if(k.startsWith("extra-")){o.extras=o.extras||{};o.extras[k.slice(6)]=Number(i.value)||0}else if(["runs","wickets","legalBalls"].includes(k))o[k]=Number(i.value)||0;else o[k]=i.value});o.battingStats=stats(which,"bat");o.bowlingStats=stats(which,"bowl");return o}
+function innings(id,which,base){if(!base)return null;let o=copy(base),el=$(id);recalculateTotal(el);el.querySelectorAll("[data-field]").forEach(i=>{let k=i.dataset.field;if(k.startsWith("extra-")){o.extras=o.extras||{};o.extras[k.slice(6)]=Number(i.value)||0}else if(["runs","wickets","legalBalls"].includes(k))o[k]=Number(i.value)||0;else o[k]=i.value});o.battingStats=stats(which,"bat");o.bowlingStats=stats(which,"bowl");return o}
 function structured(){let m=copy(original);m.matchNumber=Number($("matchNumber").value)||$("matchNumber").value;for(let k of ["teamA","teamB","status","tossWinner","tossDecision","result"])m[k]=$(k).value;m.finalSubmitted=$("finalSubmitted").value==="true";if(original.firstInnings)m.firstInnings=innings("firstInnings","first",original.firstInnings);return Object.assign(m,innings("secondInnings","second",original))}
 function refreshJson(){try{$("rawJson").value=JSON.stringify(structured(),null,2)}catch(e){$("saveStatus").textContent=e.message}}
 $("toggleJson").onclick=()=>$("jsonBox").classList.toggle("hidden");$("refreshJson").onclick=()=>{refreshJson();$("useJson").checked=false};
