@@ -300,7 +300,7 @@ function showScore(s){
  $("finalSubmitStatus").textContent=s.finalSubmitted?"Submitted: "+(s.finalSubmittedAt||"confirmed"):"";
  document.querySelectorAll(".scoring button").forEach(btn=>{btn.disabled=s.status!=="live"||!!s.awaitingNextBowler});
  $("manualRunBtn").disabled=s.status!=="live"||!!s.awaitingNextBowler;
- $("manualAddTotalBtn").disabled=s.status!=="live"||!!s.awaitingNextBowler;
+ if($("manualAddTotalBtn"))$("manualAddTotalBtn").disabled=s.status!=="live"||!!s.awaitingNextBowler;
  $("overBowlerPrompt").classList.toggle("hidden",!s.awaitingNextBowler);
  $("overBowlerMessage").textContent=s.awaitingNextBowler?"Over completed! Select a different bowler to start the next over.":"";
  // Keep the innings control independent from the scoring-button group.
