@@ -28,9 +28,9 @@ main{max-width:1100px;margin:25px auto;padding:0 15px}.panel{background:white;bo
 <div class="grid" style="margin-top:16px"><div class="metric"><b>7</b><span>Teams</span></div><div class="metric"><b>82</b><span>Squad entries</span></div><div class="metric"><b>21</b><span>League fixtures</span></div><div class="metric"><b>5</b><span>Overs per innings</span></div></div></section>
 <section class="panel"><h2 class="section-title">Live Match Scoring</h2><p class="muted">Choose a fixture and start scoring. Every update is saved to Cloud Firestore and synced in real time.</p>
 <label>Select match</label><select id="matchSelect"></select>
-<div class="row" style="margin-top:12px"><button id="startMatch">Start / Reset Innings 1</button><button id="endInnings" class="secondary" disabled>End Innings</button></div>
+<div class="row" style="margin-top:12px"><button id="startMatch">Start / Reset Innings 1</button><button id="endInnings" class="secondary" disabled>End Innings</button><button id="startSecond" class="gold" disabled>Start Innings 2</button></div>
 <div style="margin-top:20px"><div class="muted" id="inningsLabel">No match started</div><div class="score"><span id="runs">0</span>/<span id="wickets">0</span> <small>(<span id="overs">0.0</span> ov)</small></div><div class="muted" id="battingTeams">Select a fixture to begin scoring.</div></div>
-<div class="scoring"><button data-runs="0">0</button><button data-runs="1">1</button><button data-runs="2">2</button><button data-runs="3">3</button><button data-runs="4">4</button><button data-runs="6">6</button><button id="wide" class="gold">Wide +1</button><button id="noBall" class="gold">No-ball +1</button><button id="wicket" class="danger">Wicket</button><button id="undo" class="secondary">Undo last ball</button></div>
+<div class="scoring"><button data-runs="0">0</button><button data-runs="1">1</button><button data-runs="2">2</button><button data-runs="3">3</button><button data-runs="4">4</button><button data-runs="6">6</button><button id="wide" class="gold">Wide +1</button><button id="noBall" class="gold">No-ball +1</button><button id="bye" class="secondary">Bye +1</button><button id="legBye" class="secondary">Leg-bye +1</button><button id="wicket" class="danger">Wicket</button><button id="undo" class="secondary">Undo last ball</button></div>
 <p class="muted" style="margin-bottom:0">Note: this first scoring version records runs, wickets, legal-ball count, wides, no-balls and undo. Detailed batter/bowler cards and automatic points-table calculations can be added after testing this workflow.</p>
 </section>
 <section class="panel"><h2 class="section-title">Publish Announcement</h2><label>Announcement</label><textarea id="announcementText" rows="3" placeholder="Enter a message for the public BPL website"></textarea><button id="publishAnnouncement" style="margin-top:10px">Publish announcement</button><span id="announcementStatus" class="muted" style="margin-left:10px"></span></section>
@@ -61,7 +61,17 @@ const fixtures=[
 ];
 fixtures.forEach(([n,a,b])=>{const o=document.createElement("option");o.value=String(n);o.textContent="Match "+n+" — "+a+" vs "+b;$("matchSelect").append(o)});
 let current=null,history=[],unsubscribe=null,activeMatch=null;
-function showScore(s){$("runs").textContent=s.runs??0;$("wickets").textContent=s.wickets??0;$("overs").textContent=(Math.floor((s.legalBalls??0)/6))+"."+((s.legalBalls??0)%6);$("inningsLabel").textContent=s.status==="live"?"LIVE · INNINGS "+s.innings:"STATUS · "+(s.status||"Not started");$("battingTeams").textContent=(s.battingTeam||"—")+" batting · "+(s.bowlingTeam||"—")+" bowling";$("savedState").textContent=JSON.stringify(s,null,2);$("endInnings").disabled=s.status!=="live";}
+function showScore(s){
+ $("runs").textContent=s.runs??0;$("wickets").textContent=s.wickets??0;
+ $("overs").textContent=(Math.floor((s.legalBalls??0)/6))+"."+((s.legalBalls??0)%6);
+ $("inningsLabel").textContent=s.status==="live"?"LIVE · INNINGS "+s.innings:"STATUS · "+(s.status||"Not started");
+ $("battingTeams").textContent=(s.battingTeam||"—")+" batting · "+(s.bowlingTeam||"—")+" bowling";
+ $("targetText")&&($("targetText").textContent=s.target?"Target: "+s.target:"Target: —");
+ $("requiredText")&&($("requiredText").textContent=s.innings===2&&s.target?"Need "+Math.max(0,s.target-s.runs)+" runs.":"Second innings target appears here.");
+ $("savedState").textContent=JSON.stringify(s,null,2);
+ $("endInnings").disabled=s.status!=="live";
+ $("startSecond").disabled=!(s.innings===1&&s.status==="completed"&&s.firstInnings);
+}
 function matchDoc(){return doc(db,"liveScores","match-"+$("matchSelect").value)}
 async function save(){if(!activeMatch||!current)return;current.updatedAt=new Date().toISOString();await setDoc(matchDoc(),current);showScore(current)}
 function attachLive(){if(unsubscribe)unsubscribe();activeMatch=$("matchSelect").value;unsubscribe=onSnapshot(matchDoc(),snap=>{if(snap.exists()){current=snap.data();showScore(current)}else{current=null;showScore({})}},err=>{$("savedState").textContent="Firestore error: "+err.message})}
@@ -69,14 +79,31 @@ $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginEr
 onAuthStateChanged(auth,user=>{if(user&&user.uid===ADMIN_UID){$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("adminEmail").textContent=user.email||"Admin";attachLive()}else{$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("logoutBtn").classList.add("hidden")}});
 $("logoutBtn").onclick=()=>signOut(auth);
 $("matchSelect").onchange=()=>{if(auth.currentUser?.uid===ADMIN_UID)attachLive()};
-$("startMatch").onclick=async()=>{const [n,a,b]=fixtures.find(x=>String(x[0])===$("matchSelect").value);if(!confirm("Start or reset innings 1 for Match "+n+"?"))return;history=[];current={matchNumber:n,teamA:a,teamB:b,innings:1,battingTeam:a,bowlingTeam:b,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0},status:"live",events:[],updatedAt:new Date().toISOString()};await save()};
+$("startMatch").onclick=async()=>{const [n,a,b]=fixtures.find(x=>String(x[0])===$("matchSelect").value);if(!confirm("Start or reset innings 1 for Match "+n+"?"))return;history=[];current={matchNumber:n,teamA:a,teamB:b,innings:1,battingTeam:a,bowlingTeam:b,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},status:"live",events:[],firstInnings:null,target:null,updatedAt:new Date().toISOString()};await save()};
 async function ball({runs=0,legal=true,wicket=false,extra=null}){if(!current||current.status!=="live"){alert("Start a match before scoring.");return}if(current.legalBalls>=30&&legal){alert("Five overs are complete. End this innings.");return}history.push(JSON.parse(JSON.stringify(current)));current.runs+=runs;if(wicket)current.wickets=Math.min(10,current.wickets+1);if(legal)current.legalBalls++;if(extra)current.extras[extra]=(current.extras[extra]||0)+1;current.events.push({runs,legal,wicket,extra,at:new Date().toISOString()});if(current.wickets>=10||current.legalBalls>=30)current.status="completed";await save()}
 document.querySelectorAll("[data-runs]").forEach(b=>b.onclick=()=>ball({runs:Number(b.dataset.runs)}));
 $("wide").onclick=()=>ball({runs:1,legal:false,extra:"wide"});
 $("noBall").onclick=()=>ball({runs:1,legal:false,extra:"noBall"});
+$("bye").onclick=()=>ball({runs:1,legal:true,extra:"bye"});
+$("legBye").onclick=()=>ball({runs:1,legal:true,extra:"legBye"});
 $("wicket").onclick=()=>ball({wicket:true});
 $("undo").onclick=async()=>{if(!history.length){alert("Nothing to undo.");return}current=history.pop();await save()};
-$("endInnings").onclick=async()=>{if(!current||current.status!=="live")return;if(!confirm("End this innings?"))return;history.push(JSON.parse(JSON.stringify(current)));current.status="completed";await save()};
+$("endInnings").onclick=async()=>{
+ if(!current||current.status!=="live")return;
+ if(!confirm("End innings "+current.innings+"?"))return;
+ history.push(JSON.parse(JSON.stringify(current)));
+ current.status="completed";
+ if(current.innings===1)current.firstInnings={battingTeam:current.battingTeam,bowlingTeam:current.bowlingTeam,runs:current.runs,wickets:current.wickets,legalBalls:current.legalBalls,extras:{...current.extras},events:[...current.events]};
+ await save();
+};
+$("startSecond").onclick=async()=>{
+ if(!current||current.innings!==1||current.status!=="completed"||!current.firstInnings)return;
+ if(!confirm("Start innings 2? Target: "+(current.firstInnings.runs+1)))return;
+ history.push(JSON.parse(JSON.stringify(current)));
+ const first=current.firstInnings;
+ current={...current,innings:2,battingTeam:first.bowlingTeam,bowlingTeam:first.battingTeam,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},events:[],target:first.runs+1,status:"live",updatedAt:new Date().toISOString()};
+ await save();
+};
 $("publishAnnouncement").onclick=async()=>{const message=$("announcementText").value.trim();if(!message)return alert("Enter an announcement first.");try{await addDoc(collection(db,"announcements"),{message,createdAt:serverTimestamp(),active:true,createdBy:auth.currentUser.uid});$("announcementText").value="";$("announcementStatus").textContent="Published successfully."}catch(e){$("announcementStatus").textContent=e.message}};
 </script>
 </body>
