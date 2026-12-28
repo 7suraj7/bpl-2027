@@ -136,6 +136,54 @@ const firebaseConfig = {
 const ADMIN_UID = "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
+
+function escapeAnnouncementText(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+const announcementList=$("adminAnnouncementList"),announcementCount=$("announcementCount");
+let announcementListenerStarted=false;
+function startAnnouncementListener(){
+ if(announcementListenerStarted)return;
+ announcementListenerStarted=true;
+ announcementCount.textContent="Connecting…";
+ announcementList.textContent="Connecting to Firebase…";
+ const connectionTimer=setTimeout(()=>{
+  if(announcementCount.textContent==="Connecting…"){
+   announcementCount.textContent="Connection pending";
+   announcementList.textContent="Firebase has not responded. Check your internet connection and Firestore rules.";
+  }
+ },10000);
+ onSnapshot(collection(db,"announcements"),snap=>{
+  clearTimeout(connectionTimer);
+  const items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+  announcementCount.textContent=items.length+" total";
+  announcementList.innerHTML=items.length?items.map(item=>{
+   const date=item.createdAt?.toDate?item.createdAt.toDate().toLocaleString():"Date pending";
+   return '<div style="padding:12px;margin:8px 0;border:1px solid #e5e8f3;border-radius:10px;background:#fbfcff"><div style="font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere">'+escapeAnnouncementText(item.message)+'</div><div class="row" style="margin-top:9px;align-items:center"><span class="muted">'+escapeAnnouncementText(date)+'</span><button type="button" class="danger delete-announcement" data-id="'+escapeAnnouncementText(item.id)+'" style="margin-left:auto;padding:8px 12px">🗑️ Delete</button></div></div>';
+  }).join(""):'<p class="muted">No announcements have been published yet.</p>';
+ },err=>{
+  clearTimeout(connectionTimer);
+  announcementCount.textContent="Unavailable";
+  announcementList.textContent="Firebase error ("+(err.code||"unknown")+"): "+err.message;
+ });
+}
+$("adminAnnouncementList").addEventListener("click",async e=>{
+ const btn=e.target.closest(".delete-announcement");if(!btn)return;
+ const id=btn.dataset.id;
+ if(!confirm("Delete this announcement from the public BPL website?"))return;
+ btn.disabled=true;
+ try{await deleteDoc(doc(db,"announcements",id));$("announcementStatus").textContent="Announcement deleted.";}
+ catch(err){btn.disabled=false;alert("Could not delete announcement: "+err.message);}
+});
+$("publishAnnouncement").onclick=async()=>{
+ const message=$("announcementText").value.trim();
+ if(!message)return alert("Enter an announcement first.");
+ if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID)return alert("Admin access required.");
+ const btn=$("publishAnnouncement");btn.disabled=true;$("announcementStatus").textContent="Publishing…";
+ try{await addDoc(collection(db,"announcements"),{message,createdAt:serverTimestamp(),active:true,createdBy:auth.currentUser.uid});$("announcementText").value="";$("announcementStatus").textContent="Published successfully. It is now visible on the public website.";}
+ catch(e){$("announcementStatus").textContent="Publish failed ("+(e.code||"unknown")+"): "+e.message;}
+ finally{btn.disabled=false;}
+};
+startAnnouncementListener();
+
 const teamPlayers={
 "M.S. Strikers":["गुरुनाथ गोवारी","नैतिक डुकले","भावेश गोवारी","शुभम पवार","सुधाकर बुंधे","महेंद्र गोवारी","बाळू भिमरा","रोहन डुकले","बळीराम पवार","किरण पवार","मयूर सुतार","दिलीप सुतार"],
 "Tanmay Fighter":["अक्षय गोवारी","उमेश डुकले","मंगेश गोवारी","दिपक बुंधे","विजय गोवारी","अनिल डुकले","संदिप डुकले","संजय गोवारी (1)","श्रेयश बसवत","रोहित भंडारी","निलेश रिंजड","विकास बसवत","महेंद्र गोवारी","जिग्नेश बसवत"],
@@ -549,32 +597,7 @@ $("startSecond").onclick=async()=>{if(current?.finalSubmitted){alert("This match
  current=firstState;
  await beginSecondInnings(firstState);
 };
-function escapeAnnouncementText(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
-onSnapshot(collection(db,"announcements"),snap=>{
- const items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
- $("announcementCount").textContent=items.length+" total";
- $("adminAnnouncementList").innerHTML=items.length?items.map(item=>{
-  const date=item.createdAt?.toDate?item.createdAt.toDate().toLocaleString():"Date pending";
-  return '<div style="padding:12px;margin:8px 0;border:1px solid #e5e8f3;border-radius:10px;background:#fbfcff"><div style="font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere">'+escapeAnnouncementText(item.message)+'</div><div class="row" style="margin-top:9px;align-items:center"><span class="muted">'+escapeAnnouncementText(date)+'</span><button type="button" class="danger delete-announcement" data-id="'+escapeAnnouncementText(item.id)+'" style="margin-left:auto;padding:8px 12px">🗑️ Delete</button></div></div>';
- }).join(""):'<p class="muted">No announcements have been published yet.</p>';
-},err=>{$("announcementCount").textContent="Unavailable";$("adminAnnouncementList").textContent="Unable to load announcements: "+err.message;});
-$("adminAnnouncementList").addEventListener("click",async e=>{
- const btn=e.target.closest(".delete-announcement");if(!btn)return;
- const id=btn.dataset.id;
- if(!confirm("Delete this announcement from the public BPL website?"))return;
- btn.disabled=true;
- try{await deleteDoc(doc(db,"announcements",id));$("announcementStatus").textContent="Announcement deleted.";}
- catch(err){btn.disabled=false;alert("Could not delete announcement: "+err.message);}
-});
-$("publishAnnouncement").onclick=async()=>{
- const message=$("announcementText").value.trim();
- if(!message)return alert("Enter an announcement first.");
- if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID)return alert("Admin access required.");
- const btn=$("publishAnnouncement");btn.disabled=true;$("announcementStatus").textContent="Publishing…";
- try{await addDoc(collection(db,"announcements"),{message,createdAt:serverTimestamp(),active:true,createdBy:auth.currentUser.uid});$("announcementText").value="";$("announcementStatus").textContent="Published successfully. It is now visible on the public website.";}
- catch(e){$("announcementStatus").textContent="Publish failed: "+e.message;}
- finally{btn.disabled=false;}
-};
+
 </script>
 </body>
 </html>
