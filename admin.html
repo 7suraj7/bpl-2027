@@ -198,8 +198,26 @@ const fixtures=[
 [9,"Devanshi 11","Advocate Panther"],[10,"Tanmay Fighter","Mauli Panthers"],[11,"M.S. Strikers","Aai Ekvira"],[12,"Harsh 11","Devanshi 11"],[13,"Advocate Panther","Tanmay Fighter"],[14,"Mauli Panthers","M.S. Strikers"],[15,"Aai Ekvira","Harsh 11"],[16,"Tanmay Fighter","Devanshi 11"],
 [17,"Harsh 11","M.S. Strikers"],[18,"Mauli Panthers","Advocate Panther"],[19,"Devanshi 11","Aai Ekvira"],[20,"M.S. Strikers","Tanmay Fighter"],[21,"Advocate Panther","Harsh 11"]
 ];
-fixtures.forEach(([n,a,b])=>{const o=document.createElement("option");o.value=String(n);o.textContent="Match "+n+" — "+a+" vs "+b;$("matchSelect").append(o)});
-let current=null,history=[],unsubscribe=null,activeMatch=null;
+let current=null,history=[],unsubscribe=null,activeMatch=null,unsubscribeMatchList=null;
+function refreshAvailableMatches(snapshot){
+ const finished=new Set(snapshot.docs.filter(d=>d.data().finalSubmitted===true).map(d=>d.id.replace("match-","")));
+ const select=$("matchSelect"),previous=select.value;
+ const available=fixtures.filter(([n])=>!finished.has(String(n)));
+ select.innerHTML="";
+ if(!available.length){
+  const option=document.createElement("option");option.value="";option.textContent="All matches have been finally submitted";select.append(option);
+  current=null;activeMatch=null;if(unsubscribe){unsubscribe();unsubscribe=null;}showScore({});
+  return;
+ }
+ available.forEach(([n,a,b])=>{const option=document.createElement("option");option.value=String(n);option.textContent="Match "+n+" — "+a+" vs "+b;select.append(option)});
+ const next=available.some(([n])=>String(n)===previous)?previous:String(available[0][0]);
+ select.value=next;
+ if(activeMatch!==next)attachLive();
+}
+function watchAvailableMatches(){
+ if(unsubscribeMatchList)unsubscribeMatchList();
+ unsubscribeMatchList=onSnapshot(collection(db,"liveScores"),refreshAvailableMatches,err=>{$("savedState").textContent="Match list error: "+err.message});
+}
 function showScore(s){
  $("runs").textContent=s.runs??0;$("wickets").textContent=s.wickets??0;
  if($("correctRuns"))$("correctRuns").value=s.runs??0;
@@ -362,7 +380,7 @@ function attachLive(){
  },err=>{$("savedState").textContent="Firestore error: "+err.message});
 }
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginError").textContent="Signing in…";try{const cred=await signInWithEmailAndPassword(auth,$("email").value,$("password").value);if(cred.user.uid!==ADMIN_UID){await signOut(auth);throw new Error("This account is not authorised as the BPL administrator.")}}catch(err){$("loginError").textContent=err.message}});
-onAuthStateChanged(auth,user=>{if(user&&user.uid===ADMIN_UID){$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("adminEmail").textContent=user.email||"Admin";attachLive()}else{$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("logoutBtn").classList.add("hidden")}});
+onAuthStateChanged(auth,user=>{if(user&&user.uid===ADMIN_UID){$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("adminEmail").textContent=user.email||"Admin";watchAvailableMatches()}else{if(unsubscribeMatchList){unsubscribeMatchList();unsubscribeMatchList=null;}if(unsubscribe){unsubscribe();unsubscribe=null;}activeMatch=null;$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("logoutBtn").classList.add("hidden")}});
 $("logoutBtn").onclick=()=>signOut(auth);
 $("resetEverythingBtn").onclick=async()=>{
  if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Only the authorised administrator can reset tournament data.");return;}
