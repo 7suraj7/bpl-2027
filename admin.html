@@ -10,10 +10,10 @@
 header{padding:20px;background:linear-gradient(110deg,#111747,#3155d9,#7048c9);color:white;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 h1{font-size:clamp(20px,4vw,28px);margin:0}header p{margin:5px 0 0;color:#e1e6ff;font-size:12px;letter-spacing:1px}
 button,input,select,textarea{font:inherit}button{border:0;border-radius:10px;padding:11px 15px;background:var(--blue);color:white;font-weight:700;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#eceeff;color:#283b9d}.danger{background:#d93c69}.gold{background:var(--gold);color:#25234a}
-main{max-width:1100px;margin:25px auto;padding:0 15px}.panel{background:white;border:1px solid #e5e8f5;border-radius:18px;padding:20px;box-shadow:0 8px 28px #26336b0b;margin-bottom:17px}
+main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;border:1px solid #e5e8f5;border-radius:12px;padding:10px;box-shadow:0 4px 16px #26336b0b;margin-bottom:8px}
 .login{max-width:420px;margin:9vh auto}.login h2{margin-top:0}label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}input,select,textarea{width:100%;padding:12px;border:1px solid #dce1f0;border-radius:10px;background:#fbfcff;color:var(--ink)}.muted{color:var(--muted);font-size:13px}.error{color:#c42d56;font-size:13px;margin-top:10px}.hidden{display:none!important}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.metric{background:linear-gradient(135deg,#f0efff,#eefaff);border-radius:14px;padding:16px}.metric b{font-size:25px;display:block;color:#354bc0}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.score{font-size:clamp(34px,8vw,58px);font-weight:900;letter-spacing:-2px;color:#263aab}.score small{font-size:18px;color:var(--muted);letter-spacing:0}.scoring{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:15px}.scoring button{font-size:20px;padding:18px 8px}.section-title{margin:0 0 14px;font-size:20px}.status{display:inline-block;padding:5px 10px;border-radius:30px;background:#e8f8ef;color:#187746;font-size:11px;font-weight:800}
-@media(max-width:550px){main{margin:14px auto}.panel{padding:15px}.scoring{grid-template-columns:repeat(2,1fr)}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px}.metric{background:linear-gradient(135deg,#f0efff,#eefaff);border-radius:10px;padding:8px}.metric b{font-size:25px;display:block;color:#354bc0}.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:0}.score{font-size:clamp(34px,8vw,58px);font-weight:900;letter-spacing:-2px;color:#263aab}.score small{font-size:18px;color:var(--muted);letter-spacing:0}.scoring{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:8px}.scoring button{font-size:17px;padding:12px 5px}.section-title{margin:0 0 6px;font-size:17px}label{margin:5px 0 3px;font-size:11px}input,select,textarea{padding:8px;border-radius:8px;font-size:14px}.score{font-size:clamp(34px,5vw,48px)}header{padding:10px 16px}.section-title{margin:0 0 14px;font-size:20px}.status{display:inline-block;padding:5px 10px;border-radius:30px;background:#e8f8ef;color:#187746;font-size:11px;font-weight:800}
+@media(max-width:760px){.scoring{grid-template-columns:repeat(4,minmax(0,1fr))}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}header{padding:9px 12px}main{margin:6px auto;padding:0 6px}.panel{padding:8px}.metric{padding:7px}}@media(max-width:390px){.grid{grid-template-columns:1fr 1fr}.scoring button{padding:10px 3px;font-size:15px}}
 </style>
 </head>
 <body>
@@ -24,9 +24,9 @@ main{max-width:1100px;margin:25px auto;padding:0 15px}.panel{background:white;bo
 <form id="loginForm"><label>Email address</label><input id="email" type="email" required autocomplete="username" placeholder="Admin email"><label>Password</label><input id="password" type="password" required autocomplete="current-password" placeholder="Password"><button style="width:100%;margin-top:16px">Secure Sign In</button></form><div id="loginError" class="error"></div>
 </section>
 <div id="dashboard" class="hidden">
-<section class="panel"><div class="row"><div><h2 class="section-title">Tournament Dashboard</h2><span class="status">AUTHENTICATED ADMIN</span></div><div class="muted" id="adminEmail"></div></div>
+<section class="panel hidden"><div class="row"><div><h2 class="section-title">Tournament Dashboard</h2><span class="status">AUTHENTICATED ADMIN</span></div><div class="muted" id="adminEmail"></div></div>
 <div class="grid" style="margin-top:16px"><div class="metric"><b>7</b><span>Teams</span></div><div class="metric"><b>82</b><span>Squad entries</span></div><div class="metric"><b>21</b><span>League fixtures</span></div><div class="metric"><b>5</b><span>Overs per innings</span></div></div></section>
-<section class="panel"><h2 class="section-title">Live Match Scoring</h2><p class="muted">Choose a fixture and start scoring. Every update is saved to Cloud Firestore and synced in real time.</p>
+<section class="panel"><h2 class="section-title">🏏 Live Match Scoring · Compact Scorer</h2><p class="muted">Select match and toss, then score from this screen. Changes sync to Firebase.</p>
 <label>Select match</label><select id="matchSelect"></select>
 <div class="grid" style="margin-top:12px">
  <div class="metric"><label for="tossWinner">🪙 Toss winner</label><select id="tossWinner"><option value="">Select toss-winning team</option></select></div>
@@ -53,11 +53,22 @@ main{max-width:1100px;margin:25px auto;padding:0 15px}.panel{background:white;bo
 <div class="metric"><b style="font-size:17px">Batting scorecard</b><div id="battingCard" class="muted">Select players to begin.</div></div>
 <div class="metric"><b style="font-size:17px">Bowling scorecard</b><div id="bowlingCard" class="muted">Select a bowler.</div></div>
 </div>
+
+<div class="metric" style="margin-top:8px;background:#fff7e8;border:1px solid #f0c36d">
+ <b style="font-size:14px;color:#805000">✏️ MANUAL SCORE CORRECTION</b>
+ <div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:5px">
+  <div><label for="correctRuns">Total runs</label><input id="correctRuns" type="number" min="0" max="999" value="0"></div>
+  <div><label for="correctWickets">Wickets</label><input id="correctWickets" type="number" min="0" max="10" value="0"></div>
+  <div><label for="correctOvers">Completed overs</label><input id="correctOvers" type="number" min="0" max="5" value="0"></div>
+  <div><label for="correctBalls">Balls in current over</label><input id="correctBalls" type="number" min="0" max="5" value="0"></div>
+ </div>
+ <div class="row" style="margin-top:6px"><button id="applyScoreCorrection" class="gold" type="button">Apply corrected score</button><span class="muted">This changes the main scoreboard only. It does not rewrite individual ball/player statistics. Confirm before applying.</span></div>
+</div>
 <div class="scoring"><button data-runs="0">0</button><button data-runs="1">1</button><button data-runs="2">2</button><button data-runs="3">3</button><button data-runs="4">4</button><button data-runs="6">6</button><div style="grid-column:1/-1;background:#f4f5ff;padding:12px;border-radius:12px"><label for="extraRuns" style="margin-top:0">Extra runs to add (enter 1, 2, 3, etc.)</label><input id="extraRuns" type="number" min="1" max="7" value="1" inputmode="numeric"><p class="muted">Wide amount includes the 1-run wide penalty. No-ball amount includes the 1-run no-ball penalty. Bye and leg-bye amount is the number of runs completed.</p></div><button id="wide" class="gold">Wide</button><button id="noBall" class="gold">No-ball</button><button id="bye" class="secondary">Bye</button><button id="legBye" class="secondary">Leg-bye</button><button id="wicket" class="danger">Wicket</button><button id="undo" class="secondary">Undo last ball</button></div>
 <p class="muted" style="margin-bottom:0">Note: this first scoring version records runs, wickets, legal-ball count, wides, no-balls and undo. Detailed batter/bowler cards and automatic points-table calculations can be added after testing this workflow.</p>
 </section>
-<section class="panel"><h2 class="section-title">Publish Announcement</h2><label>Announcement</label><textarea id="announcementText" rows="3" placeholder="Enter a message for the public BPL website"></textarea><button id="publishAnnouncement" style="margin-top:10px">Publish announcement</button><span id="announcementStatus" class="muted" style="margin-left:10px"></span></section>
-<section class="panel"><h2 class="section-title">Current saved score</h2><pre id="savedState" class="muted" style="white-space:pre-wrap">No live score loaded.</pre></section>
+<section class="panel hidden"><h2 class="section-title">Publish Announcement</h2><label>Announcement</label><textarea id="announcementText" rows="3" placeholder="Enter a message for the public BPL website"></textarea><button id="publishAnnouncement" style="margin-top:10px">Publish announcement</button><span id="announcementStatus" class="muted" style="margin-left:10px"></span></section>
+<section class="panel hidden"><h2 class="section-title">Current saved score</h2><pre id="savedState" class="muted" style="white-space:pre-wrap">No live score loaded.</pre></section>
 </div>
 </main>
 <script type="module">
@@ -95,6 +106,10 @@ fixtures.forEach(([n,a,b])=>{const o=document.createElement("option");o.value=St
 let current=null,history=[],unsubscribe=null,activeMatch=null;
 function showScore(s){
  $("runs").textContent=s.runs??0;$("wickets").textContent=s.wickets??0;
+ if($("correctRuns"))$("correctRuns").value=s.runs??0;
+ if($("correctWickets"))$("correctWickets").value=s.wickets??0;
+ if($("correctOvers"))$("correctOvers").value=Math.floor((s.legalBalls??0)/6);
+ if($("correctBalls"))$("correctBalls").value=(s.legalBalls??0)%6;
  $("overs").textContent=(Math.floor((s.legalBalls??0)/6))+"."+((s.legalBalls??0)%6);
  $("inningsLabel").textContent=s.status==="live"?"LIVE · INNINGS "+s.innings:"STATUS · "+(s.status||"Not started");
  $("battingTeams").textContent=s.teamA&&s.teamB?"Match: "+s.teamA+" vs "+s.teamB:"Select a fixture to begin scoring."; $("battingTeamName").textContent=s.battingTeam||"Waiting for match"; $("bowlingTeamName").textContent=s.bowlingTeam||"Waiting for match";
@@ -234,6 +249,29 @@ $("manualRunBtn").onclick=()=>{
  ball({runs:value,legal:true});
 };
 $("wicket").onclick=()=>ball({wicket:true});
+$("applyScoreCorrection").onclick=async()=>{
+ if(!current){alert("Start or load a match first.");return}
+ const runs=Number($("correctRuns").value), wickets=Number($("correctWickets").value);
+ const overs=Number($("correctOvers").value), balls=Number($("correctBalls").value);
+ if(!Number.isInteger(runs)||runs<0||runs>999||!Number.isInteger(wickets)||wickets<0||wickets>10||
+    !Number.isInteger(overs)||overs<0||overs>5||!Number.isInteger(balls)||balls<0||balls>5||
+    (overs===5&&balls!==0)){alert("Enter valid score: runs 0–999, wickets 0–10, overs 0–5 and balls 0–5. At 5 overs, balls must be 0.");return}
+ if(!confirm("Replace the main scoreboard with "+runs+"/"+wickets+" after "+overs+"."+balls+" overs? Individual player statistics will remain unchanged."))return;
+ history.push(JSON.parse(JSON.stringify(current)));
+ current.runs=runs;current.wickets=wickets;current.legalBalls=overs*6+balls;
+ current.events=current.events||[];
+ current.events.push({type:"manual-score-correction",runs,wickets,legalBalls:current.legalBalls,at:new Date().toISOString()});
+ if(current.innings===2&&current.target&&runs>=current.target){
+  current.status="completed";current.result=current.battingTeam+" won by "+(10-wickets)+" wickets.";
+ } else if(wickets===10||current.legalBalls===30){
+  current.status="completed";
+  if(current.innings===2&&current.firstInnings){
+   const first=current.firstInnings;
+   current.result=runs===first.runs?"Match tied.":runs>first.runs?current.battingTeam+" won.":first.battingTeam+" won by "+(first.runs-runs)+" runs.";
+  }
+ } else {current.status="live";current.result=null}
+ await save();
+};
 $("undo").onclick=async()=>{if(!history.length){alert("Nothing to undo.");return}current=history.pop();await save()};
 $("endInnings").onclick=async()=>{
  if(!current||current.status!=="live")return;
