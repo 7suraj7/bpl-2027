@@ -921,12 +921,7 @@ footer {
     </div>
 </div>
 
-<section id="bpl-match-reports" class="home-match-panel" style="margin:22px 0">
- <div class="home-match-heading"><h2>📄 BPL Match PDF Reports</h2><span id="bplReportCount" class="muted">0 reports</span></div>
- <p class="muted">Official match reports become available automatically after the final result is submitted by the admin.</p>
- <button type="button" id="downloadAllBplReports" style="margin:8px 0 14px">📥 Print / Save All Match Reports (PDF)</button>
- <div id="bplIndividualReports" class="home-match-list"><p class="muted">No submitted match reports yet.</p></div>
-</section>
+
 
 <footer>
     ★ BORANDA PREMIERE LEAGUE 2027 ★
@@ -1561,37 +1556,6 @@ document.getElementById("home-match-status").addEventListener("click",event=>{
  }
 });
 
-let bplReportRecords=[];
-function reportDate(matchNo){const n=Number(matchNo);return n<=8?"15 January 2027":n<=16?"16 January 2027":"17 January 2027";}
-function reportEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
-function reportInnings(heading,inn){
- if(!inn)return "<p>Scorecard unavailable.</p>";
- const extras=inn.extras||{},extraTotal=Object.values(extras).reduce((sum,v)=>sum+Number(v||0),0),bat=Object.entries(inn.battingStats||{}),bowl=Object.entries(inn.bowlingStats||{});
- return "<h3>"+reportEscape(heading)+" — "+reportEscape(inn.battingTeam||"")+"</h3><p class='total'>"+Number(inn.runs||0)+"/"+Number(inn.wickets||0)+" in "+oversText(inn.legalBalls)+" overs</p>"+
- "<h4>Batting</h4><table><thead><tr><th>Player</th><th>Runs</th><th>Balls</th><th>4s</th><th>6s</th></tr></thead><tbody>"+
- (bat.length?bat.map(([name,v])=>"<tr><td>"+reportEscape(name)+"</td><td>"+Number(v.runs||0)+"</td><td>"+Number(v.balls||0)+"</td><td>"+Number(v.fours||0)+"</td><td>"+Number(v.sixes||0)+"</td></tr>").join(""):"<tr><td colspan='5'>No batting details recorded</td></tr>")+
- "</tbody></table><h4>Bowling — "+reportEscape(inn.bowlingTeam||"")+"</h4><table><thead><tr><th>Bowler</th><th>Overs</th><th>Runs</th><th>Wickets</th></tr></thead><tbody>"+
- (bowl.length?bowl.map(([name,v])=>"<tr><td>"+reportEscape(name)+"</td><td>"+oversText(v.balls)+"</td><td>"+Number(v.runs||0)+"</td><td>"+Number(v.wickets||0)+"</td></tr>").join(""):"<tr><td colspan='4'>No bowling details recorded</td></tr>")+
- "</tbody></table><p>Extras: "+extraTotal+" (Wides "+Number(extras.wide||0)+", No-balls "+Number(extras.noBall||0)+", Byes "+Number(extras.bye||0)+", Leg-byes "+Number(extras.legBye||0)+")</p>";
-}
-function oneMatchReport(m){
- const second=Number(m.innings)===2?{battingTeam:m.battingTeam,bowlingTeam:m.bowlingTeam,runs:m.runs,wickets:m.wickets,legalBalls:m.legalBalls,extras:m.extras||{},battingStats:m.battingStats||{},bowlingStats:m.bowlingStats||{}}:null;
- const toss=m.tossWinner?(reportEscape(m.tossWinner)+" won the toss and chose to "+(m.tossDecision==="bat"?"bat":"bowl")):"Toss details not recorded";
- return "<article class='report-page'><div class='report-brand'>BORANDA PREMIERE LEAGUE 2027</div><h1>OFFICIAL MATCH REPORT</h1><h2>Match "+reportEscape(m.matchNumber)+" · "+reportDate(m.matchNumber)+"</h2><h2>"+reportEscape(m.teamA||"Team A")+" vs "+reportEscape(m.teamB||"Team B")+"</h2><p>"+toss+"</p>"+reportInnings("1st Innings",m.firstInnings)+reportInnings("2nd Innings",second)+"<h2 class='result'>MATCH RESULT: "+reportEscape(m.result||"Result not recorded")+"</h2><p class='signature'>BORANDA CRICKET CLUB · BPL 2027</p></article>";
-}
-function renderBplReports(records){
- const submitted=records.filter(m=>m.finalSubmitted===true&&m.firstInnings&&Number(m.innings)===2).sort((a,b)=>Number(a.matchNumber)-Number(b.matchNumber));
- const count=document.getElementById("bplReportCount"),list=document.getElementById("bplIndividualReports"),all=document.getElementById("downloadAllBplReports");if(!count||!list||!all)return;
- count.textContent=submitted.length+" report"+(submitted.length===1?"":"s");all.disabled=!submitted.length;
- list.innerHTML=submitted.length?submitted.map(m=>"<div style='display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e8ebf3'><span><b>Match "+reportEscape(m.matchNumber)+": "+reportEscape(m.teamA)+" vs "+reportEscape(m.teamB)+"</b><br><small>"+reportEscape(m.result||"Completed")+"</small></span><button type='button' class='single-bpl-report' data-match='"+reportEscape(m.matchNumber)+"'>📄 Save PDF</button></div>").join(""):"<p class='muted'>No submitted match reports yet. Reports will appear here after each final submission.</p>";
-}
-function openBplPdf(matches){
- if(!matches.length){alert("No final match reports are available yet.");return;}
- const html="<!doctype html><html><head><meta charset='utf-8'><title>BPL 2027 Match Reports</title><style>body{font-family:Arial,sans-serif;color:#172044;margin:24px}.report-page{page-break-after:always;break-after:page;max-width:900px;margin:0 auto 35px}.report-page:last-child{page-break-after:auto;break-after:auto}.report-brand{background:#101b55;color:white;padding:15px;font-weight:bold;letter-spacing:2px;text-align:center}h1{text-align:center;color:#263b9d;font-size:24px}h2{color:#202e70}h3{margin:20px 0 5px;border-bottom:2px solid #d9def0;padding-bottom:6px}.total{font-size:22px;font-weight:bold;margin:5px 0 12px}table{border-collapse:collapse;width:100%;margin-bottom:12px;font-size:12px}th,td{border:1px solid #dce1ed;padding:7px;text-align:left}th{background:#eef1fb}.result{background:#eef8f0;padding:12px;border-left:4px solid #26965a}.signature{text-align:center;margin-top:35px;color:#65708c;font-size:11px}@page{size:A4;margin:14mm}@media print{body{margin:0}.report-page{margin:0 auto}}</style></head><body>"+matches.map(oneMatchReport).join("")+"<script>window.onload=()=>setTimeout(()=>window.print(),400);<\/script></body></html>";
- const win=window.open("","_blank");if(!win){alert("Please allow pop-ups for this website to create the PDF report.");return;}win.document.open();win.document.write(html);win.document.close();
-}
-document.getElementById("downloadAllBplReports").addEventListener("click",()=>openBplPdf(bplReportRecords.filter(m=>m.finalSubmitted===true&&m.firstInnings&&Number(m.innings)===2).sort((a,b)=>Number(a.matchNumber)-Number(b.matchNumber))));
-document.getElementById("bplIndividualReports").addEventListener("click",event=>{const button=event.target.closest(".single-bpl-report");if(!button)return;const match=bplReportRecords.find(m=>String(m.matchNumber)===button.dataset.match&&m.finalSubmitted===true);if(match)openBplPdf([match]);});
 function renderLiveMatches(records) {
  records.sort((a,b)=>{
   const liveA=a.status==="live"?1:0,liveB=b.status==="live"?1:0;
@@ -1634,7 +1598,6 @@ function renderLiveMatches(records) {
 }
 onSnapshot(collection(publicDb,"liveScores"), snap => {
   const records=snap.docs.map(d=>d.data());
-   bplReportRecords=records;renderBplReports(records);
   renderLiveMatches(records);
   renderHomeMatchSections(records);
   renderPointsTable(records);
