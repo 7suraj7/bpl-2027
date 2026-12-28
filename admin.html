@@ -65,6 +65,10 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
 <div class="metric"><label>Non-striker</label><select id="nonStrikerSelect"></select><label for="manualNonStriker">Or enter non-striker name manually</label><input id="manualNonStriker" placeholder="Type player name if not listed"></div>
 <div class="metric"><label>🎯 Current bowler</label><select id="bowlerSelect"></select><label for="manualBowler">Or enter bowler name manually</label><input id="manualBowler" placeholder="Type player name if not listed"></div>
 </div>
+<div id="overBowlerPrompt" class="metric hidden" style="grid-column:1/-1;background:#fff4d9;border:2px solid #e7b63c">
+ <b style="color:#805000;font-size:15px">🏏 OVER COMPLETED</b>
+ <p id="overBowlerMessage" class="muted" style="margin:7px 0 0"></p>
+</div>
 </div><div class="scorer-right">
 <div class="metric" style="margin-top:12px">
 <label for="manualRuns">Manual runs for this delivery (0–6)</label>
@@ -153,7 +157,11 @@ function showScore(s){
  $("startSecond").disabled=!(s.innings===1&&(s.status==="live"||s.status==="completed"));
  $("matchResult").classList.toggle("hidden",!s.result);
  $("resultText").textContent=s.result||"";
- document.querySelectorAll(".scoring button").forEach(btn=>{btn.disabled=s.status!=="live"});
+ document.querySelectorAll(".scoring button").forEach(btn=>{btn.disabled=s.status!=="live"||!!s.awaitingNextBowler});
+ $("manualRunBtn").disabled=s.status!=="live"||!!s.awaitingNextBowler;
+ $("manualAddTotalBtn").disabled=s.status!=="live"||!!s.awaitingNextBowler;
+ $("overBowlerPrompt").classList.toggle("hidden",!s.awaitingNextBowler);
+ $("overBowlerMessage").textContent=s.awaitingNextBowler?"Over completed! Select a different bowler to start the next over.":"";
  // Keep the innings control independent from the scoring-button group.
  $("endInnings").disabled = !(s.status==="live");
 }
@@ -200,6 +208,19 @@ function savePlayerSetup(){
   manualNonStriker:$("manualNonStriker").value.trim(),
   manualBowler:$("manualBowler").value.trim()
  };
+ if(current.awaitingNextBowler){
+  const nextBowler=setup.manualBowler||setup.bowler;
+  if(nextBowler){
+   if(nextBowler===current.lastBowler){
+    alert("The same bowler cannot bowl two consecutive overs. Please select another bowler.");
+    $("bowlerSelect").value="";
+    $("manualBowler").value="";
+    return;
+   }
+   current.awaitingNextBowler=false;
+   current.lastBowler=nextBowler;
+  }
+ }
  current.playerSetup=setup;
  save();
 }
@@ -310,7 +331,7 @@ $("startMatch").onclick=async()=>{
  const bowlingTeam=decision==="bat"?other:tossWinner;
  if(!confirm("Start / reset Match "+n+"?\nToss winner: "+tossWinner+"\nDecision: "+(decision==="bat"?"Bat first":"Bowl first")+"\nBatting first: "+battingTeam+"\nBowling first: "+bowlingTeam))return;
  history=[];
- current={matchNumber:n,teamA:a,teamB:b,tossWinner,tossDecision:decision,innings:1,battingTeam,bowlingTeam,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},battingStats:{},bowlingStats:{},playerSetup:{},status:"live",events:[],firstInnings:null,target:null,updatedAt:new Date().toISOString()};
+ current={matchNumber:n,teamA:a,teamB:b,tossWinner,tossDecision:decision,innings:1,battingTeam,bowlingTeam,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},battingStats:{},bowlingStats:{},playerSetup:{},awaitingNextBowler:false,lastBowler:null,status:"live",events:[],firstInnings:null,target:null,updatedAt:new Date().toISOString()};
  await save();setupPlayerSelectors(current);
  $("endInnings").disabled=false;
 };
@@ -362,18 +383,23 @@ async function ball({runs=0,legal=true,wicket=false,extra=null,dismissedRole="st
   // wide/no-ball penalty is not a completed run, so exclude that 1 run.
   const completedRuns=(extra==="wide"||extra==="noBall")?Math.max(0,runs-1):runs;
   if(completedRuns%2===1)rotateStrike();
-  // At the end of every completed over, the batters change ends again.
   if(legal&&current.legalBalls%6===0)rotateStrike();
  }
- // Persist the actual on-strike/off-strike names after rotations/wicket.
+ // Pause after six legal balls and request a different bowler.
+ if(legal&&current.legalBalls>0&&current.legalBalls%6===0&&current.status==="live"){
+  current.lastBowler=bowler;
+  current.awaitingNextBowler=true;
+  $("bowlerSelect").value="";
+  $("manualBowler").value="";
+ }
  current.playerSetup={
   ...(current.playerSetup||{}),
   striker:$("strikerSelect").value,
   nonStriker:$("nonStrikerSelect").value,
-  bowler:$("bowlerSelect").value,
+  bowler:current.awaitingNextBowler?"":$("bowlerSelect").value,
   manualStriker:$("manualStriker").value.trim(),
   manualNonStriker:$("manualNonStriker").value.trim(),
-  manualBowler:$("manualBowler").value.trim()
+  manualBowler:current.awaitingNextBowler?"":$("manualBowler").value.trim()
  };
  const completedFirstInnings=(current.status==="completed" && current.innings===1 && current.firstInnings)
   ? JSON.parse(JSON.stringify(current)) : null;
@@ -389,7 +415,7 @@ async function beginSecondInnings(firstState=current){
  if(!firstState||firstState.innings!==1||firstState.status!=="completed"||!firstState.firstInnings)return;
  history.push(JSON.parse(JSON.stringify(firstState)));
  const first=firstState.firstInnings;
- const next={...firstState,innings:2,battingTeam:first.bowlingTeam,bowlingTeam:first.battingTeam,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},battingStats:{},bowlingStats:{},playerSetup:{},events:[],target:first.runs+1,status:"live",result:null,updatedAt:new Date().toISOString()};
+ const next={...firstState,innings:2,battingTeam:first.bowlingTeam,bowlingTeam:first.battingTeam,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},battingStats:{},bowlingStats:{},playerSetup:{},awaitingNextBowler:false,lastBowler:null,events:[],target:first.runs+1,status:"live",result:null,updatedAt:new Date().toISOString()};
  current=next;
  await setDoc(matchDoc(),next);
  showScore(next);
