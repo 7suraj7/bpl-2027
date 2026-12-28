@@ -30,6 +30,15 @@ main{max-width:1100px;margin:25px auto;padding:0 15px}.panel{background:white;bo
 <label>Select match</label><select id="matchSelect"></select>
 <div class="row" style="margin-top:12px"><button id="startMatch">Start / Reset Innings 1</button><button id="endInnings" class="secondary" disabled>End Innings</button><button id="startSecond" class="gold" disabled>Start Innings 2</button></div>
 <div style="margin-top:20px"><div class="muted" id="inningsLabel">No match started</div><div class="score"><span id="runs">0</span>/<span id="wickets">0</span> <small>(<span id="overs">0.0</span> ov)</small></div><div class="muted" id="battingTeams">Select a fixture to begin scoring.</div><div id="matchResult" class="metric hidden" style="margin-top:12px"><b id="resultText" style="font-size:20px"></b><span>Match result</span></div></div>
+<div class="grid" style="margin-top:16px">
+<div class="metric"><label>Striker</label><select id="strikerSelect"></select></div>
+<div class="metric"><label>Non-striker</label><select id="nonStrikerSelect"></select></div>
+<div class="metric"><label>Current bowler</label><select id="bowlerSelect"></select></div>
+</div>
+<div class="grid" style="margin-top:12px">
+<div class="metric"><b style="font-size:17px">Batting scorecard</b><div id="battingCard" class="muted">Select players to begin.</div></div>
+<div class="metric"><b style="font-size:17px">Bowling scorecard</b><div id="bowlingCard" class="muted">Select a bowler.</div></div>
+</div>
 <div class="scoring"><button data-runs="0">0</button><button data-runs="1">1</button><button data-runs="2">2</button><button data-runs="3">3</button><button data-runs="4">4</button><button data-runs="6">6</button><div style="grid-column:1/-1;background:#f4f5ff;padding:12px;border-radius:12px"><label for="extraRuns" style="margin-top:0">Extra runs to add (enter 1, 2, 3, etc.)</label><input id="extraRuns" type="number" min="1" max="7" value="1" inputmode="numeric"><p class="muted">Wide amount includes the 1-run wide penalty. No-ball amount includes the 1-run no-ball penalty. Bye and leg-bye amount is the number of runs completed.</p></div><button id="wide" class="gold">Wide</button><button id="noBall" class="gold">No-ball</button><button id="bye" class="secondary">Bye</button><button id="legBye" class="secondary">Leg-bye</button><button id="wicket" class="danger">Wicket</button><button id="undo" class="secondary">Undo last ball</button></div>
 <p class="muted" style="margin-bottom:0">Note: this first scoring version records runs, wickets, legal-ball count, wides, no-balls and undo. Detailed batter/bowler cards and automatic points-table calculations can be added after testing this workflow.</p>
 </section>
@@ -54,6 +63,15 @@ const firebaseConfig = {
 const ADMIN_UID = "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
+const teamPlayers={
+"M.S. Strikers":["गुरुनाथ गोवारी","नैतिक डुकले","भावेश गोवारी","शुभम पवार","सुधाकर बुंधे","महेंद्र गोवारी","बाळू भिमरा","रोहन डुकले","बळीराम पवार","किरण पवार","मयूर सुतार","दिलीप सुतार"],
+"Tanmay Fighter":["अक्षय गोवारी","उमेश डुकले","मंगेश गोवारी","दिपक बुंधे","विजय गोवारी","अनिल डुकले","संदिप डुकले","संजय गोवारी (1)","श्रेयश बसवत","रोहित भंडारी","निलेश रिंजड","विकास बसवत","महेंद्र गोवारी","जिग्नेश बसवत"],
+"Advocate Panther":["रोशन गोवारी","महेश जाधव","कल्पेश रिंजड","स्वराज गोवारी","विराज भंडारी","गौरव गोवारी","प्रशांत गोवारी","अविनाश गोवारी","कृपेश बसवत","विकास जाधव","नितेश गोवारी","विघ्नेश रीन्जड","संजन गोवारी","मयूर गोवारी"],
+"Aai Ekvira":["शिलेन रिंजड","विशाल निसाळ","सुरेश जाधव","कल्पेश गोवारी","हेमंत गोवारी","श्रीधर गोवारी","विठ्ठल भिमरा","मंगेश रिंजड","पंकज रिंजड","सुमित गोवारी","राहुल सुतार","पिंट्या सुतार"],
+"Harsh 11":["किशोर गोवारी","महेश गोवारी","रतीश धापशी","प्रेम धापशी","भारत धापशी","प्रवीण धापशी","समाधान धापशी","शंकर पवार","सुरज धापशी","उल्हास धापशी","समीर धापशी","संजय धापशी","पंकज धापशी","अविनाश निसाळ","निरज धापशी","कल्पेश धापशी","सुभाष भोईर"],
+"Mauli Panthers":["विनोद बुंधे","मनोज डुकले","आकाश गोवारी","युवराज निसाळ","निलेश बुंधे","प्रल्हाद गोवारी","राहुल पवार","सचिन पवार","अविनाश सुतार","गुरु पवार","रतीश गोवारी","कुणाल गोवारी"],
+"Devanshi 11":["दामोदर भोईर","जगदीश भंडारी","कुणाल कोरडा","योगेश डुकले","शांताराम भोईर","उत्तम भंडारी","सागर गोवारी","योगेश भंडारी","नवनाथ डुकले","एकनाथ डुकले","संतोष भोईर","सागर भंडारी","स्वप्नील भंडारी","राकेश डुकले","राहुल डुकले"]
+};
 const fixtures=[
 [1,"Aai Ekvira","Tanmay Fighter"],[2,"Harsh 11","Mauli Panthers"],[3,"Devanshi 11","M.S. Strikers"],[4,"Tanmay Fighter","Harsh 11"],[5,"Advocate Panther","Aai Ekvira"],[6,"Mauli Panthers","Devanshi 11"],[7,"M.S. Strikers","Advocate Panther"],[8,"Aai Ekvira","Mauli Panthers"],
 [9,"Devanshi 11","Advocate Panther"],[10,"Tanmay Fighter","Mauli Panthers"],[11,"M.S. Strikers","Aai Ekvira"],[12,"Harsh 11","Devanshi 11"],[13,"Advocate Panther","Tanmay Fighter"],[14,"Mauli Panthers","M.S. Strikers"],[15,"Aai Ekvira","Harsh 11"],[16,"Tanmay Fighter","Devanshi 11"],
@@ -69,29 +87,62 @@ function showScore(s){
  $("targetText")&&($("targetText").textContent=s.target?"Target: "+s.target:"Target: —");
  $("requiredText")&&($("requiredText").textContent=s.innings===2&&s.target?"Need "+Math.max(0,s.target-s.runs)+" runs.":"Second innings target appears here.");
  $("savedState").textContent=JSON.stringify(s,null,2);
+ renderPlayerCards(s);
  $("endInnings").disabled=s.status!=="live";
  $("startSecond").disabled=!(s.innings===1&&s.status==="completed"&&s.firstInnings);
  $("matchResult").classList.toggle("hidden",!s.result);
  $("resultText").textContent=s.result||"";
  document.querySelectorAll(".scoring button").forEach(btn=>{btn.disabled=s.status!=="live"});
 }
+function fillPlayerSelect(id,team,selected){
+ const el=$(id);el.innerHTML='<option value="">Select player</option>';
+ (teamPlayers[team]||[]).forEach(name=>{const o=document.createElement("option");o.value=name;o.textContent=name;el.append(o)});
+ if(selected&&[...el.options].some(o=>o.value===selected))el.value=selected;
+}
+function setupPlayerSelectors(s){
+ const bat=teamPlayers[s.battingTeam]||[], bowl=teamPlayers[s.bowlingTeam]||[];
+ const defaults=s.playerSetup||{};
+ fillPlayerSelect("strikerSelect",s.battingTeam,defaults.striker||bat[0]);
+ fillPlayerSelect("nonStrikerSelect",s.battingTeam,defaults.nonStriker||bat[1]);
+ fillPlayerSelect("bowlerSelect",s.bowlingTeam,defaults.bowler||bowl[0]);
+}
+function renderPlayerCards(s){
+ const bat=s.battingStats||{}, bowl=s.bowlingStats||{};
+ $("battingCard").innerHTML=Object.entries(bat).map(([name,v])=>'<div>'+name+' — '+v.runs+' runs ('+v.balls+' balls), 4s: '+v.fours+', 6s: '+v.sixes+'</div>').join("")||"No batting data yet.";
+ $("bowlingCard").innerHTML=Object.entries(bowl).map(([name,v])=>'<div>'+name+' — '+v.wickets+' wickets, '+Math.floor(v.balls/6)+'.'+(v.balls%6)+' overs, '+v.runs+' runs</div>').join("")||"No bowling data yet.";
+}
+function ensureStats(){
+ current.battingStats=current.battingStats||{};
+ current.bowlingStats=current.bowlingStats||{};
+ current.playerSetup=current.playerSetup||{};
+}
+function rotateStrike(){const a=$("strikerSelect").value,b=$("nonStrikerSelect").value;$("strikerSelect").value=b;$("nonStrikerSelect").value=a;}
 function matchDoc(){return doc(db,"liveScores","match-"+$("matchSelect").value)}
 async function save(){if(!activeMatch||!current)return;current.updatedAt=new Date().toISOString();await setDoc(matchDoc(),current);showScore(current)}
-function attachLive(){if(unsubscribe)unsubscribe();activeMatch=$("matchSelect").value;unsubscribe=onSnapshot(matchDoc(),snap=>{if(snap.exists()){current=snap.data();showScore(current)}else{current=null;showScore({})}},err=>{$("savedState").textContent="Firestore error: "+err.message})}
+function attachLive(){if(unsubscribe)unsubscribe();activeMatch=$("matchSelect").value;unsubscribe=onSnapshot(matchDoc(),snap=>{if(snap.exists()){current=snap.data();showScore(current);if(current.status==="live")setupPlayerSelectors(current)}else{current=null;showScore({})}},err=>{$("savedState").textContent="Firestore error: "+err.message})}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginError").textContent="Signing in…";try{const cred=await signInWithEmailAndPassword(auth,$("email").value,$("password").value);if(cred.user.uid!==ADMIN_UID){await signOut(auth);throw new Error("This account is not authorised as the BPL administrator.")}}catch(err){$("loginError").textContent=err.message}});
 onAuthStateChanged(auth,user=>{if(user&&user.uid===ADMIN_UID){$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("adminEmail").textContent=user.email||"Admin";attachLive()}else{$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("logoutBtn").classList.add("hidden")}});
 $("logoutBtn").onclick=()=>signOut(auth);
 $("matchSelect").onchange=()=>{if(auth.currentUser?.uid===ADMIN_UID)attachLive()};
-$("startMatch").onclick=async()=>{const [n,a,b]=fixtures.find(x=>String(x[0])===$("matchSelect").value);if(!confirm("Start or reset innings 1 for Match "+n+"?"))return;history=[];current={matchNumber:n,teamA:a,teamB:b,innings:1,battingTeam:a,bowlingTeam:b,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},status:"live",events:[],firstInnings:null,target:null,updatedAt:new Date().toISOString()};await save()};
+$("startMatch").onclick=async()=>{const [n,a,b]=fixtures.find(x=>String(x[0])===$("matchSelect").value);if(!confirm("Start or reset innings 1 for Match "+n+"?"))return;history=[];current={matchNumber:n,teamA:a,teamB:b,innings:1,battingTeam:a,bowlingTeam:b,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},battingStats:{},bowlingStats:{},playerSetup:{},status:"live",events:[],firstInnings:null,target:null,updatedAt:new Date().toISOString()};await save();setupPlayerSelectors(current);};
 async function ball({runs=0,legal=true,wicket=false,extra=null}){
  if(!current||current.status!=="live"){alert("This innings is not live.");return}
  if(current.legalBalls>=30&&legal){alert("Five overs are complete.");return}
+ ensureStats();
+ const striker=$("strikerSelect").value, bowler=$("bowlerSelect").value;
+ if(!striker||!bowler){alert("Select the striker and current bowler before scoring.");return}
  history.push(JSON.parse(JSON.stringify(current)));
  current.runs+=runs;
- if(wicket)current.wickets=Math.min(10,current.wickets+1);
- if(legal)current.legalBalls++;
+ const bs=current.battingStats[striker]||(current.battingStats[striker]={runs:0,balls:0,fours:0,sixes:0});
+ const bw=current.bowlingStats[bowler]||(current.bowlingStats[bowler]={runs:0,balls:0,wickets:0});
+ if(!extra){bs.runs+=runs;if(runs===4)bs.fours++;if(runs===6)bs.sixes++;}
+ if(legal){current.legalBalls++;bs.balls++;bw.balls++;}
+ if(extra==="wide"||extra==="noBall")bw.runs+=runs;
+ else if(!extra)bw.runs+=runs;
+ if(wicket){current.wickets=Math.min(10,current.wickets+1);bw.wickets++;}
  if(extra)current.extras[extra]=(current.extras[extra]||0)+runs;
- current.events.push({runs,legal,wicket,extra,at:new Date().toISOString()});
+ current.playerSetup={striker:$("strikerSelect").value,nonStriker:$("nonStrikerSelect").value,bowler};
+ current.events.push({runs,legal,wicket,extra,striker,bowler,at:new Date().toISOString()});
  if(current.innings===2&&current.target&&current.runs>=current.target){
    current.status="completed";
    current.result=current.battingTeam+" won by "+(10-current.wickets)+" wickets.";
@@ -106,6 +157,8 @@ async function ball({runs=0,legal=true,wicket=false,extra=null}){
      else current.result=first.battingTeam+" won by "+(first.runs-current.runs)+" runs.";
    }
  }
+ if(legal&&runs%2===1)rotateStrike();
+ if(legal&&current.legalBalls%6===0)rotateStrike();
  await save();
 }
 document.querySelectorAll("[data-runs]").forEach(b=>b.onclick=()=>ball({runs:Number(b.dataset.runs)}));
@@ -118,6 +171,9 @@ $("wide").onclick=()=>{const n=extraAmount(1);if(n!==null)ball({runs:n,legal:fal
 $("noBall").onclick=()=>{const n=extraAmount(1);if(n!==null)ball({runs:n,legal:false,extra:"noBall"})};
 $("bye").onclick=()=>{const n=extraAmount(1);if(n!==null)ball({runs:n,legal:true,extra:"bye"})};
 $("legBye").onclick=()=>{const n=extraAmount(1);if(n!==null)ball({runs:n,legal:true,extra:"legBye"})};
+$("strikerSelect").onchange=()=>{if(current){ensureStats();current.playerSetup={...current.playerSetup,striker:$("strikerSelect").value};save()}};
+$("nonStrikerSelect").onchange=()=>{if(current){ensureStats();current.playerSetup={...current.playerSetup,nonStriker:$("nonStrikerSelect").value};save()}};
+$("bowlerSelect").onchange=()=>{if(current){ensureStats();current.playerSetup={...current.playerSetup,bowler:$("bowlerSelect").value};save()}};
 $("wicket").onclick=()=>ball({wicket:true});
 $("undo").onclick=async()=>{if(!history.length){alert("Nothing to undo.");return}current=history.pop();await save()};
 $("endInnings").onclick=async()=>{
@@ -140,8 +196,8 @@ $("startSecond").onclick=async()=>{
  if(!confirm("Start innings 2? Target: "+(current.firstInnings.runs+1)))return;
  history.push(JSON.parse(JSON.stringify(current)));
  const first=current.firstInnings;
- current={...current,innings:2,battingTeam:first.bowlingTeam,bowlingTeam:first.battingTeam,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},events:[],target:first.runs+1,status:"live",updatedAt:new Date().toISOString()};
- await save();
+ current={...current,innings:2,battingTeam:first.bowlingTeam,bowlingTeam:first.battingTeam,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},battingStats:{},bowlingStats:{},playerSetup:{},events:[],target:first.runs+1,status:"live",updatedAt:new Date().toISOString()};
+ await save();setupPlayerSelectors(current);
 };
 $("publishAnnouncement").onclick=async()=>{const message=$("announcementText").value.trim();if(!message)return alert("Enter an announcement first.");try{await addDoc(collection(db,"announcements"),{message,createdAt:serverTimestamp(),active:true,createdBy:auth.currentUser.uid});$("announcementText").value="";$("announcementStatus").textContent="Published successfully."}catch(e){$("announcementStatus").textContent=e.message}};
 </script>
