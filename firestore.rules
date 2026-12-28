@@ -6,6 +6,13 @@ service cloud.firestore {
       allow write: if request.auth != null &&
         get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['admin', 'scorer'];
     }
+    match /announcements/{announcementId} {
+      // Visitors can read announcements; only the authorised BPL admin can create or delete them.
+      allow read: if true;
+      allow create, update, delete: if request.auth != null &&
+        request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2";
+    }
+
     match /admins/{userId} {
       allow read: if request.auth != null && request.auth.uid == userId;
       allow write: if false;
