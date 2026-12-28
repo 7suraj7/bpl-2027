@@ -840,6 +840,14 @@ footer {
 
     </div>
 
+    <section id="topPerformers" style="margin:18px 0">
+        <div class="head"><h2>🌟 BPL Top Performers</h2><span class="muted">Updated after final match submission</span></div>
+        <div id="topPerformersCards" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+         <article class="card" style="background:linear-gradient(135deg,#fff4d8,#fff);border:1px solid #f2d58b;padding:18px"><div style="font-size:26px">🏏</div><b>Orange Cap · Highest Run Scorer</b><h3 style="margin:8px 0">Loading…</h3></article>
+         <article class="card" style="background:linear-gradient(135deg,#e6f1ff,#fff);border:1px solid #b8d5ff;padding:18px"><div style="font-size:26px">🎯</div><b>Purple Cap · Highest Wicket Taker</b><h3 style="margin:8px 0">Loading…</h3></article>
+        </div>
+    </section>
+
     <section id="home-match-status" class="home-match-grid" aria-label="Match status">
         <div class="home-match-panel">
             <div class="home-match-heading"><h2>🏆 Completed Matches</h2><span id="homeCompletedCount">0 matches</span></div>
@@ -1463,6 +1471,31 @@ function inningsOversForNRR(innings, isChase){
  // A successful chase is charged only the overs actually faced.
  return balls/6;
 }
+function renderTopPerformers(records){
+ const batters={},bowlers={};
+ const submitted=records.filter(m=>m.finalSubmitted===true&&Number(m.matchNumber)>=1&&Number(m.matchNumber)<=21&&m.firstInnings&&Number(m.innings)===2);
+ submitted.forEach(m=>{
+  const innings=[m.firstInnings,{battingTeam:m.battingTeam,bowlingTeam:m.bowlingTeam,battingStats:m.battingStats||{},bowlingStats:m.bowlingStats||{}}];
+  innings.forEach(inn=>{
+   Object.entries(inn.battingStats||{}).forEach(([name,v])=>{
+    const key=name+"|"+inn.battingTeam;
+    if(!batters[key])batters[key]={name,team:inn.battingTeam,runs:0,balls:0};
+    batters[key].runs+=Number(v.runs||0);batters[key].balls+=Number(v.balls||0);
+   });
+   Object.entries(inn.bowlingStats||{}).forEach(([name,v])=>{
+    const key=name+"|"+inn.bowlingTeam;
+    if(!bowlers[key])bowlers[key]={name,team:inn.bowlingTeam,wickets:0,runs:0,balls:0};
+    bowlers[key].wickets+=Number(v.wickets||0);bowlers[key].runs+=Number(v.runs||0);bowlers[key].balls+=Number(v.balls||0);
+   });
+  });
+ });
+ const topRuns=Object.values(batters).sort((a,b)=>b.runs-a.runs||a.balls-b.balls||a.name.localeCompare(b.name));
+ const topWickets=Object.values(bowlers).sort((a,b)=>b.wickets-a.wickets||a.runs-b.runs||a.name.localeCompare(b.name));
+ const bat=topRuns[0],bowl=topWickets[0];
+ const cards=document.getElementById("topPerformersCards");
+ const card=(emoji,title,person,stat,team,sub)=>'<article class="card" style="padding:18px;background:linear-gradient(135deg,'+sub+');border:1px solid #d9e1f3"><div style="font-size:28px">'+emoji+'</div><b>'+title+'</b><h3 style="margin:8px 0 2px">'+(person?safeText(person):"Awaiting first submitted match")+'</h3><div style="font-size:28px;font-weight:900">'+(person?stat:"—")+'</div><div class="muted">'+(person?safeText(team):"Player statistics will appear here")+'</div></article>';
+ cards.innerHTML=card("🏏","ORANGE CAP · HIGHEST RUN SCORER",bat?.name,bat?bat.runs+" RUNS":"",bat?.team,"#fff4d8,#fff")+card("🎯","PURPLE CAP · HIGHEST WICKET TAKER",bowl?.name,bowl?bowl.wickets+" WICKETS":"",bowl?.team,"#e6f1ff,#fff");
+}
 function renderPointsTable(records){
  const stats={};
  BPL_TEAM_NAMES.forEach(name=>stats[name]={played:0,won:0,lost:0,tied:0,points:0,forRuns:0,forOvers:0,againstRuns:0,againstOvers:0});
@@ -1558,6 +1591,7 @@ onSnapshot(collection(publicDb,"liveScores"), snap => {
   renderLiveMatches(records);
   renderHomeMatchSections(records);
   renderPointsTable(records);
+  renderTopPerformers(records);
   liveStatus.title="Live data connected";
 }, err => {
   liveStatus.textContent="CONNECTION ERROR";
