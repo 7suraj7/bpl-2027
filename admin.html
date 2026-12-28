@@ -105,7 +105,17 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
 <p class="muted" style="margin-bottom:0">Scoring controls are grouped on the right. Use manual correction if the displayed total needs adjustment.</p>
 </div></div>
 </section>
-<section class="panel hidden"><h2 class="section-title">Publish Announcement</h2><label>Announcement</label><textarea id="announcementText" rows="3" placeholder="Enter a message for the public BPL website"></textarea><button id="publishAnnouncement" style="margin-top:10px">Publish announcement</button><span id="announcementStatus" class="muted" style="margin-left:10px"></span></section>
+<section class="panel" id="announcementManager">
+<h2 class="section-title">📢 BPL Announcement Manager</h2>
+<p class="muted">Publish updates to the public website, view all saved announcements and remove outdated posts.</p>
+<label for="announcementText">New announcement</label>
+<textarea id="announcementText" rows="3" placeholder="Write an announcement for BPL visitors"></textarea>
+<button id="publishAnnouncement" type="button" style="margin-top:10px">📢 Publish announcement</button>
+<span id="announcementStatus" class="muted" style="margin-left:10px" role="status" aria-live="polite"></span>
+<hr style="border:0;border-top:1px solid #e8eaf4;margin:18px 0">
+<div class="row" style="justify-content:space-between"><h3 style="margin:0;font-size:16px">Published announcements</h3><span id="announcementCount" class="muted">Loading…</span></div>
+<div id="adminAnnouncementList" style="margin-top:10px"><p class="muted">Loading announcements…</p></div>
+</section>
 <section class="panel hidden"><h2 class="section-title">Current saved score</h2><pre id="savedState" class="muted" style="white-space:pre-wrap">No live score loaded.</pre></section>
 </div>
 </main>
@@ -539,7 +549,32 @@ $("startSecond").onclick=async()=>{if(current?.finalSubmitted){alert("This match
  current=firstState;
  await beginSecondInnings(firstState);
 };
-$("publishAnnouncement").onclick=async()=>{const message=$("announcementText").value.trim();if(!message)return alert("Enter an announcement first.");try{await addDoc(collection(db,"announcements"),{message,createdAt:serverTimestamp(),active:true,createdBy:auth.currentUser.uid});$("announcementText").value="";$("announcementStatus").textContent="Published successfully."}catch(e){$("announcementStatus").textContent=e.message}};
+function escapeAnnouncementText(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+onSnapshot(collection(db,"announcements"),snap=>{
+ const items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+ $("announcementCount").textContent=items.length+" total";
+ $("adminAnnouncementList").innerHTML=items.length?items.map(item=>{
+  const date=item.createdAt?.toDate?item.createdAt.toDate().toLocaleString():"Date pending";
+  return '<div style="padding:12px;margin:8px 0;border:1px solid #e5e8f3;border-radius:10px;background:#fbfcff"><div style="font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere">'+escapeAnnouncementText(item.message)+'</div><div class="row" style="margin-top:9px;align-items:center"><span class="muted">'+escapeAnnouncementText(date)+'</span><button type="button" class="danger delete-announcement" data-id="'+escapeAnnouncementText(item.id)+'" style="margin-left:auto;padding:8px 12px">🗑️ Delete</button></div></div>';
+ }).join(""):'<p class="muted">No announcements have been published yet.</p>';
+},err=>{$("announcementCount").textContent="Unavailable";$("adminAnnouncementList").textContent="Unable to load announcements: "+err.message;});
+$("adminAnnouncementList").addEventListener("click",async e=>{
+ const btn=e.target.closest(".delete-announcement");if(!btn)return;
+ const id=btn.dataset.id;
+ if(!confirm("Delete this announcement from the public BPL website?"))return;
+ btn.disabled=true;
+ try{await deleteDoc(doc(db,"announcements",id));$("announcementStatus").textContent="Announcement deleted.";}
+ catch(err){btn.disabled=false;alert("Could not delete announcement: "+err.message);}
+});
+$("publishAnnouncement").onclick=async()=>{
+ const message=$("announcementText").value.trim();
+ if(!message)return alert("Enter an announcement first.");
+ if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID)return alert("Admin access required.");
+ const btn=$("publishAnnouncement");btn.disabled=true;$("announcementStatus").textContent="Publishing…";
+ try{await addDoc(collection(db,"announcements"),{message,createdAt:serverTimestamp(),active:true,createdBy:auth.currentUser.uid});$("announcementText").value="";$("announcementStatus").textContent="Published successfully. It is now visible on the public website.";}
+ catch(e){$("announcementStatus").textContent="Publish failed: "+e.message;}
+ finally{btn.disabled=false;}
+};
 </script>
 </body>
 </html>
