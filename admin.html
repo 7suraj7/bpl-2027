@@ -65,6 +65,11 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
 <div class="metric"><b style="font-size:17px">Bowling scorecard</b><div id="bowlingCard" class="muted">Select a bowler.</div></div>
 </div>
 
+<div class="metric" style="margin-top:8px;background:#eefaf2;border:1px solid #a8dfbd">
+ <b style="font-size:14px;color:#176b3e">➕ QUICK MANUAL SCORE ADD</b>
+ <div class="row" style="margin-top:6px"><input id="manualAddTotal" type="number" min="1" max="999" placeholder="Runs to add (e.g. 5)"><button id="manualAddTotalBtn" type="button">Add to score</button></div>
+ <p class="muted">Adds runs directly to the team total without changing overs or player statistics. Use this for score corrections.</p>
+</div>
 <div class="metric" style="margin-top:8px;background:#fff7e8;border:1px solid #f0c36d">
  <b style="font-size:14px;color:#805000">✏️ MANUAL SCORE CORRECTION</b>
  <div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:5px">
@@ -319,9 +324,21 @@ async function ball({runs=0,legal=true,wicket=false,extra=null,dismissedRole="st
   manualBowler:$("manualBowler").value.trim()
  };
  await save();
- if(wicket && current.status==="live"){
-  alert("Wicket! Select or manually enter the incoming striker before scoring the next delivery.");
+ if(current.status==="completed" && current.innings===1 && current.firstInnings){
+  await beginSecondInnings();
  }
+ if(wicket && current.status==="live"){
+  alert("Wicket recorded. Select the replacement batter using the player controls.");
+ }
+}
+async function beginSecondInnings(){
+ if(!current||current.innings!==1||current.status!=="completed"||!current.firstInnings)return;
+ history.push(JSON.parse(JSON.stringify(current)));
+ const first=current.firstInnings;
+ current={...current,innings:2,battingTeam:first.bowlingTeam,bowlingTeam:first.battingTeam,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},battingStats:{},bowlingStats:{},playerSetup:{},events:[],target:first.runs+1,status:"live",result:null,updatedAt:new Date().toISOString()};
+ await save();
+ setupPlayerSelectors(current);
+ alert("First innings completed! Second innings has started automatically. Target: "+current.target);
 }
 document.querySelectorAll("[data-runs]").forEach(b=>b.onclick=()=>ball({runs:Number(b.dataset.runs)}));
 function extraAmount(minimum=1){
@@ -354,6 +371,15 @@ $("wicket").onclick=()=>{
  if(!striker||!nonStriker){alert("Select both current batsmen before recording a wicket.");return}
  if(dismissedName!==striker&&dismissedName!==nonStriker){alert("Please select one of the two current batsmen.");return}
  ball({wicket:true,dismissedRole:dismissedName===striker?"striker":"nonStriker"});
+};
+$("manualAddTotalBtn").onclick=async()=>{
+ if(!current||current.status!=="live"){alert("Start a live innings first.");return}
+ const value=Number($("manualAddTotal").value);
+ if(!Number.isInteger(value)||value<1||value>999){alert("Enter a whole number from 1 to 999.");return}
+ if(!confirm("Add "+value+" runs to the team total without changing overs or player statistics?"))return;
+ current.runs=Number(current.runs||0)+value;
+ $("manualAddTotal").value="";
+ await save();
 };
 $("applyScoreCorrection").onclick=async()=>{
  if(!current){alert("Start or load a match first.");return}
@@ -396,11 +422,7 @@ $("endInnings").onclick=async()=>{
 };
 $("startSecond").onclick=async()=>{
  if(!current||current.innings!==1||current.status!=="completed"||!current.firstInnings)return;
- if(!confirm("Start innings 2? Target: "+(current.firstInnings.runs+1)))return;
- history.push(JSON.parse(JSON.stringify(current)));
- const first=current.firstInnings;
- current={...current,innings:2,battingTeam:first.bowlingTeam,bowlingTeam:first.battingTeam,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},battingStats:{},bowlingStats:{},playerSetup:{},events:[],target:first.runs+1,status:"live",updatedAt:new Date().toISOString()};
- await save();setupPlayerSelectors(current);
+ await beginSecondInnings();
 };
 $("publishAnnouncement").onclick=async()=>{const message=$("announcementText").value.trim();if(!message)return alert("Enter an announcement first.");try{await addDoc(collection(db,"announcements"),{message,createdAt:serverTimestamp(),active:true,createdBy:auth.currentUser.uid});$("announcementText").value="";$("announcementStatus").textContent="Published successfully."}catch(e){$("announcementStatus").textContent=e.message}};
 </script>
