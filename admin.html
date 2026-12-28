@@ -345,7 +345,7 @@ function updateTossTeams(){
 }
 $("matchSelect").onchange=()=>{updateTossTeams();if(auth.currentUser?.uid===ADMIN_UID)attachLive()};
 updateTossTeams();
-$("startMatch").onclick=async()=>{
+$("startMatch").onclick=async()=>{if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
  const [n,a,b]=fixtures.find(x=>String(x[0])===$("matchSelect").value);
  const tossWinner=$("tossWinner").value,decision=$("tossDecision").value;
  if(!tossWinner||!decision){alert("Please select the toss-winning team and whether they chose to bat or bowl.");return}
@@ -358,7 +358,7 @@ $("startMatch").onclick=async()=>{
  await save();setupPlayerSelectors(current);
  $("endInnings").disabled=false;
 };
-async function ball({runs=0,legal=true,wicket=false,extra=null,dismissedRole="striker",incomingBatter=""}){
+async function ball({runs=0,legal=true,wicket=false,extra=null,dismissedRole="striker",incomingBatter=""}){if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
  if(!current||current.status!=="live"){alert("This innings is not live.");return}
  if(current.legalBalls>=30&&legal){alert("Five overs are complete.");return}
  ensureStats();
@@ -477,7 +477,7 @@ $("wicket").onclick=()=>{
  if(dismissedName!==striker&&dismissedName!==nonStriker){alert("Please select one of the two current batsmen.");return}
  ball({wicket:true,dismissedRole:dismissedName===striker?"striker":"nonStriker"});
 };
-$("manualAddTotalBtn").onclick=async()=>{
+$("manualAddTotalBtn").onclick=async()=>{if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
  if(!current||current.status!=="live"){alert("Start a live innings first.");return}
  const value=Number($("manualAddTotal").value);
  if(!Number.isInteger(value)||value<1||value>999){alert("Enter a whole number from 1 to 999.");return}
@@ -486,7 +486,7 @@ $("manualAddTotalBtn").onclick=async()=>{
  $("manualAddTotal").value="";
  await save();
 };
-$("applyScoreCorrection").onclick=async()=>{
+$("applyScoreCorrection").onclick=async()=>{if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
  if(!current){alert("Start or load a match first.");return}
  const runs=Number($("correctRuns").value), wickets=Number($("correctWickets").value);
  const overs=Number($("correctOvers").value), balls=Number($("correctBalls").value);
@@ -509,8 +509,8 @@ $("applyScoreCorrection").onclick=async()=>{
  } else {current.status="live";current.result=null}
  await save();
 };
-$("undo").onclick=async()=>{if(!history.length){alert("Nothing to undo.");return}current=history.pop();await save()};
-$("endInnings").onclick=async()=>{
+$("undo").onclick=async()=>{if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}if(!history.length){alert("Nothing to undo.");return}current=history.pop();await save()};
+$("endInnings").onclick=async()=>{if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
  if(!current||current.status!=="live")return;
  if(!confirm("End innings "+current.innings+"?"))return;
  history.push(JSON.parse(JSON.stringify(current)));
@@ -528,7 +528,7 @@ $("endInnings").onclick=async()=>{
  await save();
  if(completedFirstInnings) await beginSecondInnings(completedFirstInnings);
 };
-$("startSecond").onclick=async()=>{
+$("startSecond").onclick=async()=>{if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
  if(!current||current.innings!==1||(current.status!=="live"&&current.status!=="completed")){
   alert("Select and start a first-innings match before switching.");
   return;
