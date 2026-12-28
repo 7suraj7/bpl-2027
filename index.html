@@ -398,6 +398,87 @@ footer {
 }
 
 
+
+/* ===== MATCH SQUAD COMPARISON ===== */
+.match { cursor: pointer; }
+.match:focus-visible { outline: 3px solid #ffd447; outline-offset: 2px; }
+.match .names::after {
+    content: "  ·  Compare squads";
+    display: inline-block;
+    color: #7655cb;
+    font-size: 10px;
+    font-weight: 700;
+    margin-left: 4px;
+}
+.comparison-backdrop {
+    position: fixed; inset: 0; z-index: 1000;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+    background: rgba(8,15,48,.72);
+    backdrop-filter: blur(7px);
+    opacity: 0; visibility: hidden;
+    transition: opacity .25s ease, visibility .25s ease;
+}
+.comparison-backdrop.show { opacity: 1; visibility: visible; }
+.comparison-modal {
+    width: min(900px, 100%); max-height: 90vh; overflow: auto;
+    background: #fff; border-radius: 22px;
+    box-shadow: 0 25px 80px rgba(0,0,0,.3);
+    transform: translateY(22px) scale(.97);
+    transition: transform .35s cubic-bezier(.2,.8,.2,1);
+}
+.comparison-backdrop.show .comparison-modal { transform: translateY(0) scale(1); }
+.comparison-head {
+    position: sticky; top: 0; z-index: 2;
+    padding: 19px 20px;
+    color: white;
+    background: linear-gradient(110deg,#17215e,#3155d9,#7544c8);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.comparison-head h2 { font-size: 20px; }
+.comparison-close {
+    width: 38px; height: 38px; padding: 0; flex: 0 0 38px;
+    border-radius: 50%; background: rgba(255,255,255,.18);
+    color: white; font-size: 24px; line-height: 1;
+}
+.comparison-teams {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 16px;
+}
+.comparison-team {
+    min-width: 0; border: 1px solid #e5e9f5; border-radius: 16px;
+    overflow: hidden; background: linear-gradient(160deg,#fff,#f7f6ff);
+}
+.comparison-team-title {
+    padding: 14px 12px; color: white; text-align: center;
+    background: linear-gradient(120deg,#243aab,#7048c9);
+    font-size: 17px; font-weight: 800;
+}
+.comparison-team:nth-child(2) .comparison-team-title {
+    background: linear-gradient(120deg,#d34d8f,#ee8a4a);
+}
+.comparison-info { padding: 12px 14px; font-size: 12px; line-height: 1.8; color: #59617d; }
+.comparison-info b { color: #202b62; }
+.comparison-list { margin: 0; padding: 0 14px 14px 38px; font-size: 13px; line-height: 1.9; }
+.comparison-list li::marker { color: #7553cf; font-weight: 800; }
+.comparison-count {
+    margin: 0 14px 12px; padding: 7px 10px; text-align: center;
+    border-radius: 30px; background: #eeebff; color: #5c43bb;
+    font-size: 11px; font-weight: 800;
+}
+.comparison-hint { padding: 0 18px 18px; color: #77809a; text-align: center; font-size: 11px; }
+@media(max-width:560px) {
+    .comparison-backdrop { padding: 8px; }
+    .comparison-modal { max-height: 94vh; border-radius: 17px; }
+    .comparison-teams { gap: 8px; padding: 9px; }
+    .comparison-team-title { font-size: 13px; padding: 12px 6px; }
+    .comparison-info { padding: 9px; font-size: 10px; }
+    .comparison-list { padding: 0 7px 10px 27px; font-size: 11px; line-height: 1.75; }
+    .comparison-count { margin: 0 7px 9px; font-size: 10px; }
+    .comparison-head { padding: 14px; }
+    .comparison-head h2 { font-size: 16px; }
+    .match .names::after { content: " · Squads"; }
+}
+
 /* ===== BPL COLOUR & MOTION UPGRADE ===== */
 :root {
     --navy: #10164f;
@@ -791,6 +872,18 @@ footer {
 
 </main>
 
+
+<div class="comparison-backdrop" id="comparisonBackdrop" role="dialog" aria-modal="true" aria-labelledby="comparisonTitle" aria-hidden="true">
+    <div class="comparison-modal">
+        <div class="comparison-head">
+            <h2 id="comparisonTitle">Team Squad Comparison</h2>
+            <button class="comparison-close" id="comparisonClose" type="button" aria-label="Close comparison">×</button>
+        </div>
+        <div class="comparison-teams" id="comparisonTeams"></div>
+        <div class="comparison-hint">Compare both playing squads, owners and key players. Tap outside this panel or × to close.</div>
+    </div>
+</div>
+
 <footer>
     ★ BORANDA PREMIERE LEAGUE 2027 ★
 </footer>
@@ -1164,7 +1257,73 @@ output += `
 
 `;
 
+
 document.getElementById("fixturesbox").innerHTML = output;
+
+// Tap any scheduled match to compare both teams' squads.
+const comparisonBackdrop = document.getElementById("comparisonBackdrop");
+const comparisonTeams = document.getElementById("comparisonTeams");
+const comparisonTitle = document.getElementById("comparisonTitle");
+const comparisonClose = document.getElementById("comparisonClose");
+
+function openSquadComparison(teamAName, teamBName, matchLabel) {
+    const teamA = teams.find(team => team.name === teamAName);
+    const teamB = teams.find(team => team.name === teamBName);
+    if (!teamA || !teamB) return;
+
+    comparisonTitle.textContent = matchLabel + " · Squad Comparison";
+    const makeTeamPanel = (team) => `
+        <article class="comparison-team">
+            <div class="comparison-team-title">${team.name}</div>
+            <div class="comparison-info">
+                <b>Owner:</b> ${team.owner}<br>
+                <b>Icon Player:</b> ${team.icon}<br>
+                <b>Choice Player:</b> ${team.choice}
+            </div>
+            <div class="comparison-count">${team.players.length} PLAYERS</div>
+            <ol class="comparison-list">${team.players.map(player => `<li>${player}</li>`).join("")}</ol>
+        </article>
+    `;
+    comparisonTeams.innerHTML = makeTeamPanel(teamA) + makeTeamPanel(teamB);
+    comparisonBackdrop.classList.add("show");
+    comparisonBackdrop.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+    comparisonClose.focus();
+}
+function closeSquadComparison() {
+    comparisonBackdrop.classList.remove("show");
+    comparisonBackdrop.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+}
+document.getElementById("fixturesbox").addEventListener("click", function(event) {
+    const matchRow = event.target.closest(".match");
+    if (!matchRow) return;
+    const matchIndex = Array.from(this.querySelectorAll(".match")).indexOf(matchRow);
+    if (matchIndex < 0 || matchIndex >= fixtures.length) return;
+    const match = fixtures[matchIndex];
+    openSquadComparison(match[2], match[3], "Match " + match[0]);
+});
+document.getElementById("fixturesbox").querySelectorAll(".match").forEach((row, index) => {
+    if (index < fixtures.length) {
+        row.setAttribute("role", "button");
+        row.setAttribute("tabindex", "0");
+        row.setAttribute("aria-label", "Compare " + fixtures[index][2] + " and " + fixtures[index][3] + " squads");
+    }
+});
+document.getElementById("fixturesbox").addEventListener("keydown", function(event) {
+    const row = event.target.closest(".match");
+    if (!row || (event.key !== "Enter" && event.key !== " ")) return;
+    event.preventDefault();
+    row.click();
+});
+comparisonClose.addEventListener("click", closeSquadComparison);
+comparisonBackdrop.addEventListener("click", function(event) {
+    if (event.target === comparisonBackdrop) closeSquadComparison();
+});
+document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape" && comparisonBackdrop.classList.contains("show")) closeSquadComparison();
+});
+
 
 
 // =====================================
