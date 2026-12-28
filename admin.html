@@ -41,18 +41,7 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
 <section class="panel hidden"><div class="row"><div><h2 class="section-title">Tournament Dashboard</h2><span class="status">AUTHENTICATED ADMIN</span></div><div class="muted" id="adminEmail"></div></div>
 <div class="grid" style="margin-top:16px"><div class="metric"><b>7</b><span>Teams</span></div><div class="metric"><b>82</b><span>Squad entries</span></div><div class="metric"><b>21</b><span>League fixtures</span></div><div class="metric"><b>5</b><span>Overs per innings</span></div></div></section>
 
-<section class="panel" style="border:1px solid #b8c8ff;background:#f7f8ff">
-<h2 class="section-title">✏️ Edit Completed Match</h2>
-<a href="edit-match.html" style="display:inline-block;margin:8px 0 12px;padding:13px 18px;background:linear-gradient(100deg,#3155d9,#7048c9);color:white;text-decoration:none;border-radius:10px;font-weight:800">📝 OPEN FULL MATCH EDITOR →</a><p class="muted">Edit individual batting and bowling figures, innings details and complete saved match data on a separate page.</p>
-<p class="muted">Select a completed match to correct its innings totals, wickets and overs. The corrected match stays finally submitted and the public points table/NRR refresh automatically. Individual player scorecard figures are not changed by this editor.</p>
-<label for="editMatchSelect">Completed match</label><select id="editMatchSelect"><option value="">Loading completed matches…</option></select>
-<div class="grid" style="margin-top:10px">
- <div class="metric"><b style="font-size:16px">1st Innings</b><label>Runs</label><input id="editFirstRuns" type="number" min="0" max="999"><label>Wickets</label><input id="editFirstWickets" type="number" min="0" max="10"><div class="row"><div><label>Overs</label><input id="editFirstOvers" type="number" min="0" max="5"></div><div><label>Extra balls</label><input id="editFirstBalls" type="number" min="0" max="5"></div></div></div>
- <div class="metric"><b style="font-size:16px">2nd Innings</b><label>Runs</label><input id="editSecondRuns" type="number" min="0" max="999"><label>Wickets</label><input id="editSecondWickets" type="number" min="0" max="10"><div class="row"><div><label>Overs</label><input id="editSecondOvers" type="number" min="0" max="5"></div><div><label>Extra balls</label><input id="editSecondBalls" type="number" min="0" max="5"></div></div></div>
-</div>
-<div class="row" style="margin-top:10px"><button id="loadEditMatch" class="secondary" type="button">Load selected match</button><button id="saveEditMatch" type="button" disabled>Save corrected match</button></div>
-<p id="editMatchStatus" class="muted" role="status"></p>
-</section><section class="panel reset-panel">
+<section class="panel reset-panel">
  <div class="reset-panel-copy"><h2 class="section-title">⚠️ Tournament Reset</h2><p class="muted">Clear all saved match scores, innings data, results and public announcements from Firebase. Teams, fixtures and your admin login will remain unchanged.</p></div>
  <button id="resetEverythingBtn" class="danger" type="button">🗑️ RESET ALL TOURNAMENT DATA</button>
  <div id="resetStatus" class="muted" role="status" aria-live="polite"></div>
@@ -288,49 +277,6 @@ function rotateStrike(){
  }
 }
 function matchDoc(){return doc(db,"liveScores","match-"+$("matchSelect").value)}
-let editingMatchNumber=null;
-$("loadEditMatch").onclick=async()=>{
- const n=$("editMatchSelect").value;
- if(!n){$("editMatchStatus").textContent="Select a completed match.";return;}
- try{
-  const snap=await getDoc(doc(db,"liveScores","match-"+n));
-  if(!snap.exists()){throw new Error("Match data not found.");}
-  const m=snap.data(),f=m.firstInnings;
-  if(!f||Number(m.innings)!==2||m.status!=="completed"){throw new Error("This match does not have both completed innings.");}
-  editingMatchNumber=String(n);
-  $("editFirstRuns").value=Number(f.runs||0);$("editFirstWickets").value=Number(f.wickets||0);
-  $("editFirstOvers").value=Math.floor(Number(f.legalBalls||0)/6);$("editFirstBalls").value=Number(f.legalBalls||0)%6;
-  $("editSecondRuns").value=Number(m.runs||0);$("editSecondWickets").value=Number(m.wickets||0);
-  $("editSecondOvers").value=Math.floor(Number(m.legalBalls||0)/6);$("editSecondBalls").value=Number(m.legalBalls||0)%6;
-  $("saveEditMatch").disabled=false;$("editMatchStatus").textContent="Loaded Match "+n+". Review the values and save corrections.";
- }catch(e){editingMatchNumber=null;$("saveEditMatch").disabled=true;$("editMatchStatus").textContent=e.message;}
-};
-$("saveEditMatch").onclick=async()=>{
- if(!editingMatchNumber||!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Load a match first using the admin account.");return;}
- const read=(id,max)=>Number($(id).value);
- const vals=[["editFirstRuns",999],["editFirstWickets",10],["editFirstOvers",5],["editFirstBalls",5],["editSecondRuns",999],["editSecondWickets",10],["editSecondOvers",5],["editSecondBalls",5]];
- for(const [id,max] of vals){const n=read(id);if(!Number.isInteger(n)||n<0||n>max){alert("Please enter valid non-negative match figures.");return;}}
- const fBalls=read("editFirstOvers")*6+read("editFirstBalls"),sBalls=read("editSecondOvers")*6+read("editSecondBalls");
- if(fBalls>30||sBalls>30||(fBalls===30&&read("editFirstBalls")!==0)||(sBalls===30&&read("editSecondBalls")!==0)){alert("Each innings cannot exceed 5.0 overs.");return;}
- if(!confirm("Save corrected scores for Match "+editingMatchNumber+"? Points and NRR will recalculate on the homepage."))return;
- try{
-  const ref=doc(db,"liveScores","match-"+editingMatchNumber),snap=await getDoc(ref);
-  if(!snap.exists())throw new Error("Match data not found.");
-  const m=snap.data(),first={...m.firstInnings,runs:read("editFirstRuns"),wickets:read("editFirstWickets"),legalBalls:fBalls};
-  const secondRuns=read("editSecondRuns"),secondWickets=read("editSecondWickets");
-  const winnerText=secondRuns===first.runs?"Match tied.":secondRuns>first.runs?m.battingTeam+" won by "+(10-secondWickets)+" wickets.":first.battingTeam+" won by "+(first.runs-secondRuns)+" runs.";
-  await setDoc(ref,{...m,firstInnings:first,runs:secondRuns,wickets:secondWickets,legalBalls:sBalls,result:winnerText,finalSubmitted:true,finalSubmittedAt:new Date().toISOString(),lastEditedAt:new Date().toISOString(),lastEditedBy:auth.currentUser.uid},{merge:true});
-  $("editMatchStatus").textContent="Match "+editingMatchNumber+" corrected successfully. Public standings will refresh automatically.";
- }catch(e){$("editMatchStatus").textContent="Could not save: "+e.message;}
-};
-async function refreshCompletedMatchOptions(){
- try{
-  const snap=await getDocs(collection(db,"liveScores"));
-  const matches=snap.docs.map(d=>d.data()).filter(m=>m.status==="completed"&&m.firstInnings&&Number(m.innings)===2).sort((a,b)=>Number(a.matchNumber)-Number(b.matchNumber));
-  $("editMatchSelect").innerHTML='<option value="">Select completed match</option>'+matches.map(m=>'<option value="'+m.matchNumber+'">Match '+m.matchNumber+' · '+m.teamA+' vs '+m.teamB+(m.finalSubmitted?' · SUBMITTED':' · NOT SUBMITTED')+'</option>').join("");
-  if(!matches.length)$("editMatchStatus").textContent="No completed two-innings matches found yet.";
- }catch(e){$("editMatchStatus").innerText="Could not load completed matches: "+e.message;}
-}
 async function save(){if(!activeMatch||!current)return;current.updatedAt=new Date().toISOString();await setDoc(matchDoc(),current);showScore(current)}
 $("finalSubmitBtn").onclick=async()=>{
  if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Admin access required.");return;}
@@ -362,7 +308,7 @@ function attachLive(){
  },err=>{$("savedState").textContent="Firestore error: "+err.message});
 }
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginError").textContent="Signing in…";try{const cred=await signInWithEmailAndPassword(auth,$("email").value,$("password").value);if(cred.user.uid!==ADMIN_UID){await signOut(auth);throw new Error("This account is not authorised as the BPL administrator.")}}catch(err){$("loginError").textContent=err.message}});
-onAuthStateChanged(auth,user=>{if(user&&user.uid===ADMIN_UID){$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("adminEmail").textContent=user.email||"Admin";attachLive();refreshCompletedMatchOptions()}else{$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("logoutBtn").classList.add("hidden")}});
+onAuthStateChanged(auth,user=>{if(user&&user.uid===ADMIN_UID){$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("adminEmail").textContent=user.email||"Admin";attachLive()}else{$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("logoutBtn").classList.add("hidden")}});
 $("logoutBtn").onclick=()=>signOut(auth);
 $("resetEverythingBtn").onclick=async()=>{
  if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Only the authorised administrator can reset tournament data.");return;}
