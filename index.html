@@ -1392,22 +1392,7 @@ document.addEventListener("keydown", function(event) {
 // =====================================
 
 document.getElementById("pointsbody").innerHTML = teams.map((team, index) => `
-
-<tr>
-
-    <td>${index + 1}</td>
-
-    <td><b>${team.name}</b></td>
-
-    <td>0</td>
-    <td>0</td>
-    <td>0</td>
-    <td>0</td>
-    <td>0</td>
-    <td>—</td>
-
-</tr>
-
+<tr><td>${index + 1}</td><td><b>${team.name}</b></td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0.00</td></tr>
 `).join("");
 
 </script>
@@ -1469,6 +1454,44 @@ function inningsScorecard(title,inn){
  return '<section class="completed-scorecard"><div class="innings-heading"><span>'+safeText(title)+' · '+safeText(inn.battingTeam||"")+'</span><strong>'+Number(inn.runs||0)+'/'+Number(inn.wickets||0)+' ('+oversText(inn.legalBalls)+' ov)</strong></div>'+
  '<div class="public-scorecards"><div><h4>Batting</h4>'+renderBattingTable(inn.battingStats)+'</div><div><h4>Bowling · '+safeText(inn.bowlingTeam||"")+'</h4>'+renderBowlingTable(inn.bowlingStats)+'</div></div>'+
  '<div class="innings-extra">Extras: '+extraTotal+' · Wides '+Number(extras.wide||0)+' · No-balls '+Number(extras.noBall||0)+' · Byes '+Number(extras.bye||0)+' · Leg-byes '+Number(extras.legBye||0)+'</div></section>';
+}
+const BPL_TEAM_NAMES = ["M.S. Strikers","Tanmay Fighter","Advocate Panther","Aai Ekvira","Harsh 11","Mauli Panthers","Devanshi 11"];
+function inningsOversForNRR(innings, isChase){
+ const balls=Math.max(0,Number(innings?.legalBalls||0));
+ // ICC limited-overs NRR convention: an all-out innings is charged the full quota.
+ if(Number(innings?.wickets||0)>=10 || balls>=30) return 5;
+ // A successful chase is charged only the overs actually faced.
+ return balls/6;
+}
+function renderPointsTable(records){
+ const stats={};
+ BPL_TEAM_NAMES.forEach(name=>stats[name]={played:0,won:0,lost:0,tied:0,points:0,forRuns:0,forOvers:0,againstRuns:0,againstOvers:0});
+ const submitted=records.filter(m=>m.finalSubmitted===true&&Number(m.matchNumber)>=1&&Number(m.matchNumber)<=21&&m.firstInnings&&Number(m.innings)===2);
+ submitted.forEach(m=>{
+  const first=m.firstInnings;
+  const second={battingTeam:m.battingTeam,bowlingTeam:m.bowlingTeam,runs:m.runs,wickets:m.wickets,legalBalls:m.legalBalls};
+  if(!stats[first.battingTeam]||!stats[second.battingTeam])return;
+  const a=stats[first.battingTeam],b=stats[second.battingTeam];
+  a.played++;b.played++;
+  const aOvers=inningsOversForNRR(first,false),bOvers=inningsOversForNRR(second,true);
+  a.forRuns+=Number(first.runs||0);a.forOvers+=aOvers;
+  a.againstRuns+=Number(second.runs||0);a.againstOvers+=bOvers;
+  b.forRuns+=Number(second.runs||0);b.forOvers+=bOvers;
+  b.againstRuns+=Number(first.runs||0);b.againstOvers+=aOvers;
+  if(Number(first.runs)===Number(second.runs)){
+   a.tied++;b.tied++;a.points++;b.points++;
+  }else{
+   const winner=Number(first.runs)>Number(second.runs)?first.battingTeam:second.battingTeam;
+   const loser=winner===first.battingTeam?second.battingTeam:first.battingTeam;
+   stats[winner].won++;stats[winner].points+=2;stats[loser].lost++;
+  }
+ });
+ const rows=BPL_TEAM_NAMES.map(name=>{
+  const s=stats[name];
+  const nrr=(s.forOvers>0?s.forRuns/s.forOvers:0)-(s.againstOvers>0?s.againstRuns/s.againstOvers:0);
+  return {name,...s,nrr};
+ }).sort((a,b)=>b.points-a.points||b.nrr-a.nrr||b.won-a.won||a.name.localeCompare(b.name));
+ document.getElementById("pointsbody").innerHTML=rows.map((s,i)=>'<tr><td>'+ (i+1) +'</td><td><b>'+safeText(s.name)+'</b></td><td>'+s.played+'</td><td>'+s.won+'</td><td>'+s.lost+'</td><td>'+s.tied+'</td><td><b>'+s.points+'</b></td><td>'+s.nrr.toFixed(2)+'</td></tr>').join("");
 }
 function renderHomeMatchSections(records){
  const byNumber=new Map(records.map(s=>[String(s.matchNumber),s]));
@@ -1534,6 +1557,7 @@ onSnapshot(collection(publicDb,"liveScores"), snap => {
   const records=snap.docs.map(d=>d.data());
   renderLiveMatches(records);
   renderHomeMatchSections(records);
+  renderPointsTable(records);
   liveStatus.title="Live data connected";
 }, err => {
   liveStatus.textContent="CONNECTION ERROR";
