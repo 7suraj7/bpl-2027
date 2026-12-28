@@ -76,9 +76,8 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
  <div class="row" style="margin-top:6px"><button id="applyScoreCorrection" class="gold" type="button">Apply corrected score</button><span class="muted">This changes the main scoreboard only. It does not rewrite individual ball/player statistics. Confirm before applying.</span></div>
 </div>
 <div class="metric" style="margin-top:8px;background:#fff0f3;border:1px solid #efb5c5">
- <b style="font-size:14px;color:#a21d45">🚨 WHO IS OUT?</b>
- <select id="dismissedBatter" style="margin-top:6px"><option value="striker">Striker OUT</option><option value="nonStriker">Non-striker OUT</option></select>
- <p class="muted">Choose who is dismissed, then press Wicket. Select the replacement later using the normal striker/non-striker controls.</p>
+ <b style="font-size:14px;color:#a21d45">🚨 SELECT OUT BATSMAN</b>
+ <select id="dismissedBatter" style="margin-top:6px;width:100%"><option value="">Select player who is OUT</option></select>
 </div>
 <div class="scoring"><button data-runs="0">0</button><button data-runs="1">1</button><button data-runs="2">2</button><button data-runs="3">3</button><button data-runs="4">4</button><button data-runs="6">6</button><div style="grid-column:1/-1;background:#f4f5ff;padding:12px;border-radius:12px"><label for="extraRuns" style="margin-top:0">Extra runs to add (enter 1, 2, 3, etc.)</label><input id="extraRuns" type="number" min="1" max="7" value="1" inputmode="numeric"><p class="muted">Wide amount includes the 1-run wide penalty. No-ball amount includes the 1-run no-ball penalty. Bye and leg-bye amount is the number of runs completed.</p></div><button id="wide" class="gold">Wide</button><button id="noBall" class="gold">No-ball</button><button id="bye" class="secondary">Bye</button><button id="legBye" class="secondary">Leg-bye</button><button id="wicket" class="danger">Wicket</button><button id="undo" class="secondary">Undo last ball</button></div>
 <p class="muted" style="margin-bottom:0">Scoring controls are grouped on the right. Use manual correction if the displayed total needs adjustment.</p>
@@ -145,6 +144,17 @@ function fillPlayerSelect(id,team,selected){
  (teamPlayers[team]||[]).forEach(name=>{const o=document.createElement("option");o.value=name;o.textContent=name;el.append(o)});
  if(selected&&[...el.options].some(o=>o.value===selected))el.value=selected;
 }
+function updateDismissedOptions(){
+ const el=$("dismissedBatter");
+ if(!el)return;
+ const previous=el.value;
+ const striker=chosenPlayer("striker"), nonStriker=chosenPlayer("nonStriker");
+ el.innerHTML='<option value="">Select player who is OUT</option>';
+ [striker,nonStriker].filter((name,index,arr)=>name&&arr.indexOf(name)===index).forEach(name=>{
+  const o=document.createElement("option");o.value=name;o.textContent=name;el.append(o);
+ });
+ if([...el.options].some(o=>o.value===previous))el.value=previous;
+}
 function setupPlayerSelectors(s){
  const bat=teamPlayers[s.battingTeam]||[], bowl=teamPlayers[s.bowlingTeam]||[];
  const defaults=s.playerSetup||{};
@@ -154,6 +164,7 @@ function setupPlayerSelectors(s){
  $("manualStriker").value=defaults.manualStriker||"";
  $("manualNonStriker").value=defaults.manualNonStriker||"";
  $("manualBowler").value=defaults.manualBowler||"";
+ updateDismissedOptions();
 }
 function chosenPlayer(role){
  const manualId=role==="striker"?"manualStriker":role==="nonStriker"?"manualNonStriker":"manualBowler";
@@ -326,6 +337,10 @@ $("legBye").onclick=()=>{const n=extraAmount(1);if(n!==null)ball({runs:n,legal:t
  $(id).addEventListener("change",savePlayerSetup);
  $(id).addEventListener("blur",savePlayerSetup);
 });
+["strikerSelect","nonStrikerSelect","manualStriker","manualNonStriker"].forEach(id=>{
+ $(id).addEventListener("change",updateDismissedOptions);
+ $(id).addEventListener("input",updateDismissedOptions);
+});
 $("manualRunBtn").onclick=()=>{
  const value=Number($("manualRuns").value);
  if(!Number.isInteger(value)||value<0||value>6){alert("Enter a whole number from 0 to 6.");return}
@@ -333,9 +348,12 @@ $("manualRunBtn").onclick=()=>{
 };
 $("wicket").onclick=()=>{
  if(!current||current.status!=="live"){alert("This innings is not live.");return}
- const dismissedRole=$("dismissedBatter").value;
- if(!chosenPlayer("striker")||!chosenPlayer("nonStriker")){alert("Select both current batsmen before recording a wicket.");return}
- ball({wicket:true,dismissedRole});
+ const dismissedName=$("dismissedBatter").value;
+ if(!dismissedName){alert("Select the player who is OUT.");return}
+ const striker=chosenPlayer("striker"), nonStriker=chosenPlayer("nonStriker");
+ if(!striker||!nonStriker){alert("Select both current batsmen before recording a wicket.");return}
+ if(dismissedName!==striker&&dismissedName!==nonStriker){alert("Please select one of the two current batsmen.");return}
+ ball({wicket:true,dismissedRole:dismissedName===striker?"striker":"nonStriker"});
 };
 $("applyScoreCorrection").onclick=async()=>{
  if(!current){alert("Start or load a match first.");return}
