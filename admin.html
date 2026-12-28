@@ -29,7 +29,11 @@ main{max-width:1100px;margin:25px auto;padding:0 15px}.panel{background:white;bo
 <section class="panel"><h2 class="section-title">Live Match Scoring</h2><p class="muted">Choose a fixture and start scoring. Every update is saved to Cloud Firestore and synced in real time.</p>
 <label>Select match</label><select id="matchSelect"></select>
 <div class="row" style="margin-top:12px"><button id="startMatch">Start / Reset Innings 1</button><button id="endInnings" class="secondary" disabled>End Innings</button><button id="startSecond" class="gold" disabled>Start Innings 2</button></div>
-<div style="margin-top:20px"><div class="muted" id="inningsLabel">No match started</div><div class="score"><span id="runs">0</span>/<span id="wickets">0</span> <small>(<span id="overs">0.0</span> ov)</small></div><div class="muted" id="battingTeams">Select a fixture to begin scoring.</div><div id="matchResult" class="metric hidden" style="margin-top:12px"><b id="resultText" style="font-size:20px"></b><span>Match result</span></div></div>
+<div style="margin-top:20px"><div class="muted" id="inningsLabel">No match started</div><div class="score"><span id="runs">0</span>/<span id="wickets">0</span> <small>(<span id="overs">0.0</span> ov)</small></div><div class="grid" style="margin-top:14px">
+<div class="metric" style="background:#fff0d5;border:2px solid #f0b52c"><span style="font-weight:900;color:#865400">🏏 BATTING TEAM</span><b id="battingTeamName" style="font-size:22px;color:#713f00;margin-top:7px">—</b><span class="muted">Currently batting</span></div>
+<div class="metric" style="background:#e7edff;border:2px solid #5474e8"><span style="font-weight:900;color:#203b9b">🎯 BOWLING TEAM</span><b id="bowlingTeamName" style="font-size:22px;color:#203b9b;margin-top:7px">—</b><span class="muted">Currently bowling</span></div>
+</div>
+<div class="muted" id="battingTeams" style="margin-top:8px">Select a fixture to begin scoring.</div><div id="matchResult" class="metric hidden" style="margin-top:12px"><b id="resultText" style="font-size:20px"></b><span>Match result</span></div></div>
 <div class="grid" style="margin-top:16px">
 <div class="metric"><label>Striker</label><select id="strikerSelect"></select></div>
 <div class="metric"><label>Non-striker</label><select id="nonStrikerSelect"></select></div>
@@ -83,7 +87,7 @@ function showScore(s){
  $("runs").textContent=s.runs??0;$("wickets").textContent=s.wickets??0;
  $("overs").textContent=(Math.floor((s.legalBalls??0)/6))+"."+((s.legalBalls??0)%6);
  $("inningsLabel").textContent=s.status==="live"?"LIVE · INNINGS "+s.innings:"STATUS · "+(s.status||"Not started");
- $("battingTeams").textContent=(s.battingTeam||"—")+" batting · "+(s.bowlingTeam||"—")+" bowling";
+ $("battingTeams").textContent=s.teamA&&s.teamB?"Match: "+s.teamA+" vs "+s.teamB:"Select a fixture to begin scoring."; $("battingTeamName").textContent=s.battingTeam||"Waiting for match"; $("bowlingTeamName").textContent=s.bowlingTeam||"Waiting for match";
  $("targetText")&&($("targetText").textContent=s.target?"Target: "+s.target:"Target: —");
  $("requiredText")&&($("requiredText").textContent=s.innings===2&&s.target?"Need "+Math.max(0,s.target-s.runs)+" runs.":"Second innings target appears here.");
  $("savedState").textContent=JSON.stringify(s,null,2);
