@@ -23,6 +23,11 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
 @media(max-width:850px){.scorer-layout{grid-template-columns:1fr}.scorer-right{position:static}.scorer-right .scoring{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 @media(max-width:760px){.scoring{grid-template-columns:repeat(4,minmax(0,1fr))}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}header{padding:9px 12px}main{margin:6px auto;padding:0 6px}.panel{padding:8px}.metric{padding:7px}}@media(max-width:390px){.grid{grid-template-columns:1fr 1fr}.scoring button{padding:10px 3px;font-size:15px}}
+
+.reset-panel{border:1px solid #f2b9c0;background:linear-gradient(120deg,#fff8f8,#fff)}
+.reset-panel-copy{margin-bottom:12px}
+.reset-panel .danger{background:linear-gradient(100deg,#b91c35,#e04455);box-shadow:0 5px 14px #b91c3528}
+#resetStatus{display:block;margin-top:9px}
 </style>
 </head>
 <body>
@@ -35,6 +40,12 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
 <div id="dashboard" class="hidden">
 <section class="panel hidden"><div class="row"><div><h2 class="section-title">Tournament Dashboard</h2><span class="status">AUTHENTICATED ADMIN</span></div><div class="muted" id="adminEmail"></div></div>
 <div class="grid" style="margin-top:16px"><div class="metric"><b>7</b><span>Teams</span></div><div class="metric"><b>82</b><span>Squad entries</span></div><div class="metric"><b>21</b><span>League fixtures</span></div><div class="metric"><b>5</b><span>Overs per innings</span></div></div></section>
+
+<section class="panel reset-panel">
+ <div class="reset-panel-copy"><h2 class="section-title">⚠️ Tournament Reset</h2><p class="muted">Clear all saved match scores, innings data, results and public announcements from Firebase. Teams, fixtures and your admin login will remain unchanged.</p></div>
+ <button id="resetEverythingBtn" class="danger" type="button">🗑️ RESET ALL TOURNAMENT DATA</button>
+ <div id="resetStatus" class="muted" role="status" aria-live="polite"></div>
+</section>
 <section class="panel"><h2 class="section-title">🏏 Live Match Scoring · Compact Scorer</h2><p class="muted">Select match and toss, then score from this screen. Changes sync to Firebase.</p>
 <div class="scorer-layout"><div class="scorer-left">
 <label>Select match</label><select id="matchSelect"></select>
@@ -95,7 +106,7 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, addDoc, serverTimestamp, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
  apiKey: "AIzaSyD6tp2fe0v7cZBgZohMUJfeMj0VIWqmzVA",
@@ -255,6 +266,34 @@ function attachLive(){
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginError").textContent="Signing in…";try{const cred=await signInWithEmailAndPassword(auth,$("email").value,$("password").value);if(cred.user.uid!==ADMIN_UID){await signOut(auth);throw new Error("This account is not authorised as the BPL administrator.")}}catch(err){$("loginError").textContent=err.message}});
 onAuthStateChanged(auth,user=>{if(user&&user.uid===ADMIN_UID){$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("adminEmail").textContent=user.email||"Admin";attachLive()}else{$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("logoutBtn").classList.add("hidden")}});
 $("logoutBtn").onclick=()=>signOut(auth);
+$("resetEverythingBtn").onclick=async()=>{
+ if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Only the authorised administrator can reset tournament data.");return;}
+ const first=confirm("WARNING: This will permanently delete ALL saved match scores, both innings scorecards, match results and public announcements. Teams and fixtures will remain. Continue?");
+ if(!first)return;
+ const second=prompt('To confirm permanent reset, type RESET');
+ if(second!=="RESET"){alert("Reset cancelled. No data was deleted.");return;}
+ const btn=$("resetEverythingBtn"),status=$("resetStatus");
+ btn.disabled=true;status.textContent="Resetting tournament data…";
+ try{
+  const targets=["liveScores","announcements"];
+  let deleted=0;
+  for(const name of targets){
+   const snap=await getDocs(collection(db,name));
+   for(const item of snap.docs){await deleteDoc(item.ref);deleted++;}
+  }
+  history=[];current=null;
+  if(unsubscribe){unsubscribe();unsubscribe=null;}
+  status.textContent="Reset complete. Deleted "+deleted+" saved records. All match scores and announcements are cleared.";
+  attachLive();
+  $("announcementText").value="";
+  $("announcementStatus").textContent="";
+  alert("Tournament data reset successfully. Teams, fixtures and admin login are unchanged.");
+ }catch(err){
+  status.textContent="Reset failed: "+err.message;
+  alert("Reset failed: "+err.message);
+ }finally{btn.disabled=false;}
+};
+
 function updateTossTeams(){
  const fixture=fixtures.find(x=>String(x[0])===$("matchSelect").value);
  const el=$("tossWinner");el.innerHTML='<option value="">Select toss-winning team</option>';
