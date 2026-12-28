@@ -404,8 +404,22 @@ function rotateStrike(){
   };
  }
 }
-function matchDoc(){return doc(db,"liveScores","match-"+$("matchSelect").value)}
-async function save(){if(!activeMatch||!current)return;current.updatedAt=new Date().toISOString();await setDoc(matchDoc(),current);showScore(current)}
+function matchDoc(matchNumber=activeMatch){
+ if(!db)throw new Error("Firebase database is not initialized. Please reload the page.");
+ if(!matchNumber)throw new Error("No match is selected. Please select a fixture first.");
+ return doc(db,"liveScores","match-"+String(matchNumber));
+}
+async function save(){
+ if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID)throw new Error("Admin login is not authorised.");
+ if(!current)throw new Error("There is no match data to save.");
+ const matchNumber=String(current.matchNumber||activeMatch||$("matchSelect").value||"");
+ if(!matchNumber)throw new Error("Match number is missing. Select a match and try again.");
+ activeMatch=matchNumber;
+ current.matchNumber=Number(matchNumber);
+ current.updatedAt=new Date().toISOString();
+ await setDoc(matchDoc(matchNumber),current);
+ showScore(current);
+}
 $("finalSubmitBtn").onclick=async()=>{
  if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Admin access required.");return;}
  if(!current||current.status!=="completed"||current.innings!==2||!current.firstInnings){alert("Complete both innings first.");return;}
@@ -481,6 +495,8 @@ $("startMatch").onclick=async()=>{if(current?.finalSubmitted){alert("This match 
  const battingTeam=decision==="bat"?tossWinner:other;
  const bowlingTeam=decision==="bat"?other:tossWinner;
  if(!confirm("Start / reset Match "+n+"?\nToss winner: "+tossWinner+"\nDecision: "+(decision==="bat"?"Bat first":"Bowl first")+"\nBatting first: "+battingTeam+"\nBowling first: "+bowlingTeam))return;
+ activeMatch=String(n);
+ $("matchSelect").value=activeMatch;
  history=[];
  current={matchNumber:n,teamA:a,teamB:b,tossWinner,tossDecision:decision,innings:1,battingTeam,bowlingTeam,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},battingStats:{},bowlingStats:{},playerSetup:{},awaitingNextBowler:false,lastBowler:null,status:"live",events:[],firstInnings:null,target:null,updatedAt:new Date().toISOString()};
  setupPlayerSelectors(current);
@@ -497,8 +513,8 @@ $("startMatch").onclick=async()=>{if(current?.finalSubmitted){alert("This match 
   showScore(current);
   $("savedState").textContent="Innings 1 started. Player lists loaded for "+battingTeam+" and "+bowlingTeam+".";
  }catch(err){
-  $("savedState").textContent="Could not start match: "+err.message;
-  alert("Match could not be saved: "+err.message);
+  $("savedState").textContent="Could not start match: "+(err?.code||"unknown")+" — "+(err?.message||String(err));
+  alert("Match could not be saved. "+(err?.code?err.code+": ":"")+(err?.message||String(err)));
   return;
  }
  $("endInnings").disabled=false;
