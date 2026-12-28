@@ -40,9 +40,14 @@ main{max-width:1100px;margin:25px auto;padding:0 15px}.panel{background:white;bo
 </div>
 <div class="muted" id="battingTeams" style="margin-top:8px">Select a fixture to begin scoring.</div><div id="matchResult" class="metric hidden" style="margin-top:12px"><b id="resultText" style="font-size:20px"></b><span>Match result</span></div></div>
 <div class="grid" style="margin-top:16px">
-<div class="metric"><label>Striker</label><select id="strikerSelect"></select></div>
-<div class="metric"><label>Non-striker</label><select id="nonStrikerSelect"></select></div>
-<div class="metric"><label>Current bowler</label><select id="bowlerSelect"></select></div>
+<div class="metric"><label>🏏 Striker</label><select id="strikerSelect"></select><label for="manualStriker">Or enter striker name manually</label><input id="manualStriker" placeholder="Type player name if not listed"></div>
+<div class="metric"><label>Non-striker</label><select id="nonStrikerSelect"></select><label for="manualNonStriker">Or enter non-striker name manually</label><input id="manualNonStriker" placeholder="Type player name if not listed"></div>
+<div class="metric"><label>🎯 Current bowler</label><select id="bowlerSelect"></select><label for="manualBowler">Or enter bowler name manually</label><input id="manualBowler" placeholder="Type player name if not listed"></div>
+</div>
+<div class="metric" style="margin-top:12px">
+<label for="manualRuns">Manual runs for this delivery (0–6)</label>
+<div class="row"><input id="manualRuns" type="number" min="0" max="6" value="0" inputmode="numeric"><button id="manualRunBtn" type="button">Add manual runs</button></div>
+<p class="muted">Use this if the correct run button is unavailable. This records one legal delivery; use the extras controls for wides, no-balls, byes and leg-byes.</p>
 </div>
 <div class="grid" style="margin-top:12px">
 <div class="metric"><b style="font-size:17px">Batting scorecard</b><div id="battingCard" class="muted">Select players to begin.</div></div>
@@ -114,6 +119,27 @@ function setupPlayerSelectors(s){
  fillPlayerSelect("strikerSelect",s.battingTeam,defaults.striker||bat[0]);
  fillPlayerSelect("nonStrikerSelect",s.battingTeam,defaults.nonStriker||bat[1]);
  fillPlayerSelect("bowlerSelect",s.bowlingTeam,defaults.bowler||bowl[0]);
+ $("manualStriker").value=defaults.manualStriker||"";
+ $("manualNonStriker").value=defaults.manualNonStriker||"";
+ $("manualBowler").value=defaults.manualBowler||"";
+}
+function chosenPlayer(role){
+ const manualId=role==="striker"?"manualStriker":role==="nonStriker"?"manualNonStriker":"manualBowler";
+ const selectId=role==="striker"?"strikerSelect":role==="nonStriker"?"nonStrikerSelect":"bowlerSelect";
+ return $(manualId).value.trim()||$(selectId).value;
+}
+function savePlayerSetup(){
+ if(!current)return;
+ ensureStats();
+ current.playerSetup={
+  striker: $("strikerSelect").value,
+  nonStriker: $("nonStrikerSelect").value,
+  bowler: $("bowlerSelect").value,
+  manualStriker: $("manualStriker").value.trim(),
+  manualNonStriker: $("manualNonStriker").value.trim(),
+  manualBowler: $("manualBowler").value.trim()
+ };
+ save();
 }
 function renderPlayerCards(s){
  const bat=s.battingStats||{}, bowl=s.bowlingStats||{};
@@ -155,8 +181,9 @@ async function ball({runs=0,legal=true,wicket=false,extra=null}){
  if(!current||current.status!=="live"){alert("This innings is not live.");return}
  if(current.legalBalls>=30&&legal){alert("Five overs are complete.");return}
  ensureStats();
- const striker=$("strikerSelect").value, bowler=$("bowlerSelect").value;
- if(!striker||!bowler){alert("Select the striker and current bowler before scoring.");return}
+ const striker=chosenPlayer("striker"), nonStriker=chosenPlayer("nonStriker"), bowler=chosenPlayer("bowler");
+ if(!striker||!nonStriker||!bowler){alert("Select or manually enter the striker, non-striker and bowler before scoring.");return}
+ if(striker===nonStriker){alert("Striker and non-striker must be different players.");return}
  history.push(JSON.parse(JSON.stringify(current)));
  current.runs+=runs;
  const bs=current.battingStats[striker]||(current.battingStats[striker]={runs:0,balls:0,fours:0,sixes:0});
@@ -167,8 +194,8 @@ async function ball({runs=0,legal=true,wicket=false,extra=null}){
  else if(!extra)bw.runs+=runs;
  if(wicket){current.wickets=Math.min(10,current.wickets+1);bw.wickets++;}
  if(extra)current.extras[extra]=(current.extras[extra]||0)+runs;
- current.playerSetup={striker:$("strikerSelect").value,nonStriker:$("nonStrikerSelect").value,bowler};
- current.events.push({runs,legal,wicket,extra,striker,bowler,at:new Date().toISOString()});
+ current.playerSetup={striker:$("strikerSelect").value,nonStriker:$("nonStrikerSelect").value,bowler:$("bowlerSelect").value,manualStriker:$("manualStriker").value.trim(),manualNonStriker:$("manualNonStriker").value.trim(),manualBowler:$("manualBowler").value.trim()};
+ current.events.push({runs,legal,wicket,extra,striker,nonStriker,bowler,at:new Date().toISOString()});
  if(current.innings===2&&current.target&&current.runs>=current.target){
    current.status="completed";
    current.result=current.battingTeam+" won by "+(10-current.wickets)+" wickets.";
@@ -197,9 +224,15 @@ $("wide").onclick=()=>{const n=extraAmount(1);if(n!==null)ball({runs:n,legal:fal
 $("noBall").onclick=()=>{const n=extraAmount(1);if(n!==null)ball({runs:n,legal:false,extra:"noBall"})};
 $("bye").onclick=()=>{const n=extraAmount(1);if(n!==null)ball({runs:n,legal:true,extra:"bye"})};
 $("legBye").onclick=()=>{const n=extraAmount(1);if(n!==null)ball({runs:n,legal:true,extra:"legBye"})};
-$("strikerSelect").onchange=()=>{if(current){ensureStats();current.playerSetup={...current.playerSetup,striker:$("strikerSelect").value};save()}};
-$("nonStrikerSelect").onchange=()=>{if(current){ensureStats();current.playerSetup={...current.playerSetup,nonStriker:$("nonStrikerSelect").value};save()}};
-$("bowlerSelect").onchange=()=>{if(current){ensureStats();current.playerSetup={...current.playerSetup,bowler:$("bowlerSelect").value};save()}};
+["strikerSelect","nonStrikerSelect","bowlerSelect","manualStriker","manualNonStriker","manualBowler"].forEach(id=>{
+ $(id).addEventListener("change",savePlayerSetup);
+ $(id).addEventListener("blur",savePlayerSetup);
+});
+$("manualRunBtn").onclick=()=>{
+ const value=Number($("manualRuns").value);
+ if(!Number.isInteger(value)||value<0||value>6){alert("Enter a whole number from 0 to 6.");return}
+ ball({runs:value,legal:true});
+};
 $("wicket").onclick=()=>ball({wicket:true});
 $("undo").onclick=async()=>{if(!history.length){alert("Nothing to undo.");return}current=history.pop();await save()};
 $("endInnings").onclick=async()=>{
