@@ -179,7 +179,27 @@ function ensureStats(){
  current.bowlingStats=current.bowlingStats||{};
  current.playerSetup=current.playerSetup||{};
 }
-function rotateStrike(){const a=$("strikerSelect").value,b=$("nonStrikerSelect").value;$("strikerSelect").value=b;$("nonStrikerSelect").value=a;}
+function rotateStrike(){
+ const strikerSelect=$("strikerSelect").value;
+ const nonStrikerSelect=$("nonStrikerSelect").value;
+ $("strikerSelect").value=nonStrikerSelect;
+ $("nonStrikerSelect").value=strikerSelect;
+ const manualStriker=$("manualStriker").value;
+ const manualNonStriker=$("manualNonStriker").value;
+ $("manualStriker").value=manualNonStriker;
+ $("manualNonStriker").value=manualStriker;
+ if(current){
+  current.playerSetup={
+   ...(current.playerSetup||{}),
+   striker:$("strikerSelect").value,
+   nonStriker:$("nonStrikerSelect").value,
+   manualStriker:$("manualStriker").value.trim(),
+   manualNonStriker:$("manualNonStriker").value.trim(),
+   bowler:$("bowlerSelect").value,
+   manualBowler:$("manualBowler").value.trim()
+  };
+ }
+}
 function matchDoc(){return doc(db,"liveScores","match-"+$("matchSelect").value)}
 async function save(){if(!activeMatch||!current)return;current.updatedAt=new Date().toISOString();await setDoc(matchDoc(),current);showScore(current)}
 function attachLive(){
@@ -254,8 +274,22 @@ async function ball({runs=0,legal=true,wicket=false,extra=null}){
      else current.result=first.battingTeam+" won by "+(first.runs-current.runs)+" runs.";
    }
  }
- if(legal&&runs%2===1)rotateStrike();
+ // Rotate ends for an odd number of completed runs. The automatic
+ // wide/no-ball penalty is not a completed run, so exclude that 1 run.
+ const completedRuns=(extra==="wide"||extra==="noBall")?Math.max(0,runs-1):runs;
+ if(completedRuns%2===1)rotateStrike();
+ // At the end of every completed over, the batters change ends again.
  if(legal&&current.legalBalls%6===0)rotateStrike();
+ // Persist the actual on-strike/off-strike names after both rotations.
+ current.playerSetup={
+  ...(current.playerSetup||{}),
+  striker:$("strikerSelect").value,
+  nonStriker:$("nonStrikerSelect").value,
+  bowler:$("bowlerSelect").value,
+  manualStriker:$("manualStriker").value.trim(),
+  manualNonStriker:$("manualNonStriker").value.trim(),
+  manualBowler:$("manualBowler").value.trim()
+ };
  await save();
 }
 document.querySelectorAll("[data-runs]").forEach(b=>b.onclick=()=>ball({runs:Number(b.dataset.runs)}));
