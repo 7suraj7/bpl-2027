@@ -274,13 +274,20 @@ async function ball({runs=0,legal=true,wicket=false,extra=null}){
      else current.result=first.battingTeam+" won by "+(first.runs-current.runs)+" runs.";
    }
  }
- // Rotate ends for an odd number of completed runs. The automatic
- // wide/no-ball penalty is not a completed run, so exclude that 1 run.
- const completedRuns=(extra==="wide"||extra==="noBall")?Math.max(0,runs-1):runs;
- if(completedRuns%2===1)rotateStrike();
- // At the end of every completed over, the batters change ends again.
- if(legal&&current.legalBalls%6===0)rotateStrike();
- // Persist the actual on-strike/off-strike names after both rotations.
+ // A wicket dismisses the current striker in this basic wicket flow.
+ // Require the scorer to choose/type the incoming batter before the next ball.
+ if(wicket && current.wickets<10 && current.status==="live"){
+  $("strikerSelect").value="";
+  $("manualStriker").value="";
+ } else if(!wicket){
+  // Rotate ends for an odd number of completed runs. The automatic
+  // wide/no-ball penalty is not a completed run, so exclude that 1 run.
+  const completedRuns=(extra==="wide"||extra==="noBall")?Math.max(0,runs-1):runs;
+  if(completedRuns%2===1)rotateStrike();
+  // At the end of every completed over, the batters change ends again.
+  if(legal&&current.legalBalls%6===0)rotateStrike();
+ }
+ // Persist the actual on-strike/off-strike names after rotations/wicket.
  current.playerSetup={
   ...(current.playerSetup||{}),
   striker:$("strikerSelect").value,
@@ -291,6 +298,9 @@ async function ball({runs=0,legal=true,wicket=false,extra=null}){
   manualBowler:$("manualBowler").value.trim()
  };
  await save();
+ if(wicket && current.status==="live"){
+  alert("Wicket! Select or manually enter the incoming striker before scoring the next delivery.");
+ }
 }
 document.querySelectorAll("[data-runs]").forEach(b=>b.onclick=()=>ball({runs:Number(b.dataset.runs)}));
 function extraAmount(minimum=1){
