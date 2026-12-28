@@ -197,6 +197,16 @@ function renderPlayerCards(s){
  $("battingCard").innerHTML=Object.entries(bat).map(([name,v])=>'<div>'+name+' — '+v.runs+' runs ('+v.balls+' balls), 4s: '+v.fours+', 6s: '+v.sixes+'</div>').join("")||"No batting data yet.";
  $("bowlingCard").innerHTML=Object.entries(bowl).map(([name,v])=>'<div>'+name+' — '+v.wickets+' wickets, '+Math.floor(v.balls/6)+'.'+(v.balls%6)+' overs, '+v.runs+' runs</div>').join("")||"No bowling data yet.";
 }
+function snapshotInnings(s){
+ return {
+  battingTeam:s.battingTeam,bowlingTeam:s.bowlingTeam,
+  runs:Number(s.runs)||0,wickets:Number(s.wickets)||0,legalBalls:Number(s.legalBalls)||0,
+  extras:{...(s.extras||{})},
+  battingStats:JSON.parse(JSON.stringify(s.battingStats||{})),
+  bowlingStats:JSON.parse(JSON.stringify(s.bowlingStats||{})),
+  events:JSON.parse(JSON.stringify(s.events||[]))
+ };
+}
 function ensureStats(){
  current.battingStats=current.battingStats||{};
  current.bowlingStats=current.bowlingStats||{};
@@ -290,7 +300,7 @@ async function ball({runs=0,legal=true,wicket=false,extra=null,dismissedRole="st
  } else if(current.wickets>=10||current.legalBalls>=30){
    current.status="completed";
    if(current.innings===1){
-     current.firstInnings={battingTeam:current.battingTeam,bowlingTeam:current.bowlingTeam,runs:current.runs,wickets:current.wickets,legalBalls:current.legalBalls,extras:{...current.extras},events:[...current.events]};
+     current.firstInnings=snapshotInnings(current);
    } else {
      const first=current.firstInnings;
      if(current.runs===first.runs)current.result="Match tied.";
@@ -418,7 +428,7 @@ $("endInnings").onclick=async()=>{
  history.push(JSON.parse(JSON.stringify(current)));
  current.status="completed";
  if(current.innings===1){
-   current.firstInnings={battingTeam:current.battingTeam,bowlingTeam:current.bowlingTeam,runs:current.runs,wickets:current.wickets,legalBalls:current.legalBalls,extras:{...current.extras},events:[...current.events]};
+   current.firstInnings=snapshotInnings(current);
  }else{
    const first=current.firstInnings;
    if(current.runs===first.runs)current.result="Match tied.";
@@ -437,15 +447,7 @@ $("startSecond").onclick=async()=>{
  }
  if(!confirm("Manually end Innings 1 and start Innings 2 now? The current score will become the first-innings score."))return;
  if(!current.firstInnings){
-  current.firstInnings={
-   battingTeam:current.battingTeam,
-   bowlingTeam:current.bowlingTeam,
-   runs:Number(current.runs)||0,
-   wickets:Number(current.wickets)||0,
-   legalBalls:Number(current.legalBalls)||0,
-   extras:{...(current.extras||{})},
-   events:[...(current.events||[])]
-  };
+  current.firstInnings=snapshotInnings(current);
  }
  current.status="completed";
  const firstState=JSON.parse(JSON.stringify(current));
