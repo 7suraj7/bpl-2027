@@ -11,18 +11,178 @@
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";import{getFirestore,doc,getDoc,getDocs,collection,setDoc}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const cfg={apiKey:"AIzaSyD6tp2fe0v7cZBgZohMUJfeMj0VIWqmzVA",authDomain:"bpl-2027.firebaseapp.com",projectId:"bpl-2027",storageBucket:"bpl-2027.firebasestorage.app",messagingSenderId:"106370575923",appId:"1:106370575923:web:cf44e7d67f086b5bf97d46",measurementId:"G-LFYFD4F9YP"},ADMIN_UID="cFqMxBSSGBfSDAG5Yu4iwUgFJpK2",app=initializeApp(cfg,{name:"BPLFullEditor"}),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id),copy=o=>JSON.parse(JSON.stringify(o??{}));
 let docId=null,original=null;
+
+const teams = [
+
+{
+name: "M.S. Strikers",
+owner: "संदीप भोईर, मयंक भोईर, सारांश भोईर",
+icon: "मयूर सुतार",
+choice: "दिलीप सुतार",
+players: [
+"गुरुनाथ गोवारी",
+"नैतिक डुकले",
+"भावेश गोवारी",
+"शुभम पवार",
+"सुधाकर बुंधे",
+"महेंद्र गोवारी",
+"बाळू भिमरा",
+"रोहन डुकले",
+"बळीराम पवार",
+"किरण पवार"
+]
+},
+
+{
+name: "Tanmay Fighter",
+owner: "योगेश गोवारी",
+icon: "महेंद्र गोवारी",
+choice: "जिग्नेश बसवत",
+players: [
+"अक्षय गोवारी",
+"उमेश डुकले",
+"मंगेश गोवारी",
+"दिपक बुंधे",
+"विजय गोवारी",
+"अनिल डुकले",
+"संदिप डुकले",
+"संजय गोवारी (1)",
+"श्रेयश बसवत",
+"रोहित भंडारी",
+"निलेश रिंजड",
+"विकास बसवत"
+]
+},
+
+{
+name: "Advocate Panther",
+owner: "प्रमोद गोवारी",
+icon: "संजन गोवारी",
+choice: "मयूर गोवारी",
+players: [
+"रोशन गोवारी",
+"महेश जाधव",
+"कल्पेश रिंजड",
+"स्वराज गोवारी",
+"विराज भंडारी",
+"गौरव गोवारी",
+"प्रशांत गोवारी",
+"अविनाश गोवारी",
+"कृपेश बसवत",
+"विकास जाधव",
+"नितेश गोवारी",
+"विघ्नेश रीन्जड"
+]
+},
+
+{
+name: "Aai Ekvira",
+owner: "आशिष गोवारी",
+icon: "राहुल सुतार",
+choice: "पिंट्या सुतार",
+players: [
+"शिलेन रिंजड",
+"विशाल निसाळ",
+"सुरेश जाधव",
+"कल्पेश गोवारी",
+"हेमंत गोवारी",
+"श्रीधर गोवारी",
+"विठ्ठल भिमरा",
+"मंगेश रिंजड",
+"पंकज रिंजड",
+"सुमित गोवारी"
+]
+},
+
+{
+name: "Harsh 11",
+owner: "दिपेश धापशी",
+icon: "कल्पेश धापशी",
+choice: "सुभाष भोईर",
+players: [
+"किशोर गोवारी",
+"महेश गोवारी",
+"रतीश धापशी",
+"प्रेम धापशी",
+"भारत धापशी",
+"प्रवीण धापशी",
+"समाधान धापशी",
+"शंकर पवार",
+"सुरज धापशी",
+"उल्हास धापशी",
+"समीर धापशी",
+"संजय धापशी",
+"पंकज धापशी",
+"अविनाश निसाळ",
+"निरज धापशी"
+]
+},
+
+{
+name: "Mauli Panthers",
+owner: "दशरथ पवार",
+icon: "रतीश गोवारी",
+choice: "कुणाल गोवारी",
+players: [
+"विनोद बुंधे",
+"मनोज डुकले",
+"आकाश गोवारी",
+"युवराज निसाळ",
+"निलेश बुंधे",
+"प्रल्हाद गोवारी",
+"राहुल पवार",
+"सचिन पवार",
+"अविनाश सुतार",
+"गुरु पवार"
+]
+},
+
+{
+name: "Devanshi 11",
+owner: "कल्पेश डुकले",
+icon: "राकेश डुकले",
+choice: "राहुल डुकले",
+players: [
+"दामोदर भोईर",
+"जगदीश भंडारी",
+"कुणाल कोरडा",
+"योगेश डुकले",
+"शांताराम भोईर",
+"उत्तम भंडारी",
+"सागर गोवारी",
+"योगेश भंडारी",
+"नवनाथ डुकले",
+"एकनाथ डुकले",
+"संतोष भोईर",
+"सागर भंडारी",
+"स्वप्नील भंडारी"
+]
+}
+
+];
+function teamRoster(teamName){const t=teams.find(x=>x.name===teamName);return t?[...new Set([...(t.players||[]),t.icon,t.choice].filter(Boolean))]:[];}
+function teamOptions(selected){return '<option value="">Select team</option>'+teams.map(t=>'<option value="'+esc(t.name)+'" '+(t.name===selected?'selected':'')+'>'+esc(t.name)+'</option>').join('');}
+function playerOptions(teamName,current){const names=teamRoster(teamName);if(current&&!names.includes(current)&&current!=="__manual__")names.push(current);return '<option value="">Select player</option>'+names.map(n=>'<option value="'+esc(n)+'" '+(n===current?'selected':'')+'>'+esc(n)+'</option>').join('')+'<option value="__manual__">Other / enter manually</option>';}
+
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 $("loginForm").onsubmit=async e=>{e.preventDefault();try{await signInWithEmailAndPassword(auth,$("email").value,$("password").value)}catch(x){$("loginError").textContent=x.message}};$("logout").onclick=()=>signOut(auth);
 onAuthStateChanged(auth,async u=>{if(u?.uid===ADMIN_UID){$("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");await listMatches()}else{$("login").classList.remove("hidden");$("app").classList.add("hidden");if(u){$("loginError").textContent="Not authorized.";await signOut(auth)}}});
 async function listMatches(){try{let s=await getDocs(collection(db,"liveScores"));let rows=s.docs.map(d=>({id:d.id,m:d.data()})).sort((a,b)=>Number(a.m.matchNumber??a.id.replace("match-",""))-Number(b.m.matchNumber??b.id.replace("match-","")));$("matchSelect").innerHTML='<option value="">Select match</option>'+rows.map(x=>'<option value="'+esc(x.id)+'">'+esc("Match "+(x.m.matchNumber??x.id)+" · "+(x.m.teamA||x.m.battingTeam||"Team A")+" vs "+(x.m.teamB||x.m.bowlingTeam||"Team B")+" · "+(x.m.status||"saved"))+'</option>').join("");$("loadStatus").textContent=rows.length+" match record(s) found."}catch(e){$("loadStatus").textContent=e.message}}
 $("loadMatch").onclick=load;$("reload").onclick=load;
 async function load(){let id=$("matchSelect").value;if(!id)return $("loadStatus").textContent="Select a match.";try{let s=await getDoc(doc(db,"liveScores",id));if(!s.exists())throw Error("Match not found");docId=id;original=s.data();$("matchNumber").value=original.matchNumber??id.replace("match-","");for(let k of ["teamA","teamB","status","tossWinner","tossDecision","result"])$(k).value=original[k]??"";$("finalSubmitted").value=String(!!original.finalSubmitted);drawInnings("firstInnings",original.firstInnings||null,"first");drawInnings("secondInnings",original,"second");$("editor").classList.remove("hidden");$("saveStatus").textContent="Loaded "+id;refreshJson()}catch(e){$("loadStatus").textContent=e.message}}
-function drawInnings(id,obj,which){let el=$(id);if(!obj){el.innerHTML="<h3>"+(which==="first"?"First":"Second")+" innings</h3><p class=muted>Not recorded</p>";return}let extras=obj.extras||{},bat=obj.battingStats||{},bowl=obj.bowlingStats||{};el.innerHTML='<h3>'+(which==="first"?"First Innings":"Second / Current Innings")+'</h3><div class="grid">'+input("battingTeam","Batting team",obj.battingTeam||"")+input("bowlingTeam","Bowling team",obj.bowlingTeam||"")+number("runs","Total runs",obj.runs)+number("wickets","Total wickets",obj.wickets)+number("legalBalls","Legal balls",obj.legalBalls)+'</div><h3>Extras</h3><div class="grid">'+Object.entries({...{wides:0,noBalls:0,byes:0,legByes:0},...extras}).map(([k,v])=>number("extra-"+k,k,v)).join("")+'</div><h3>Batting scorecard</h3><div id="'+which+'Bat">'+rows(which,"bat",bat)+'</div><button class="secondary" data-add="'+which+'-bat" type="button">＋ Add Batter</button><h3>Bowling scorecard</h3><div id="'+which+'Bowl">'+rows(which,"bowl",bowl)+'</div><button class="secondary" data-add="'+which+'-bowl" type="button">＋ Add Bowler</button>'}
-function input(k,l,v){return '<div><label>'+esc(l)+'</label><input data-field="'+k+'" value="'+esc(v)+'"></div>'}function number(k,l,v){return '<div><label>'+esc(l)+'</label><input type=number data-field="'+k+'" value="'+esc(v??0)+'"></div>'}
-function rows(which,type,data){return Object.entries(data).map(([name,v])=>row(which,type,name,v)).join("")}
-function row(which,type,name,v){let defaults=type==="bat"?["runs","balls","fours","sixes"]:["balls","runs","wickets","maidens","noBalls","wides"],keys=[...new Set([...defaults,...Object.keys(v||{})])];return '<div class=statrow data-player="'+which+'-'+type+'"><div class=playername><label>Player name</label><input data-pname value="'+esc(name)+'"></div>'+keys.map(k=>'<div><label>'+esc(k)+'</label><input data-stat="'+esc(k)+'" value="'+esc((v||{})[k]??0)+'"></div>').join("")+'<button type=button data-remove>×</button></div>'}
-document.addEventListener("click",e=>{let add=e.target.closest("[data-add]");if(add){let [w,t]=add.dataset.add.split("-"),el=$(w+(t==="bat"?"Bat":"Bowl"));el.insertAdjacentHTML("beforeend",row(w,t,"New Player",t==="bat"?{runs:0,balls:0,fours:0,sixes:0}:{balls:0,runs:0,wickets:0,maidens:0,noBalls:0,wides:0}));return}let rem=e.target.closest("[data-remove]");if(rem)rem.closest("[data-player]").remove()});
-function stats(which,type){let out={},el=$(which+(type==="bat"?"Bat":"Bowl"));el.querySelectorAll("[data-player]").forEach(r=>{let n=r.querySelector("[data-pname]").value.trim();if(!n)return;let o={};r.querySelectorAll("[data-stat]").forEach(i=>{let v=i.value;if(v!==""&&!Number.isNaN(Number(v)))v=Number(v);o[i.dataset.stat]=v});out[n]=o});return out}
+function drawInnings(id,obj,which){
+let el=$(id);if(!obj){el.innerHTML="<h3>"+(which==="first"?"First":"Second")+" innings</h3><p class=muted>Not recorded</p>";return}
+let extras=obj.extras||{},bat=obj.battingStats||{},bowl=obj.bowlingStats||{};
+el.innerHTML='<h3>'+(which==="first"?"First Innings":"Second / Current Innings")+'</h3><div class="grid">'+teamField("battingTeam","Batting team",obj.battingTeam||"")+teamField("bowlingTeam","Bowling team",obj.bowlingTeam||"")+number("runs","Total runs",obj.runs)+number("wickets","Total wickets",obj.wickets)+number("legalBalls","Legal balls",obj.legalBalls)+'</div><h3>Extras</h3><div class="grid">'+Object.entries({...{wides:0,noBalls:0,byes:0,legByes:0},...extras}).map(([k,v])=>number("extra-"+k,k,v)).join("")+'</div><h3>Batting scorecard</h3><div id="'+which+'Bat">'+rows(which,"bat",bat,obj.battingTeam||"")+'</div><button class="secondary" data-add="'+which+'-bat" type="button">＋ Add Batter</button><h3>Bowling scorecard</h3><div id="'+which+'Bowl">'+rows(which,"bowl",bowl,obj.bowlingTeam||"")+'</div><button class="secondary" data-add="'+which+'-bowl" type="button">＋ Add Bowler</button>';
+}
+function input(k,l,v){return '<div><label>'+esc(l)+'</label><input data-field="'+k+'" value="'+esc(v)+'"></div>'}
+function teamField(k,l,v){return '<div><label>'+esc(l)+'</label><select data-field="'+k+'">'+teamOptions(v)+'</select></div>'}
+function number(k,l,v){return '<div><label>'+esc(l)+'</label><input type=number data-field="'+k+'" value="'+esc(v??0)+'"></div>'}
+function rows(which,type,data,team){return Object.entries(data).map(([name,v])=>row(which,type,name,v,team)).join("")}
+function row(which,type,name,v,team){let defaults=type==="bat"?["runs","balls","fours","sixes"]:["balls","runs","wickets","maidens","noBalls","wides"],keys=[...new Set([...defaults,...Object.keys(v||{})])],manual=!!name&&!teamRoster(team).includes(name);return '<div class=statrow data-player="'+which+'-'+type+'"><div class=playername><label>Player name</label><select data-pname>'+playerOptions(team,manual?"__manual__":name)+'</select><input data-manual-name class="'+(manual?"":"hidden")+'" placeholder="Enter player name" value="'+(manual?esc(name):"")+'"></div>'+keys.map(k=>'<div><label>'+esc(k)+'</label><input data-stat="'+esc(k)+'" value="'+esc((v||{})[k]??0)+'"></div>').join("")+'<button type=button data-remove>×</button></div>'}
+document.addEventListener("click",e=>{let add=e.target.closest("[data-add]");if(add){let [w,t]=add.dataset.add.split("-"),el=$(w+(t==="bat"?"Bat":"Bowl")),team=$(w+"Innings").querySelector('[data-field="'+(t==="bat"?"battingTeam":"bowlingTeam")+'"]').value;el.insertAdjacentHTML("beforeend",row(w,t,"",t==="bat"?{runs:0,balls:0,fours:0,sixes:0}:{balls:0,runs:0,wickets:0,maidens:0,noBalls:0,wides:0},team));return}let rem=e.target.closest("[data-remove]");if(rem)rem.closest("[data-player]").remove()});
+document.addEventListener("change",e=>{if(e.target.matches('[data-field="battingTeam"],[data-field="bowlingTeam"]')){let box=e.target.closest(".innings"),which=box.id==="firstInnings"?"first":"second",type=e.target.dataset.field==="battingTeam"?"bat":"bowl",container=$(which+(type==="bat"?"Bat":"Bowl")),team=e.target.value;container.querySelectorAll("[data-player]").forEach(r=>{let sel=r.querySelector("[data-pname]"),old=sel.value,manual=r.querySelector("[data-manual-name]");sel.innerHTML=playerOptions(team,old);if(old==="__manual__")sel.value="__manual__";else if(old&&!teamRoster(team).includes(old)){sel.value="__manual__";manual.classList.remove("hidden");manual.value=old}})}if(e.target.matches("[data-pname]")){let manual=e.target.closest("[data-player]").querySelector("[data-manual-name]");if(e.target.value==="__manual__"){manual.classList.remove("hidden");manual.focus()}else{manual.classList.add("hidden");manual.value=""}}});
+function stats(which,type){let out={},el=$(which+(type==="bat"?"Bat":"Bowl"));el.querySelectorAll("[data-player]").forEach(r=>{let sel=r.querySelector("[data-pname]"),n=sel.value==="__manual__"?r.querySelector("[data-manual-name]").value.trim():sel.value;if(!n)return;let o={};r.querySelectorAll("[data-stat]").forEach(i=>{let v=i.value;if(v!==""&&!Number.isNaN(Number(v)))v=Number(v);o[i.dataset.stat]=v});out[n]=o});return out}
 function innings(id,which,base){if(!base)return null;let o=copy(base),el=$(id);el.querySelectorAll("[data-field]").forEach(i=>{let k=i.dataset.field;if(k.startsWith("extra-")){o.extras=o.extras||{};o.extras[k.slice(6)]=Number(i.value)||0}else if(["runs","wickets","legalBalls"].includes(k))o[k]=Number(i.value)||0;else o[k]=i.value});o.battingStats=stats(which,"bat");o.bowlingStats=stats(which,"bowl");return o}
 function structured(){let m=copy(original);m.matchNumber=Number($("matchNumber").value)||$("matchNumber").value;for(let k of ["teamA","teamB","status","tossWinner","tossDecision","result"])m[k]=$(k).value;m.finalSubmitted=$("finalSubmitted").value==="true";if(original.firstInnings)m.firstInnings=innings("firstInnings","first",original.firstInnings);return Object.assign(m,innings("secondInnings","second",original))}
 function refreshJson(){try{$("rawJson").value=JSON.stringify(structured(),null,2)}catch(e){$("saveStatus").textContent=e.message}}
