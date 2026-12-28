@@ -765,6 +765,10 @@ footer {
 
 </style>
 
+
+<style>
+.language-toggle{border:1px solid rgba(255,255,255,.45);background:linear-gradient(120deg,#ffd43b,#ffb703);color:#071b50;border-radius:999px;padding:9px 15px;font-weight:900;cursor:pointer;box-shadow:0 5px 14px #0002;white-space:nowrap}.language-toggle:focus-visible{outline:3px solid #fff;outline-offset:3px}@media(max-width:700px){header{gap:12px}.language-toggle{margin:8px 0}}
+</style>
 </head>
 
 <body>
@@ -795,6 +799,8 @@ footer {
         <a href="#points">Points Table</a>
         <a href="admin.html">🔐 Admin Login</a>
     </nav>
+<button id="languageToggle" class="language-toggle" type="button" aria-label="Change website language">मराठी</button>
+
 
 </header>
 
@@ -1652,5 +1658,51 @@ onSnapshot(collection(publicDb,"announcements"), snap => {
 });
 </script>
 
+
+<script>
+(()=>{
+ const translations={
+ "Matches":"सामने","Live Score":"थेट धावसंख्या","Teams & Squads":"संघ आणि खेळाडू","Teams & Player Squads":"संघ आणि खेळाडू","Fixtures":"सामन्यांचे वेळापत्रक","Points Table":"गुणतालिका","🔐 Admin Login":"🔐 प्रशासक लॉगिन",
+ "OFFICIAL TOURNAMENT WEBSITE · 15–17 JANUARY 2027":"अधिकृत स्पर्धा वेबसाइट · १५–१७ जानेवारी २०२७",
+ "Every Ball.":"प्रत्येक चेंडू.","Every Moment.":"प्रत्येक क्षण.","Follow BPL 2027 match scores, squads, fixtures and tournament standings.":"BPL २०२७ चे धावफलक, संघ, सामने आणि गुणतालिका पाहा.",
+ "TEAMS":"संघ","OVERS / INNINGS":"षटके / डाव","LEAGUE MATCHES":"लीग सामने","PLAYOFF MATCHES":"प्लेऑफ सामने",
+ "🌟 BPL Top Performers":"🌟 BPL मधील उत्कृष्ट खेळाडू","Updated after final match submission":"अंतिम सामना सबमिट केल्यानंतर अपडेट","Orange Cap · Highest Run Scorer":"ऑरेंज कॅप · सर्वाधिक धावा","Purple Cap · Highest Wicket Taker":"पर्पल कॅप · सर्वाधिक बळी",
+ "🏆 Completed Matches":"🏆 पूर्ण झालेले सामने","📅 Upcoming Matches":"📅 आगामी सामने","No completed matches yet.":"अद्याप कोणताही सामना पूर्ण झालेला नाही.","Loading fixtures…":"सामन्यांचे वेळापत्रक लोड होत आहे…",
+ "🏏 Live Match Centre":"🏏 थेट सामना केंद्र","CONNECTING…":"जोडले जात आहे…","Loading live match updates…":"थेट सामन्याची माहिती लोड होत आहे…",
+ "📢 BPL Announcements":"📢 BPL सूचना","No announcements yet.":"अद्याप कोणतीही सूचना नाही.",
+ "Official Match Schedule":"अधिकृत सामन्यांचे वेळापत्रक","5 overs per innings":"प्रत्येक डावात ५ षटके","To be updated from match results":"सामन्यांच्या निकालानुसार अपडेट केले जाईल",
+ "Team":"संघ","Admin & Scorer Login":"प्रशासक आणि स्कोअरर लॉगिन","Tournament officials can open the secure scoring dashboard here.":"स्पर्धेचे अधिकारी येथे सुरक्षित स्कोअरिंग डॅशबोर्ड उघडू शकतात.","🔐 Open Admin Dashboard →":"🔐 प्रशासक डॅशबोर्ड उघडा →",
+ "Close comparison":"तुलना बंद करा","Team Squad Comparison":"संघातील खेळाडूंची तुलना","View Full Scorecard":"संपूर्ण स्कोअरकार्ड पहा","Batting":"फलंदाजी","Bowling":"गोलंदाजी","Extras":"अतिरिक्त धावा","Result":"निकाल","Toss":"नाणेफेक",
+ "COMPLETED":"पूर्ण","UPCOMING":"आगामी","LIVE":"थेट","STRIKER":"स्ट्रायकर","NON-STRIKER":"नॉन-स्ट्रायकर","BOWLER":"गोलंदाज",
+ "RUNS":"धावा","WICKETS":"बळी","MATCH":"सामना","VS":"विरुद्ध","No live match at the moment.":"सध्या कोणताही सामना थेट सुरू नाही.",
+ "Created by Ass.Prof. Suraj Dhapshi":"निर्मिती: असि. प्रा. सुरज धापशी","Contact":"संपर्क"
+ };
+ const button=document.getElementById("languageToggle");
+ if(!button)return;
+ let language=localStorage.getItem("bpl-language")||"en";
+ const originals=new WeakMap();
+ const normalize=s=>s.replace(/\s+/g," ").trim();
+ function translateNode(node){
+   if(node.nodeType===Node.TEXT_NODE){
+     if(!originals.has(node)) originals.set(node,node.nodeValue);
+     const original=originals.get(node), key=normalize(original);
+     if(language==="mr" && translations[key]) node.nodeValue=original.replace(key,translations[key]);
+     else if(language==="en") node.nodeValue=original;
+   } else if(node.nodeType===Node.ELEMENT_NODE && node.id!=="languageToggle"){
+     if(node.matches("input,textarea")){const p=node.getAttribute("placeholder");if(p&&translations[p]){if(!node.dataset.originalPlaceholder)node.dataset.originalPlaceholder=p;node.placeholder=language==="mr"?translations[p]:node.dataset.originalPlaceholder;}}
+     for(const child of node.childNodes)translateNode(child);
+   }
+ }
+ function apply(){
+   document.documentElement.lang=language==="mr"?"mr":"en";
+   button.textContent=language==="mr"?"English":"मराठी";
+   translateNode(document.body);
+ }
+ button.addEventListener("click",()=>{language=language==="en"?"mr":"en";localStorage.setItem("bpl-language",language);apply();});
+ const observer=new MutationObserver(records=>{for(const record of records){if(record.type==="childList")record.addedNodes.forEach(translateNode);else if(record.type==="characterData")translateNode(record.target);}});
+ observer.observe(document.body,{childList:true,subtree:true,characterData:true});
+ apply();
+})();
+</script>
 </body>
 </html>
