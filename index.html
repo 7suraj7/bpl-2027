@@ -1590,12 +1590,15 @@ function renderLiveMatches(records) {
   if(liveA!==liveB)return liveB-liveA;
   return String(b.updatedAt||"").localeCompare(String(a.updatedAt||""));
  });
- const visible=records.filter(x=>x.status==="live"||x.status==="completed");
+ // Show only one match: the active live match, otherwise the most recently updated completed match.
+ const latestLive=records.find(x=>x.status==="live");
+ const latestCompleted=records.find(x=>x.status==="completed");
+ const visible=latestLive?[latestLive]:(latestCompleted?[latestCompleted]:[]);
  if(!visible.length){
   liveContainer.innerHTML='<div style="padding:12px"><div style="font-size:36px">🏏</div><b>No live match at the moment</b><p class="muted">Live scores will appear here as soon as the scorer starts a match.</p></div>';
   liveStatus.textContent="NO LIVE MATCH";return;
  }
- liveStatus.textContent=visible.some(x=>x.status==="live")?"🔴 LIVE UPDATES":"COMPLETED MATCHES";
+ liveStatus.textContent=visible[0].status==="live"?"🔴 LIVE MATCH":"LAST MATCH";
  liveContainer.style.textAlign="left";
  liveContainer.innerHTML=visible.map(s=>{
   const isLive=s.status==="live",setup=s.playerSetup||{},extras=s.extras||{};
