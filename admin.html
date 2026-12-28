@@ -158,14 +158,15 @@ function chosenPlayer(role){
 function savePlayerSetup(){
  if(!current)return;
  ensureStats();
- current.playerSetup={
-  striker: $("strikerSelect").value,
-  nonStriker: $("nonStrikerSelect").value,
-  bowler: $("bowlerSelect").value,
-  manualStriker: $("manualStriker").value.trim(),
-  manualNonStriker: $("manualNonStriker").value.trim(),
-  manualBowler: $("manualBowler").value.trim()
+ const setup={
+  striker:$("strikerSelect").value,
+  nonStriker:$("nonStrikerSelect").value,
+  bowler:$("bowlerSelect").value,
+  manualStriker:$("manualStriker").value.trim(),
+  manualNonStriker:$("manualNonStriker").value.trim(),
+  manualBowler:$("manualBowler").value.trim()
  };
+ current.playerSetup=setup;
  save();
 }
 function renderPlayerCards(s){
@@ -181,7 +182,23 @@ function ensureStats(){
 function rotateStrike(){const a=$("strikerSelect").value,b=$("nonStrikerSelect").value;$("strikerSelect").value=b;$("nonStrikerSelect").value=a;}
 function matchDoc(){return doc(db,"liveScores","match-"+$("matchSelect").value)}
 async function save(){if(!activeMatch||!current)return;current.updatedAt=new Date().toISOString();await setDoc(matchDoc(),current);showScore(current)}
-function attachLive(){if(unsubscribe)unsubscribe();activeMatch=$("matchSelect").value;unsubscribe=onSnapshot(matchDoc(),snap=>{if(snap.exists()){current=snap.data();showScore(current);if(current.status==="live")setupPlayerSelectors(current)}else{current=null;showScore({})}},err=>{$("savedState").textContent="Firestore error: "+err.message})}
+function attachLive(){
+ if(unsubscribe)unsubscribe();
+ activeMatch=$("matchSelect").value;
+ let selectorsInitialized=false;
+ let lastInnings=null;
+ unsubscribe=onSnapshot(matchDoc(),snap=>{
+  if(snap.exists()){
+   current=snap.data();
+   showScore(current);
+   if(current.status==="live"&&(!selectorsInitialized||lastInnings!==current.innings)){
+    setupPlayerSelectors(current);
+    selectorsInitialized=true;
+    lastInnings=current.innings;
+   }
+  }else{current=null;showScore({});selectorsInitialized=false;lastInnings=null}
+ },err=>{$("savedState").textContent="Firestore error: "+err.message});
+}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginError").textContent="Signing in…";try{const cred=await signInWithEmailAndPassword(auth,$("email").value,$("password").value);if(cred.user.uid!==ADMIN_UID){await signOut(auth);throw new Error("This account is not authorised as the BPL administrator.")}}catch(err){$("loginError").textContent=err.message}});
 onAuthStateChanged(auth,user=>{if(user&&user.uid===ADMIN_UID){$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("adminEmail").textContent=user.email||"Admin";attachLive()}else{$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("logoutBtn").classList.add("hidden")}});
 $("logoutBtn").onclick=()=>signOut(auth);
