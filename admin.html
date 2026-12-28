@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BPL 2027 | Admin Control Room</title>
+<style>
+:root{--navy:#111747;--blue:#3155d9;--purple:#7048c9;--gold:#ffd447;--ink:#19234d;--muted:#707995;--bg:#f4f5ff}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:linear-gradient(145deg,#f6f5ff,#eef5ff);color:var(--ink)}
+header{padding:20px;background:linear-gradient(110deg,#111747,#3155d9,#7048c9);color:white;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(20px,4vw,28px);margin:0}header p{margin:5px 0 0;color:#e1e6ff;font-size:12px;letter-spacing:1px}
+button,input,select,textarea{font:inherit}button{border:0;border-radius:10px;padding:11px 15px;background:var(--blue);color:white;font-weight:700;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#eceeff;color:#283b9d}.danger{background:#d93c69}.gold{background:var(--gold);color:#25234a}
+main{max-width:1100px;margin:25px auto;padding:0 15px}.panel{background:white;border:1px solid #e5e8f5;border-radius:18px;padding:20px;box-shadow:0 8px 28px #26336b0b;margin-bottom:17px}
+.login{max-width:420px;margin:9vh auto}.login h2{margin-top:0}label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}input,select,textarea{width:100%;padding:12px;border:1px solid #dce1f0;border-radius:10px;background:#fbfcff;color:var(--ink)}.muted{color:var(--muted);font-size:13px}.error{color:#c42d56;font-size:13px;margin-top:10px}.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.metric{background:linear-gradient(135deg,#f0efff,#eefaff);border-radius:14px;padding:16px}.metric b{font-size:25px;display:block;color:#354bc0}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.score{font-size:clamp(34px,8vw,58px);font-weight:900;letter-spacing:-2px;color:#263aab}.score small{font-size:18px;color:var(--muted);letter-spacing:0}.scoring{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:15px}.scoring button{font-size:20px;padding:18px 8px}.section-title{margin:0 0 14px;font-size:20px}.status{display:inline-block;padding:5px 10px;border-radius:30px;background:#e8f8ef;color:#187746;font-size:11px;font-weight:800}
+@media(max-width:550px){main{margin:14px auto}.panel{padding:15px}.scoring{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header><div><h1>🏏 BPL 2027 · Admin Control Room</h1><p>BORANDA PREMIERE LEAGUE · OFFICIAL SCORER PANEL</p></div><button id="logoutBtn" class="danger hidden">Sign out</button></header>
+<main>
+<section id="loginPanel" class="panel login">
+<h2>Admin Login</h2><p class="muted">Sign in using the administrator account created in Firebase Authentication.</p>
+<form id="loginForm"><label>Email address</label><input id="email" type="email" required autocomplete="username" placeholder="Admin email"><label>Password</label><input id="password" type="password" required autocomplete="current-password" placeholder="Password"><button style="width:100%;margin-top:16px">Secure Sign In</button></form><div id="loginError" class="error"></div>
+</section>
+<div id="dashboard" class="hidden">
+<section class="panel"><div class="row"><div><h2 class="section-title">Tournament Dashboard</h2><span class="status">AUTHENTICATED ADMIN</span></div><div class="muted" id="adminEmail"></div></div>
+<div class="grid" style="margin-top:16px"><div class="metric"><b>7</b><span>Teams</span></div><div class="metric"><b>82</b><span>Squad entries</span></div><div class="metric"><b>21</b><span>League fixtures</span></div><div class="metric"><b>5</b><span>Overs per innings</span></div></div></section>
+<section class="panel"><h2 class="section-title">Live Match Scoring</h2><p class="muted">Choose a fixture and start scoring. Every update is saved to Cloud Firestore and synced in real time.</p>
+<label>Select match</label><select id="matchSelect"></select>
+<div class="row" style="margin-top:12px"><button id="startMatch">Start / Reset Innings 1</button><button id="endInnings" class="secondary" disabled>End Innings</button></div>
+<div style="margin-top:20px"><div class="muted" id="inningsLabel">No match started</div><div class="score"><span id="runs">0</span>/<span id="wickets">0</span> <small>(<span id="overs">0.0</span> ov)</small></div><div class="muted" id="battingTeams">Select a fixture to begin scoring.</div></div>
+<div class="scoring"><button data-runs="0">0</button><button data-runs="1">1</button><button data-runs="2">2</button><button data-runs="3">3</button><button data-runs="4">4</button><button data-runs="6">6</button><button id="wide" class="gold">Wide +1</button><button id="noBall" class="gold">No-ball +1</button><button id="wicket" class="danger">Wicket</button><button id="undo" class="secondary">Undo last ball</button></div>
+<p class="muted" style="margin-bottom:0">Note: this first scoring version records runs, wickets, legal-ball count, wides, no-balls and undo. Detailed batter/bowler cards and automatic points-table calculations can be added after testing this workflow.</p>
+</section>
+<section class="panel"><h2 class="section-title">Publish Announcement</h2><label>Announcement</label><textarea id="announcementText" rows="3" placeholder="Enter a message for the public BPL website"></textarea><button id="publishAnnouncement" style="margin-top:10px">Publish announcement</button><span id="announcementStatus" class="muted" style="margin-left:10px"></span></section>
+<section class="panel"><h2 class="section-title">Current saved score</h2><pre id="savedState" class="muted" style="white-space:pre-wrap">No live score loaded.</pre></section>
+</div>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyD6tp2fe0v7cZBgZohMUJfeMj0VIWqmzVA",
+ authDomain: "bpl-2027.firebaseapp.com",
+ projectId: "bpl-2027",
+ storageBucket: "bpl-2027.firebasestorage.app",
+ messagingSenderId: "106370575923",
+ appId: "1:106370575923:web:cf44e7d67f086b5bf97d46",
+ measurementId: "G-LFYFD4F9YP"
+};
+const ADMIN_UID = "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2";
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+const fixtures=[
+[1,"Aai Ekvira","Tanmay Fighter"],[2,"Harsh 11","Mauli Panthers"],[3,"Devanshi 11","M.S. Strikers"],[4,"Tanmay Fighter","Harsh 11"],[5,"Advocate Panther","Aai Ekvira"],[6,"Mauli Panthers","Devanshi 11"],[7,"M.S. Strikers","Advocate Panther"],[8,"Aai Ekvira","Mauli Panthers"],
+[9,"Devanshi 11","Advocate Panther"],[10,"Tanmay Fighter","Mauli Panthers"],[11,"M.S. Strikers","Aai Ekvira"],[12,"Harsh 11","Devanshi 11"],[13,"Advocate Panther","Tanmay Fighter"],[14,"Mauli Panthers","M.S. Strikers"],[15,"Aai Ekvira","Harsh 11"],[16,"Tanmay Fighter","Devanshi 11"],
+[17,"Harsh 11","M.S. Strikers"],[18,"Mauli Panthers","Advocate Panther"],[19,"Devanshi 11","Aai Ekvira"],[20,"M.S. Strikers","Tanmay Fighter"],[21,"Advocate Panther","Harsh 11"]
+];
+fixtures.forEach(([n,a,b])=>{const o=document.createElement("option");o.value=String(n);o.textContent="Match "+n+" — "+a+" vs "+b;$("matchSelect").append(o)});
+let current=null,history=[],unsubscribe=null,activeMatch=null;
+function showScore(s){$("runs").textContent=s.runs??0;$("wickets").textContent=s.wickets??0;$("overs").textContent=(Math.floor((s.legalBalls??0)/6))+"."+((s.legalBalls??0)%6);$("inningsLabel").textContent=s.status==="live"?"LIVE · INNINGS "+s.innings:"STATUS · "+(s.status||"Not started");$("battingTeams").textContent=(s.battingTeam||"—")+" batting · "+(s.bowlingTeam||"—")+" bowling";$("savedState").textContent=JSON.stringify(s,null,2);$("endInnings").disabled=s.status!=="live";}
+function matchDoc(){return doc(db,"liveScores","match-"+$("matchSelect").value)}
+async function save(){if(!activeMatch||!current)return;current.updatedAt=new Date().toISOString();await setDoc(matchDoc(),current);showScore(current)}
+function attachLive(){if(unsubscribe)unsubscribe();activeMatch=$("matchSelect").value;unsubscribe=onSnapshot(matchDoc(),snap=>{if(snap.exists()){current=snap.data();showScore(current)}else{current=null;showScore({})}},err=>{$("savedState").textContent="Firestore error: "+err.message})}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginError").textContent="Signing in…";try{const cred=await signInWithEmailAndPassword(auth,$("email").value,$("password").value);if(cred.user.uid!==ADMIN_UID){await signOut(auth);throw new Error("This account is not authorised as the BPL administrator.")}}catch(err){$("loginError").textContent=err.message}});
+onAuthStateChanged(auth,user=>{if(user&&user.uid===ADMIN_UID){$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("adminEmail").textContent=user.email||"Admin";attachLive()}else{$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("logoutBtn").classList.add("hidden")}});
+$("logoutBtn").onclick=()=>signOut(auth);
+$("matchSelect").onchange=()=>{if(auth.currentUser?.uid===ADMIN_UID)attachLive()};
+$("startMatch").onclick=async()=>{const [n,a,b]=fixtures.find(x=>String(x[0])===$("matchSelect").value);if(!confirm("Start or reset innings 1 for Match "+n+"?"))return;history=[];current={matchNumber:n,teamA:a,teamB:b,innings:1,battingTeam:a,bowlingTeam:b,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0},status:"live",events:[],updatedAt:new Date().toISOString()};await save()};
+async function ball({runs=0,legal=true,wicket=false,extra=null}){if(!current||current.status!=="live"){alert("Start a match before scoring.");return}if(current.legalBalls>=30&&legal){alert("Five overs are complete. End this innings.");return}history.push(JSON.parse(JSON.stringify(current)));current.runs+=runs;if(wicket)current.wickets=Math.min(10,current.wickets+1);if(legal)current.legalBalls++;if(extra)current.extras[extra]=(current.extras[extra]||0)+1;current.events.push({runs,legal,wicket,extra,at:new Date().toISOString()});if(current.wickets>=10||current.legalBalls>=30)current.status="completed";await save()}
+document.querySelectorAll("[data-runs]").forEach(b=>b.onclick=()=>ball({runs:Number(b.dataset.runs)}));
+$("wide").onclick=()=>ball({runs:1,legal:false,extra:"wide"});
+$("noBall").onclick=()=>ball({runs:1,legal:false,extra:"noBall"});
+$("wicket").onclick=()=>ball({wicket:true});
+$("undo").onclick=async()=>{if(!history.length){alert("Nothing to undo.");return}current=history.pop();await save()};
+$("endInnings").onclick=async()=>{if(!current||current.status!=="live")return;if(!confirm("End this innings?"))return;history.push(JSON.parse(JSON.stringify(current)));current.status="completed";await save()};
+$("publishAnnouncement").onclick=async()=>{const message=$("announcementText").value.trim();if(!message)return alert("Enter an announcement first.");try{await addDoc(collection(db,"announcements"),{message,createdAt:serverTimestamp(),active:true,createdBy:auth.currentUser.uid});$("announcementText").value="";$("announcementStatus").textContent="Published successfully."}catch(e){$("announcementStatus").textContent=e.message}};
+</script>
+</body>
+</html>
