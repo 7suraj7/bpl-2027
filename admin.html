@@ -13,6 +13,15 @@ button,input,select,textarea{font:inherit}button{border:0;border-radius:10px;pad
 main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;border:1px solid #e5e8f5;border-radius:12px;padding:10px;box-shadow:0 4px 16px #26336b0b;margin-bottom:8px}
 .login{max-width:420px;margin:9vh auto}.login h2{margin-top:0}label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}input,select,textarea{width:100%;padding:12px;border:1px solid #dce1f0;border-radius:10px;background:#fbfcff;color:var(--ink)}.muted{color:var(--muted);font-size:13px}.error{color:#c42d56;font-size:13px;margin-top:10px}.hidden{display:none!important}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px}.metric{background:linear-gradient(135deg,#f0efff,#eefaff);border-radius:10px;padding:8px}.metric b{font-size:25px;display:block;color:#354bc0}.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:0}.score{font-size:clamp(34px,8vw,58px);font-weight:900;letter-spacing:-2px;color:#263aab}.score small{font-size:18px;color:var(--muted);letter-spacing:0}.scoring{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:8px}.scoring button{font-size:17px;padding:12px 5px}.section-title{margin:0 0 6px;font-size:17px}label{margin:5px 0 3px;font-size:11px}input,select,textarea{padding:8px;border-radius:8px;font-size:14px}.score{font-size:clamp(34px,5vw,48px)}header{padding:10px 16px}.section-title{margin:0 0 14px;font-size:20px}.status{display:inline-block;padding:5px 10px;border-radius:30px;background:#e8f8ef;color:#187746;font-size:11px;font-weight:800}
+.scorer-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(340px,.95fr);gap:12px;align-items:start}
+.scorer-left,.scorer-right{min-width:0}
+.scorer-right{position:sticky;top:8px;background:#f8f9ff;border:1px solid #e1e5f5;border-radius:12px;padding:10px}
+.scorer-right .metric{margin-top:8px!important}
+.scorer-right .scoring{grid-template-columns:repeat(4,minmax(0,1fr))}
+.scorer-right .scoring button{min-height:48px;font-size:18px}
+.scorer-left>.metric,.scorer-left>.grid{margin-top:9px!important}
+@media(max-width:850px){.scorer-layout{grid-template-columns:1fr}.scorer-right{position:static}.scorer-right .scoring{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
 @media(max-width:760px){.scoring{grid-template-columns:repeat(4,minmax(0,1fr))}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}header{padding:9px 12px}main{margin:6px auto;padding:0 6px}.panel{padding:8px}.metric{padding:7px}}@media(max-width:390px){.grid{grid-template-columns:1fr 1fr}.scoring button{padding:10px 3px;font-size:15px}}
 </style>
 </head>
@@ -27,6 +36,7 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
 <section class="panel hidden"><div class="row"><div><h2 class="section-title">Tournament Dashboard</h2><span class="status">AUTHENTICATED ADMIN</span></div><div class="muted" id="adminEmail"></div></div>
 <div class="grid" style="margin-top:16px"><div class="metric"><b>7</b><span>Teams</span></div><div class="metric"><b>82</b><span>Squad entries</span></div><div class="metric"><b>21</b><span>League fixtures</span></div><div class="metric"><b>5</b><span>Overs per innings</span></div></div></section>
 <section class="panel"><h2 class="section-title">🏏 Live Match Scoring · Compact Scorer</h2><p class="muted">Select match and toss, then score from this screen. Changes sync to Firebase.</p>
+<div class="scorer-layout"><div class="scorer-left">
 <label>Select match</label><select id="matchSelect"></select>
 <div class="grid" style="margin-top:12px">
  <div class="metric"><label for="tossWinner">🪙 Toss winner</label><select id="tossWinner"><option value="">Select toss-winning team</option></select></div>
@@ -44,6 +54,7 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
 <div class="metric"><label>Non-striker</label><select id="nonStrikerSelect"></select><label for="manualNonStriker">Or enter non-striker name manually</label><input id="manualNonStriker" placeholder="Type player name if not listed"></div>
 <div class="metric"><label>🎯 Current bowler</label><select id="bowlerSelect"></select><label for="manualBowler">Or enter bowler name manually</label><input id="manualBowler" placeholder="Type player name if not listed"></div>
 </div>
+</div><div class="scorer-right">
 <div class="metric" style="margin-top:12px">
 <label for="manualRuns">Manual runs for this delivery (0–6)</label>
 <div class="row"><input id="manualRuns" type="number" min="0" max="6" value="0" inputmode="numeric"><button id="manualRunBtn" type="button">Add manual runs</button></div>
@@ -65,7 +76,8 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
  <div class="row" style="margin-top:6px"><button id="applyScoreCorrection" class="gold" type="button">Apply corrected score</button><span class="muted">This changes the main scoreboard only. It does not rewrite individual ball/player statistics. Confirm before applying.</span></div>
 </div>
 <div class="scoring"><button data-runs="0">0</button><button data-runs="1">1</button><button data-runs="2">2</button><button data-runs="3">3</button><button data-runs="4">4</button><button data-runs="6">6</button><div style="grid-column:1/-1;background:#f4f5ff;padding:12px;border-radius:12px"><label for="extraRuns" style="margin-top:0">Extra runs to add (enter 1, 2, 3, etc.)</label><input id="extraRuns" type="number" min="1" max="7" value="1" inputmode="numeric"><p class="muted">Wide amount includes the 1-run wide penalty. No-ball amount includes the 1-run no-ball penalty. Bye and leg-bye amount is the number of runs completed.</p></div><button id="wide" class="gold">Wide</button><button id="noBall" class="gold">No-ball</button><button id="bye" class="secondary">Bye</button><button id="legBye" class="secondary">Leg-bye</button><button id="wicket" class="danger">Wicket</button><button id="undo" class="secondary">Undo last ball</button></div>
-<p class="muted" style="margin-bottom:0">Note: this first scoring version records runs, wickets, legal-ball count, wides, no-balls and undo. Detailed batter/bowler cards and automatic points-table calculations can be added after testing this workflow.</p>
+<p class="muted" style="margin-bottom:0">Scoring controls are grouped on the right. Use manual correction if the displayed total needs adjustment.</p>
+</div></div>
 </section>
 <section class="panel hidden"><h2 class="section-title">Publish Announcement</h2><label>Announcement</label><textarea id="announcementText" rows="3" placeholder="Enter a message for the public BPL website"></textarea><button id="publishAnnouncement" style="margin-top:10px">Publish announcement</button><span id="announcementStatus" class="muted" style="margin-left:10px"></span></section>
 <section class="panel hidden"><h2 class="section-title">Current saved score</h2><pre id="savedState" class="muted" style="white-space:pre-wrap">No live score loaded.</pre></section>
