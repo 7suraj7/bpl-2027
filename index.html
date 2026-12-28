@@ -1686,8 +1686,8 @@ onSnapshot(collection(publicDb,"announcements"), snap => {
    if(node.nodeType===Node.TEXT_NODE){
      if(!originals.has(node)) originals.set(node,node.nodeValue);
      const original=originals.get(node), key=normalize(original);
-     if(language==="mr" && translations[key]) node.nodeValue=original.replace(key,translations[key]);
-     else if(language==="en") node.nodeValue=original;
+     const desired=(language==="mr" && translations[key])?original.replace(key,translations[key]):original;
+     if(node.nodeValue!==desired) node.nodeValue=desired;
    } else if(node.nodeType===Node.ELEMENT_NODE && node.id!=="languageToggle"){
      if(node.matches("input,textarea")){const p=node.getAttribute("placeholder");if(p&&translations[p]){if(!node.dataset.originalPlaceholder)node.dataset.originalPlaceholder=p;node.placeholder=language==="mr"?translations[p]:node.dataset.originalPlaceholder;}}
      for(const child of node.childNodes)translateNode(child);
