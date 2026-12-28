@@ -700,6 +700,40 @@ footer {
     }
 }
 </style>
+
+<style>
+.public-live-card{border:1px solid #dedff6;border-radius:16px;padding:16px;margin:8px 0 18px;background:linear-gradient(145deg,#fff,#f7f5ff);box-shadow:0 8px 24px rgba(49,55,130,.08)}
+.public-live-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.public-live-badge{font-size:11px;font-weight:900;padding:6px 10px;border-radius:30px}
+.public-live-badge.is-live{background:#ffe7ed;color:#c21e4b;animation:livePulse 1.5s infinite}
+.public-live-badge.is-done{background:#e9edff;color:#4352a9}
+@keyframes livePulse{50%{box-shadow:0 0 0 5px rgba(220,50,90,.10)}}
+.public-live-card h3{text-align:center;color:#202b69;font-size:clamp(17px,3vw,24px);margin:14px 0}
+.public-live-card h3 small{color:#9b8acb;font-size:12px;padding:0 7px}
+.public-scoreline{display:flex;justify-content:space-around;align-items:center;gap:12px;flex-wrap:wrap;padding:14px;border-radius:13px;background:linear-gradient(110deg,#18265f,#3c4ec0,#7048c9);color:white}
+.public-scoreline>div:first-child{display:flex;align-items:baseline;gap:10px}
+.public-scoreline strong{font-size:clamp(35px,7vw,52px);color:#ffdf64;line-height:1}
+.public-scoreline span{font-size:13px}
+.public-batting-team{font-size:13px}
+.public-batting-team b{color:#ffe16b}
+.public-target{margin:10px 0;padding:8px;text-align:center;background:#fff5d9;border-radius:9px;color:#73531a;font-weight:800}
+.public-first-innings{margin-top:10px;padding:9px;background:#f0efff;border-radius:9px;font-size:13px}
+.public-current-players{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.public-current-players>div{padding:10px 7px;border-radius:10px;background:#f1f5ff;text-align:center;min-width:0}
+.public-current-players small{display:block;font-size:9px;color:#6b70a0;font-weight:800;letter-spacing:.7px}
+.public-current-players b{display:block;font-size:12px;overflow-wrap:anywhere;margin-top:4px}
+.public-scorecards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.public-scorecards>div{background:#fff;border:1px solid #e8e9f4;border-radius:10px;padding:10px;min-width:0}
+.public-scorecards h4{margin:0 0 7px;color:#5743b2}
+.public-player-row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #f0f0f7;font-size:11px}
+.public-player-row:last-child{border:0}
+.public-player-row span{text-align:right;color:#59627e}
+.public-result{margin-top:12px;padding:12px;text-align:center;background:#eaf8ef;color:#176b3e;font-weight:900;border-radius:10px}
+.public-announcement{padding:11px;border-left:4px solid #7655d6;background:#f7f5ff;border-radius:8px;margin:7px 0;font-weight:700}
+.public-announcement small{display:block;color:#777f99;font-weight:400;font-size:10px;margin-top:5px}
+@media(max-width:560px){.public-current-players{grid-template-columns:1fr 1fr}.public-scorecards{grid-template-columns:1fr}.public-live-card{padding:11px}}
+</style>
+
 </head>
 
 <body>
@@ -779,19 +813,19 @@ footer {
     </div>
 
     <section id="live">
-
         <div class="head">
-            <h2>Live Match Centre</h2>
-            <span class="muted">NO LIVE MATCH</span>
+            <h2>🏏 Live Match Centre</h2>
+            <span class="muted" id="liveStatus">CONNECTING…</span>
         </div>
-
-        <div class="card" style="text-align:center;padding:25px">
-
-            No live match at the moment.
-            Live scoring will appear here after the scorer starts a match.
-
+        <div id="liveMatches" class="card" style="padding:18px;text-align:center">
+            Loading live match updates…
         </div>
-
+        <div class="head" style="margin-top:18px">
+            <h2>📢 BPL Announcements</h2>
+        </div>
+        <div id="publicAnnouncements" class="card" style="padding:15px">
+            No announcements yet.
+        </div>
     </section>
 
     <section id="teams">
@@ -1337,6 +1371,99 @@ document.getElementById("pointsbody").innerHTML = teams.map((team, index) => `
 
 `).join("");
 
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const publicFirebaseConfig = {
+  apiKey: "AIzaSyD6tp2fe0v7cZBgZohMUJfeMj0VIWqmzVA",
+  authDomain: "bpl-2027.firebaseapp.com",
+  projectId: "bpl-2027",
+  storageBucket: "bpl-2027.firebasestorage.app",
+  messagingSenderId: "106370575923",
+  appId: "1:106370575923:web:cf44e7d67f086b5bf97d46",
+  measurementId: "G-LFYFD4F9YP"
+};
+const publicApp = initializeApp(publicFirebaseConfig, "BPLPublicApp");
+const publicDb = getFirestore(publicApp);
+const liveContainer = document.getElementById("liveMatches");
+const liveStatus = document.getElementById("liveStatus");
+const announcementsContainer = document.getElementById("publicAnnouncements");
+
+function safeText(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[ch]));
+}
+function oversText(balls) {
+  const n = Number(balls || 0);
+  return Math.floor(n / 6) + "." + (n % 6);
+}
+function statRows(stats, type) {
+  const entries = Object.entries(stats || {});
+  if (!entries.length) return '<p class="muted">Player details will appear as scoring begins.</p>';
+  return entries.map(([name, s]) => type === "bat"
+    ? '<div class="public-player-row"><b>'+safeText(name)+'</b><span>'+Number(s.runs||0)+' ('+Number(s.balls||0)+') · 4s '+Number(s.fours||0)+' · 6s '+Number(s.sixes||0)+'</span></div>'
+    : '<div class="public-player-row"><b>'+safeText(name)+'</b><span>'+oversText(s.balls)+' ov · '+Number(s.runs||0)+' runs · '+Number(s.wickets||0)+' wkts</span></div>'
+  ).join("");
+}
+function renderLiveMatches(records) {
+  records.sort((a,b) => {
+    const liveA=a.status==="live"?1:0, liveB=b.status==="live"?1:0;
+    if(liveA!==liveB)return liveB-liveA;
+    return String(b.updatedAt||"").localeCompare(String(a.updatedAt||""));
+  });
+  const visible=records.filter(x => x.status==="live" || x.status==="completed");
+  if(!visible.length) {
+    liveContainer.innerHTML='<div style="padding:12px"><div style="font-size:36px">🏏</div><b>No live match at the moment</b><p class="muted">Live scores will appear here as soon as the scorer starts a match.</p></div>';
+    liveStatus.textContent="NO LIVE MATCH";
+    return;
+  }
+  liveStatus.textContent=visible.some(x=>x.status==="live")?"🔴 LIVE UPDATES":"LATEST MATCH";
+  liveContainer.style.textAlign="left";
+  liveContainer.innerHTML=visible.map(s=>{
+    const isLive=s.status==="live";
+    const target=s.target?'<div class="public-target">TARGET: '+Number(s.target)+'</div>':'';
+    const result=s.result?'<div class="public-result">🏆 '+safeText(s.result)+'</div>':'';
+    const setup=s.playerSetup||{};
+    const striker=setup.manualStriker||setup.striker||"—";
+    const nonStriker=setup.manualNonStriker||setup.nonStriker||"—";
+    const bowler=setup.manualBowler||setup.bowler||"—";
+    const extras=s.extras||{};
+    const extraTotal=Object.values(extras).reduce((sum,n)=>sum+Number(n||0),0);
+    const first=s.firstInnings?'<div class="public-first-innings"><b>1st Innings:</b> '+safeText(s.firstInnings.battingTeam)+' — '+Number(s.firstInnings.runs||0)+'/'+Number(s.firstInnings.wickets||0)+' ('+oversText(s.firstInnings.legalBalls)+' ov)</div>':'';
+    return '<article class="public-live-card">'+
+      '<div class="public-live-top"><span class="public-live-badge '+(isLive?'is-live':'is-done')+'">'+(isLive?'● LIVE':'MATCH UPDATE')+'</span><span class="muted">MATCH '+safeText(s.matchNumber||"")+' · INNINGS '+Number(s.innings||1)+'</span></div>'+
+      '<h3>'+safeText(s.teamA||"Team A")+' <small>VS</small> '+safeText(s.teamB||"Team B")+'</h3>'+
+      '<div class="public-scoreline"><div><strong>'+Number(s.runs||0)+'/'+Number(s.wickets||0)+'</strong><span>'+oversText(s.legalBalls)+' overs</span></div><div class="public-batting-team">Batting: <b>'+safeText(s.battingTeam||"—")+'</b></div></div>'+
+      target+first+
+      '<div class="public-current-players"><div><small>STRIKER</small><b>'+safeText(striker)+'</b></div><div><small>NON-STRIKER</small><b>'+safeText(nonStriker)+'</b></div><div><small>BOWLER</small><b>'+safeText(bowler)+'</b></div></div>'+
+      '<p class="muted">Extras: '+extraTotal+' · Wide '+Number(extras.wide||0)+' · No-ball '+Number(extras.noBall||0)+' · Bye '+Number(extras.bye||0)+' · Leg-bye '+Number(extras.legBye||0)+'</p>'+
+      '<div class="public-scorecards"><div><h4>Batting</h4>'+statRows(s.battingStats,"bat")+'</div><div><h4>Bowling</h4>'+statRows(s.bowlingStats,"bowl")+'</div></div>'+
+      result+
+      '<div class="muted" style="text-align:right;margin-top:10px">Last updated: '+(s.updatedAt?new Date(s.updatedAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"}):"—")+'</div>'+
+    '</article>';
+  }).join("");
+}
+onSnapshot(collection(publicDb,"liveScores"), snap => {
+  const records=snap.docs.map(d=>d.data());
+  renderLiveMatches(records);
+  liveStatus.title="Live data connected";
+}, err => {
+  liveStatus.textContent="CONNECTION ERROR";
+  liveContainer.innerHTML='<p class="muted">Unable to load live scores. Please refresh later.</p>';
+  console.error("BPL live score error:",err);
+});
+onSnapshot(collection(publicDb,"announcements"), snap => {
+  const items=snap.docs.map(d=>d.data()).filter(x=>x.active!==false);
+  items.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+  announcementsContainer.innerHTML=items.length?items.map(x=>'<div class="public-announcement">📢 '+safeText(x.message)+'<small>'+(x.createdAt?.toDate?x.createdAt.toDate().toLocaleString():"")+'</small></div>').join(""):'<p class="muted">No announcements yet.</p>';
+}, err => {
+  announcementsContainer.innerHTML='<p class="muted">Announcements are temporarily unavailable.</p>';
+  console.error("BPL announcements error:",err);
+});
 </script>
 
 </body>
