@@ -22,9 +22,11 @@
 
 body {
     margin: 0;
-    font-family: Arial, sans-serif;
-    background: var(--bg);
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    background: linear-gradient(180deg, #f7f9fe 0%, #f1f4fa 100%);
     color: var(--ink);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
 }
 
 header {
@@ -172,9 +174,27 @@ h2 {
 
 .teamcard {
     border: 1px solid #e5e9f1;
-    border-radius: 12px;
-    padding: 14px;
+    border-radius: 16px;
+    padding: 16px;
     background: white;
+    box-shadow: 0 5px 18px rgba(20,32,59,.045);
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+    animation: cardRise .55s both;
+}
+.teamcard:nth-child(2) { animation-delay: .04s; }
+.teamcard:nth-child(3) { animation-delay: .08s; }
+.teamcard:nth-child(4) { animation-delay: .12s; }
+.teamcard:nth-child(5) { animation-delay: .16s; }
+.teamcard:nth-child(6) { animation-delay: .20s; }
+.teamcard:nth-child(7) { animation-delay: .24s; }
+.teamcard:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(20,32,59,.09);
+    border-color: #c8d5f2;
+}
+@keyframes cardRise {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 .teamtop {
@@ -219,16 +239,28 @@ h2 {
 }
 
 .players {
-    display: none;
-    border-top: 1px solid #edf0f5;
-    padding-top: 10px;
-    margin-top: 10px;
+    display: block;
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transform: translateY(-8px);
+    border-top: 1px solid transparent;
+    padding-top: 0;
+    margin-top: 0;
     font-size: 13px;
     line-height: 1.9;
+    transition: max-height .65s cubic-bezier(.2,.75,.25,1),
+                opacity .35s ease, transform .45s ease,
+                margin .35s ease, padding .35s ease;
 }
 
 .players.open {
-    display: block;
+    max-height: 700px;
+    opacity: 1;
+    transform: translateY(0);
+    border-top-color: #edf0f5;
+    padding-top: 12px;
+    margin-top: 12px;
 }
 
 .players ol {
@@ -238,23 +270,34 @@ h2 {
 
 button {
     border: 0;
-    border-radius: 8px;
-    padding: 10px 14px;
+    border-radius: 10px;
+    padding: 11px 14px;
     background: #1744a0;
     color: white;
     font-weight: bold;
     cursor: pointer;
     font-size: 13px;
+    transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
 }
-
 button.alt {
-    background: #e9eefb;
+    background: #edf2ff;
     color: #173c91;
     width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid #dce5fb;
 }
-
-button:active {
-    opacity: 0.75;
+button.alt:hover {
+    background: #dfe9ff;
+    box-shadow: 0 4px 12px rgba(23,68,160,.10);
+    transform: translateY(-1px);
+}
+button:active { transform: scale(.98); }
+button:focus-visible, a:focus-visible {
+    outline: 3px solid #f3c943;
+    outline-offset: 3px;
 }
 
 .match {
@@ -333,7 +376,9 @@ footer {
 }
 
 @media(max-width:650px) {
-
+    main { margin: 16px auto; padding: 0 12px; }
+    .teamgrid { grid-template-columns: 1fr; }
+    .teamcard { padding: 15px; }
     .hero {
         grid-template-columns: 1fr;
     }
@@ -350,6 +395,15 @@ footer {
         flex-wrap: wrap;
     }
 
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+    }
 }
 </style>
 </head>
@@ -723,9 +777,11 @@ teamgrid.innerHTML = teams.map((team, index) => `
         <button
             type="button"
             class="alt squad-button"
-            data-index="${index}">
+            data-index="${index}"
+            aria-expanded="false"
+            aria-controls="squad${index}">
 
-            View Squad
+            View Squad  ↓
 
         </button>
 
@@ -749,29 +805,26 @@ teamgrid.innerHTML = teams.map((team, index) => `
 // =====================================
 
 teamgrid.addEventListener("click", function(event) {
-
     const button = event.target.closest(".squad-button");
+    if (!button) return;
 
-    if (!button) {
-        return;
+    const selectedSquad = document.getElementById("squad" + button.dataset.index);
+    const shouldOpen = !selectedSquad.classList.contains("open");
+
+    // Keep the page tidy: only one team's squad stays open at a time.
+    teamgrid.querySelectorAll(".players.open").forEach(panel => {
+        panel.classList.remove("open");
+    });
+    teamgrid.querySelectorAll(".squad-button").forEach(btn => {
+        btn.textContent = "View Squad  ↓";
+        btn.setAttribute("aria-expanded", "false");
+    });
+
+    if (shouldOpen) {
+        selectedSquad.classList.add("open");
+        button.textContent = "Hide Squad  ↑";
+        button.setAttribute("aria-expanded", "true");
     }
-
-    const index = button.dataset.index;
-
-    const squad = document.getElementById("squad" + index);
-
-    squad.classList.toggle("open");
-
-    if (squad.classList.contains("open")) {
-
-        button.textContent = "Hide Squad";
-
-    } else {
-
-        button.textContent = "View Squad";
-
-    }
-
 });
 
 
