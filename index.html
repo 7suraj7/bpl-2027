@@ -699,6 +699,17 @@ footer {
         transition-duration: .01ms !important;
     }
 }
+
+.completed-scorecard{margin-top:14px;padding:14px;border-radius:14px;background:#fff;border:1px solid #dfe3f4}
+.completed-scorecard h4{margin:8px 0;color:#243b91;font-size:15px}
+.completed-scorecard .innings-heading{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 11px;background:#eef1ff;border-radius:10px;font-weight:900}
+.completed-scorecard .score-table{width:100%;border-collapse:collapse;font-size:13px;margin:7px 0 14px}
+.completed-scorecard .score-table th,.completed-scorecard .score-table td{padding:7px 6px;border-bottom:1px solid #edf0f7;text-align:left}
+.completed-scorecard .score-table th{color:#64708c;font-size:11px}
+.completed-scorecard .innings-extra{font-size:12px;color:#68728a;margin:4px 0 12px}
+.completed-scorecard .no-stats{font-size:12px;color:#68728a;padding:8px 0}
+.public-result{font-weight:900}
+
 </style>
 
 <style>
@@ -1409,43 +1420,66 @@ function statRows(stats, type) {
     : '<div class="public-player-row"><b>'+safeText(name)+'</b><span>'+oversText(s.balls)+' ov · '+Number(s.runs||0)+' runs · '+Number(s.wickets||0)+' wkts</span></div>'
   ).join("");
 }
+function renderBattingTable(stats){
+ const rows=Object.entries(stats||{});
+ if(!rows.length)return '<div class="no-stats">No batting details recorded.</div>';
+ return '<table class="score-table"><thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th></tr></thead><tbody>'+
+ rows.map(([name,v])=>'<tr><td><b>'+safeText(name)+'</b></td><td>'+Number(v.runs||0)+'</td><td>'+Number(v.balls||0)+'</td><td>'+Number(v.fours||0)+'</td><td>'+Number(v.sixes||0)+'</td></tr>').join("")+
+ '</tbody></table>';
+}
+function renderBowlingTable(stats){
+ const rows=Object.entries(stats||{});
+ if(!rows.length)return '<div class="no-stats">No bowling details recorded.</div>';
+ return '<table class="score-table"><thead><tr><th>Bowler</th><th>O</th><th>R</th><th>W</th></tr></thead><tbody>'+
+ rows.map(([name,v])=>'<tr><td><b>'+safeText(name)+'</b></td><td>'+oversText(v.balls)+'</td><td>'+Number(v.runs||0)+'</td><td>'+Number(v.wickets||0)+'</td></tr>').join("")+
+ '</tbody></table>';
+}
+function inningsScorecard(title,inn){
+ if(!inn)return '';
+ const extras=inn.extras||{};
+ const extraTotal=Object.values(extras).reduce((sum,n)=>sum+Number(n||0),0);
+ return '<section class="completed-scorecard"><div class="innings-heading"><span>'+safeText(title)+' · '+safeText(inn.battingTeam||"")+'</span><strong>'+Number(inn.runs||0)+'/'+Number(inn.wickets||0)+' ('+oversText(inn.legalBalls)+' ov)</strong></div>'+
+ '<div class="public-scorecards"><div><h4>Batting</h4>'+renderBattingTable(inn.battingStats)+'</div><div><h4>Bowling · '+safeText(inn.bowlingTeam||"")+'</h4>'+renderBowlingTable(inn.bowlingStats)+'</div></div>'+
+ '<div class="innings-extra">Extras: '+extraTotal+' · Wides '+Number(extras.wide||0)+' · No-balls '+Number(extras.noBall||0)+' · Byes '+Number(extras.bye||0)+' · Leg-byes '+Number(extras.legBye||0)+'</div></section>';
+}
 function renderLiveMatches(records) {
-  records.sort((a,b) => {
-    const liveA=a.status==="live"?1:0, liveB=b.status==="live"?1:0;
-    if(liveA!==liveB)return liveB-liveA;
-    return String(b.updatedAt||"").localeCompare(String(a.updatedAt||""));
-  });
-  const visible=records.filter(x => x.status==="live" || x.status==="completed");
-  if(!visible.length) {
-    liveContainer.innerHTML='<div style="padding:12px"><div style="font-size:36px">🏏</div><b>No live match at the moment</b><p class="muted">Live scores will appear here as soon as the scorer starts a match.</p></div>';
-    liveStatus.textContent="NO LIVE MATCH";
-    return;
-  }
-  liveStatus.textContent=visible.some(x=>x.status==="live")?"🔴 LIVE UPDATES":"LATEST MATCH";
-  liveContainer.style.textAlign="left";
-  liveContainer.innerHTML=visible.map(s=>{
-    const isLive=s.status==="live";
-    const target=s.target?'<div class="public-target">TARGET: '+Number(s.target)+'</div>':'';
-    const result=s.result?'<div class="public-result">🏆 '+safeText(s.result)+'</div>':'';
-    const setup=s.playerSetup||{};
-    const striker=setup.manualStriker||setup.striker||"—";
-    const nonStriker=setup.manualNonStriker||setup.nonStriker||"—";
-    const bowler=setup.manualBowler||setup.bowler||"—";
-    const extras=s.extras||{};
-    const extraTotal=Object.values(extras).reduce((sum,n)=>sum+Number(n||0),0);
-    const first=s.firstInnings?'<div class="public-first-innings"><b>1st Innings:</b> '+safeText(s.firstInnings.battingTeam)+' — '+Number(s.firstInnings.runs||0)+'/'+Number(s.firstInnings.wickets||0)+' ('+oversText(s.firstInnings.legalBalls)+' ov)</div>':'';
-    return '<article class="public-live-card">'+
-      '<div class="public-live-top"><span class="public-live-badge '+(isLive?'is-live':'is-done')+'">'+(isLive?'● LIVE':'MATCH UPDATE')+'</span><span class="muted">MATCH '+safeText(s.matchNumber||"")+' · INNINGS '+Number(s.innings||1)+'</span></div>'+
-      '<h3>'+safeText(s.teamA||"Team A")+' <small>VS</small> '+safeText(s.teamB||"Team B")+'</h3>'+
-      '<div class="public-scoreline"><div><strong>'+Number(s.runs||0)+'/'+Number(s.wickets||0)+'</strong><span>'+oversText(s.legalBalls)+' overs</span></div><div class="public-batting-team">Batting: <b>'+safeText(s.battingTeam||"—")+'</b></div></div>'+
-      target+first+
-      '<div class="public-current-players"><div><small>STRIKER</small><b>'+safeText(striker)+'</b></div><div><small>NON-STRIKER</small><b>'+safeText(nonStriker)+'</b></div><div><small>BOWLER</small><b>'+safeText(bowler)+'</b></div></div>'+
-      '<p class="muted">Extras: '+extraTotal+' · Wide '+Number(extras.wide||0)+' · No-ball '+Number(extras.noBall||0)+' · Bye '+Number(extras.bye||0)+' · Leg-bye '+Number(extras.legBye||0)+'</p>'+
-      '<div class="public-scorecards"><div><h4>Batting</h4>'+statRows(s.battingStats,"bat")+'</div><div><h4>Bowling</h4>'+statRows(s.bowlingStats,"bowl")+'</div></div>'+
-      result+
-      '<div class="muted" style="text-align:right;margin-top:10px">Last updated: '+(s.updatedAt?new Date(s.updatedAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"}):"—")+'</div>'+
-    '</article>';
-  }).join("");
+ records.sort((a,b)=>{
+  const liveA=a.status==="live"?1:0,liveB=b.status==="live"?1:0;
+  if(liveA!==liveB)return liveB-liveA;
+  return String(b.updatedAt||"").localeCompare(String(a.updatedAt||""));
+ });
+ const visible=records.filter(x=>x.status==="live"||x.status==="completed");
+ if(!visible.length){
+  liveContainer.innerHTML='<div style="padding:12px"><div style="font-size:36px">🏏</div><b>No live match at the moment</b><p class="muted">Live scores will appear here as soon as the scorer starts a match.</p></div>';
+  liveStatus.textContent="NO LIVE MATCH";return;
+ }
+ liveStatus.textContent=visible.some(x=>x.status==="live")?"🔴 LIVE UPDATES":"COMPLETED MATCHES";
+ liveContainer.style.textAlign="left";
+ liveContainer.innerHTML=visible.map(s=>{
+  const isLive=s.status==="live",setup=s.playerSetup||{},extras=s.extras||{};
+  const striker=setup.manualStriker||setup.striker||"—";
+  const nonStriker=setup.manualNonStriker||setup.nonStriker||"—";
+  const bowler=setup.manualBowler||setup.bowler||"—";
+  const extraTotal=Object.values(extras).reduce((sum,n)=>sum+Number(n||0),0);
+  const first=s.firstInnings||null;
+  const second=(Number(s.innings)===2)?{
+   battingTeam:s.battingTeam,bowlingTeam:s.bowlingTeam,runs:s.runs,wickets:s.wickets,
+   legalBalls:s.legalBalls,extras:s.extras||{},battingStats:s.battingStats||{},bowlingStats:s.bowlingStats||{}
+  }:null;
+  const firstSummary=first?'<div class="public-first-innings"><b>1st Innings:</b> '+safeText(first.battingTeam)+' — '+Number(first.runs||0)+'/'+Number(first.wickets||0)+' ('+oversText(first.legalBalls)+' ov)</div>':'';
+  const liveDetails=isLive?'<div class="public-current-players"><div><small>STRIKER</small><b>'+safeText(striker)+'</b></div><div><small>NON-STRIKER</small><b>'+safeText(nonStriker)+'</b></div><div><small>BOWLER</small><b>'+safeText(bowler)+'</b></div></div><p class="muted">Current innings extras: '+extraTotal+'</p><div class="public-scorecards"><div><h4>Batting</h4>'+statRows(s.battingStats,"bat")+'</div><div><h4>Bowling</h4>'+statRows(s.bowlingStats,"bowl")+'</div></div>':'';
+  const completedDetails=!isLive?'<div class="public-first-innings"><b>Toss:</b> '+safeText(s.tossWinner||"Not recorded")+' · '+(s.tossDecision==="bat"?"Chose to bat":s.tossDecision==="bowl"?"Chose to bowl":"Decision not recorded")+'</div>'+
+   (first?inningsScorecard("1ST INNINGS",first):'<div class="no-stats">First-innings scorecard is unavailable for this match.</div>')+
+   (second?inningsScorecard("2ND INNINGS",second):""):'';
+  const result=s.result?'<div class="public-result">🏆 '+safeText(s.result)+'</div>':'';
+  return '<article class="public-live-card">'+
+   '<div class="public-live-top"><span class="public-live-badge '+(isLive?'is-live':'is-done')+'">'+(isLive?'● LIVE':'✓ COMPLETED')+'</span><span class="muted">MATCH '+safeText(s.matchNumber||"")+'</span></div>'+
+   '<h3>'+safeText(s.teamA||"Team A")+' <small>VS</small> '+safeText(s.teamB||"Team B")+'</h3>'+
+   '<div class="public-scoreline"><div><strong>'+Number(s.runs||0)+'/'+Number(s.wickets||0)+'</strong><span>'+oversText(s.legalBalls)+' overs · '+(Number(s.innings)===2?"2nd":"1st")+' innings</span></div><div class="public-batting-team">Batting: <b>'+safeText(s.battingTeam||"—")+'</b></div></div>'+
+   (s.target?'<div class="public-target">TARGET: '+Number(s.target)+'</div>':"")+firstSummary+liveDetails+completedDetails+result+
+   '<div class="muted" style="text-align:right;margin-top:10px">Last updated: '+(s.updatedAt?new Date(s.updatedAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"}):"—")+'</div>'+
+   '</article>';
+ }).join("");
 }
 onSnapshot(collection(publicDb,"liveScores"), snap => {
   const records=snap.docs.map(d=>d.data());
