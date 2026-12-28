@@ -1610,9 +1610,7 @@ function renderLiveMatches(records) {
   }:null;
   const firstSummary=first?'<div class="public-first-innings"><b>1st Innings:</b> '+safeText(first.battingTeam)+' — '+Number(first.runs||0)+'/'+Number(first.wickets||0)+' ('+oversText(first.legalBalls)+' ov)</div>':'';
   const liveDetails=isLive?'<div class="public-current-players"><div><small>STRIKER</small><b>'+safeText(striker)+'</b></div><div><small>NON-STRIKER</small><b>'+safeText(nonStriker)+'</b></div><div><small>BOWLER</small><b>'+safeText(bowler)+'</b></div></div><p class="muted">Current innings extras: '+extraTotal+'</p><div class="public-scorecards"><div><h4>Batting</h4>'+statRows(s.battingStats,"bat")+'</div><div><h4>Bowling</h4>'+statRows(s.bowlingStats,"bowl")+'</div></div>':'';
-  const completedDetails=!isLive?'<div class="public-first-innings"><b>Toss:</b> '+safeText(s.tossWinner||"Not recorded")+' · '+(s.tossDecision==="bat"?"Chose to bat":s.tossDecision==="bowl"?"Chose to bowl":"Decision not recorded")+'</div>'+
-   (first?inningsScorecard("1ST INNINGS",first):'<div class="no-stats">First-innings scorecard is unavailable for this match.</div>')+
-   (second?inningsScorecard("2ND INNINGS",second):""):'';
+  const completedDetails="";
   const result=s.result?'<div class="public-result">🏆 '+safeText(s.result)+'</div>':'';
   return '<article class="public-live-card">'+
    '<div class="public-live-top"><span class="public-live-badge '+(isLive?'is-live':'is-done')+'">'+(isLive?'● LIVE':'✓ COMPLETED')+'</span><span class="muted">MATCH '+safeText(s.matchNumber||"")+'</span></div>'+
