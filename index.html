@@ -757,7 +757,7 @@ footer {
 .public-target{margin:10px 0;padding:8px;text-align:center;background:#fff5d9;border-radius:9px;color:#73531a;font-weight:800}
 .public-first-innings{margin-top:10px;padding:9px;background:#f0efff;border-radius:9px;font-size:13px}
 .public-current-players{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
-.public-current-players>div{padding:10px 7px;border-radius:10px;background:#f1f5ff;text-align:center;min-width:0}
+.public-current-players>div{padding:10px 7px;border-radius:10px;background:#f1f5ff;text-align:center;min-width:0}.public-current-players .public-striker-active{position:relative;background:linear-gradient(135deg,#fff1b8,#ffd45c);border:2px solid #e3a500;box-shadow:0 0 0 3px rgba(255,190,0,.14),0 7px 18px rgba(184,128,0,.2);animation:publicStrikerPulse 1.8s ease-in-out infinite}.public-striker-active small{color:#7c4d00!important}.public-striker-active b{color:#512e00;font-size:14px}.public-striker-active .public-striker-tag{display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding:4px 7px;border-radius:20px;background:#b51f32;color:#fff;font-size:9px;font-weight:1000;letter-spacing:.4px}.public-striker-active .public-striker-tag:before{content:"";width:6px;height:6px;border-radius:50%;background:#fff;animation:publicStrikeDot 1s infinite}@keyframes publicStrikerPulse{50%{transform:translateY(-2px);box-shadow:0 0 0 5px rgba(255,190,0,.08),0 10px 22px rgba(184,128,0,.28)}}@keyframes publicStrikeDot{70%{box-shadow:0 0 0 5px rgba(255,255,255,0)}}@media(prefers-reduced-motion:reduce){.public-striker-active,.public-striker-active .public-striker-tag:before{animation:none}}
 .public-current-players small{display:block;font-size:9px;color:#6b70a0;font-weight:800;letter-spacing:.7px}
 .public-current-players b{display:block;font-size:12px;overflow-wrap:anywhere;margin-top:4px}
 .public-scorecards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
@@ -1671,7 +1671,7 @@ function renderLiveMatches(records) {
    legalBalls:s.legalBalls,extras:s.extras||{},battingStats:s.battingStats||{},bowlingStats:s.bowlingStats||{}
   }:null;
   const firstSummary=first?'<div class="public-first-innings"><b>1st Innings:</b> '+safeText(first.battingTeam)+' — '+Number(first.runs||0)+'/'+Number(first.wickets||0)+' ('+oversText(first.legalBalls)+' ov)</div>':'';
-  const liveDetails=isLive?'<div class="public-current-players"><div><small>STRIKER</small><b>'+safeText(striker)+'</b></div><div><small>NON-STRIKER</small><b>'+safeText(nonStriker)+'</b></div><div><small>BOWLER</small><b>'+safeText(bowler)+'</b></div></div><p class="muted">Current innings extras: '+extraTotal+'</p><div class="public-scorecards"><div><h4>Batting</h4>'+statRows(s.battingStats,"bat")+'</div><div><h4>Bowling</h4>'+statRows(s.bowlingStats,"bowl")+'</div></div>':'';
+  const liveDetails=isLive?'<div class="public-current-players"><div class="public-striker-active"><small>🏏 STRIKER</small><b>'+safeText(striker)+'</b><span class="public-striker-tag">ON STRIKE</span></div><div><small>NON-STRIKER</small><b>'+safeText(nonStriker)+'</b></div><div><small>BOWLER</small><b>'+safeText(bowler)+'</b></div></div><p class="muted">Current innings extras: '+extraTotal+'</p><div class="public-scorecards"><div><h4>Batting</h4>'+statRows(s.battingStats,"bat")+'</div><div><h4>Bowling</h4>'+statRows(s.bowlingStats,"bowl")+'</div></div>':'';
   const completedDetails="";
   const result=s.result?'<div class="public-result">🏆 '+safeText(s.result)+'</div>':'';
   return '<article class="public-live-card">'+
