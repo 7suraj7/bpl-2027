@@ -1537,9 +1537,10 @@ function statRows(stats, type, currentName="", otherName="") {
   const label=safeText(currentName)+' <strong class="current-player-star">*</strong>';
   return '<div class="public-player-row"><b>'+label+'</b><span>'+oversText(s.balls)+' ov · '+Number(s.runs||0)+' runs · '+Number(s.wickets||0)+' wkts</span></div>';
 }
-function renderBattingTable(stats){
- const rows=Object.entries(stats||{});
- if(!rows.length)return '<div class="no-stats">No batting details recorded.</div>';
+function renderBattingTable(stats, excludedNames=[]){
+ const excluded=new Set(excludedNames||[]);
+ const rows=Object.entries(stats||{}).filter(([name])=>!excluded.has(name));
+ if(!rows.length)return '<div class="no-stats">No dismissed-batter details recorded yet.</div>';
  return '<table class="score-table"><thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th></tr></thead><tbody>'+
  rows.map(([name,v])=>'<tr><td><b>'+safeText(name)+'</b></td><td>'+Number(v.runs||0)+'</td><td>'+Number(v.balls||0)+'</td><td>'+Number(v.fours||0)+'</td><td>'+Number(v.sixes||0)+'</td></tr>').join("")+
  '</tbody></table>';
@@ -1726,7 +1727,8 @@ function renderLiveMatches(records) {
   const firstSummary=second&&first?'<div class="public-first-innings"><strong>1ST INNINGS SUMMARY</strong><br>'+safeText(first.battingTeam)+' scored <b>'+Number(first.runs||0)+'/'+Number(first.wickets||0)+'</b> in '+oversText(first.legalBalls)+' overs. <b>Target: '+Number(s.target||Number(first.runs||0)+1)+' runs.</b></div>':'';
   const target=Number(s.target||0),runsNeeded=Math.max(0,target-Number(s.runs||0)),ballsRemaining=Math.max(0,30-Number(s.legalBalls||0));
   const chaseSummary=second&&target?'<div class="public-chase-summary"><div class="public-chase-stat"><b>'+runsNeeded+'</b><span>RUNS REQUIRED</span></div><div class="public-chase-stat"><b>'+ballsRemaining+'</b><span>BALLS REMAINING</span></div><div class="public-chase-note">'+(runsNeeded===0?'🎉 Target reached!':ballsRemaining===0?'⏱️ Overs completed': 'Chasing '+target+' runs')+'</div></div>':'';
-  const liveDetails=isLive?'<p class="muted">Current innings extras: '+extraTotal+'</p><div class="public-scorecards"><div><h4>Current Batters</h4>'+statRows(s.battingStats,"bat",striker,nonStriker)+'</div><div><h4>Current Bowler</h4>'+statRows(s.bowlingStats,"bowl",bowler)+'</div></div><p class="muted" style="font-size:11px;margin-top:4px">* Striker</p>':'';
+  const dismissed=(s.dismissedPlayers||[]).filter(name=>name&&name!==striker&&name!==nonStriker);
+  const liveDetails=isLive?'<p class="muted">Current innings extras: '+extraTotal+'</p><div class="public-scorecards"><div><h4>Current Batters</h4>'+statRows(s.battingStats,"bat",striker,nonStriker)+'</div><div><h4>Current Bowler</h4>'+statRows(s.bowlingStats,"bowl",bowler)+'</div></div><p class="muted" style="font-size:11px;margin-top:4px">* Striker</p><div class="completed-scorecard"><h4>Previous Batters · Out</h4>'+renderBattingTable(s.battingStats,dismissed.length?Object.keys(s.battingStats||{}).filter(name=>!dismissed.includes(name)): [striker,nonStriker])+'<h4>Bowling Summary · All Bowlers</h4>'+renderBowlingTable(s.bowlingStats)+'</div>':'';
   const completedDetails="";
   const result=s.result?'<div class="public-result">🏆 '+safeText(s.result)+'</div>':'';
   return '<article class="public-live-card">'+
