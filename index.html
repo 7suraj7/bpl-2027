@@ -840,6 +840,30 @@ footer {
 }
 </style>
 
+<style>
+/* Performance tuning: keep match celebrations and the announcement ticker,
+   but remove decorative always-running effects and costly blur layers. */
+header,.hero,.logo,.hero::before,.teamcard,.teamcard::before,.crest,section,
+.public-live-badge.is-live {
+  animation:none !important;
+}
+header,.hero { background-size:auto !important; }
+.hero::after { filter:none !important; }
+.comparison-backdrop,nav a { backdrop-filter:none !important; }
+.teamcard { transition:none !important; }
+.teamcard:hover,.stat:hover,nav a:hover,.match:hover { transform:none !important; }
+button.alt::after { display:none !important; }
+@media (hover:none) {
+  .teamcard:hover,.stat:hover,nav a:hover,.match:hover {
+    transform:none !important;
+    box-shadow:inherit;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .announcement-track,.live-moment { animation:none !important; }
+  *,*::before,*::after { scroll-behavior:auto !important; transition:none !important; }
+}
+</style>
 </head>
 
 <body>
@@ -1708,12 +1732,24 @@ function renderLiveMatches(records) {
    '</article>';
  }).join("");
 }
+let lastCompletedSignature="";
 onSnapshot(collection(publicDb,"liveScores"), snap => {
   const records=snap.docs.map(d=>d.data());
   renderLiveMatches(records);
-  renderHomeMatchSections(records);
-  renderPointsTable(records);
-  renderTopPerformers(records);
+  // Update the expensive tournament summaries only when a match completes
+  // or its final submission changes, not after every delivery.
+  const completedSignature=JSON.stringify(records
+    .filter(m=>m.status==="completed"||m.finalSubmitted===true)
+    .map(m=>[m.matchNumber,m.finalSubmitted===true,m.result,
+      m.firstInnings?.runs,m.firstInnings?.wickets,m.firstInnings?.legalBalls,
+      Number(m.innings)===2?m.runs:null,Number(m.innings)===2?m.wickets:null,
+      Number(m.innings)===2?m.legalBalls:null]));
+  if(completedSignature!==lastCompletedSignature){
+    lastCompletedSignature=completedSignature;
+    renderHomeMatchSections(records);
+    renderPointsTable(records);
+    renderTopPerformers(records);
+  }
   liveStatus.title="Live data connected";
 }, err => {
   liveStatus.textContent="CONNECTION ERROR";
