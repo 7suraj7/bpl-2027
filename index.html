@@ -750,8 +750,18 @@ footer {
 .public-player-row:last-child{border:0}
 .public-player-row span{text-align:right;color:#59627e}
 .public-result{margin-top:12px;padding:12px;text-align:center;background:#eaf8ef;color:#176b3e;font-weight:900;border-radius:10px}
-.public-announcement{padding:11px;border-left:4px solid #7655d6;background:#f7f5ff;border-radius:8px;margin:7px 0;font-weight:700}
-.public-announcement small{display:block;color:#777f99;font-weight:400;font-size:10px;margin-top:5px}
+.public-announcement-shell{position:relative;overflow:hidden;border-radius:13px;padding:13px 0;background:linear-gradient(105deg,#111747,#273c86 55%,#5735a5);border:1px solid #d7c47b;box-shadow:0 7px 20px rgba(24,31,82,.18)}
+.public-announcement-shell:before{content:"📢 LATEST";position:absolute;z-index:2;left:0;top:0;bottom:0;display:flex;align-items:center;padding:0 13px;background:linear-gradient(110deg,#ffd34d,#ffb82e);color:#18204b;font-size:11px;font-weight:1000;letter-spacing:.7px;box-shadow:5px 0 12px #10174755}
+.announcement-marquee{overflow:hidden;margin-left:92px;mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+.announcement-track{display:flex;width:max-content;align-items:center;animation:bplAnnouncementMove 32s linear infinite}
+.announcement-marquee:hover .announcement-track,.announcement-marquee:focus-within .announcement-track{animation-play-state:paused}
+.announcement-group{display:flex;align-items:center;flex-shrink:0}
+.public-announcement{display:inline-flex;align-items:center;gap:10px;padding:2px 26px;color:#fff;font-weight:800;font-size:14px;white-space:nowrap}
+.public-announcement:before{content:"◆";color:#ffd34d;font-size:12px}
+.public-announcement small{color:#d7dcff;font-weight:500;font-size:10px;white-space:nowrap}
+@keyframes bplAnnouncementMove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.announcement-track{animation:none}.announcement-marquee{overflow-x:auto;mask-image:none}}
+@media(max-width:560px){.announcement-marquee{margin-left:82px}.public-announcement{font-size:12px;padding:2px 18px}.public-announcement-shell:before{padding:0 10px;font-size:10px}}
 @media(max-width:560px){.public-current-players{grid-template-columns:1fr 1fr}.public-scorecards{grid-template-columns:1fr}.public-live-card{padding:11px}}
 
 .home-match-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
@@ -1611,7 +1621,12 @@ onSnapshot(collection(publicDb,"liveScores"), snap => {
 onSnapshot(collection(publicDb,"announcements"), snap => {
   const items=snap.docs.map(d=>d.data()).filter(x=>x.active!==false);
   items.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
-  announcementsContainer.innerHTML=items.length?items.map(x=>'<div class="public-announcement">📢 '+safeText(x.message)+'<small>'+(x.createdAt?.toDate?x.createdAt.toDate().toLocaleString():"")+'</small></div>').join(""):'<p class="muted">No announcements yet.</p>';
+  if(items.length){
+    const announcementItems=items.map(x=>'<div class="public-announcement"><span>'+safeText(x.message)+'</span><small>'+(x.createdAt?.toDate?x.createdAt.toDate().toLocaleString():"")+'</small></div>').join("");
+    announcementsContainer.innerHTML='<div class="public-announcement-shell"><div class="announcement-marquee" aria-label="BPL announcements"><div class="announcement-track"><div class="announcement-group">'+announcementItems+'</div><div class="announcement-group" aria-hidden="true">'+announcementItems+'</div></div></div></div>';
+   }else{
+    announcementsContainer.innerHTML='<div class="public-announcement-shell" style="padding:14px 16px;color:#fff;font-weight:700">📢 No announcements yet. Stay tuned for BPL 2027 updates!</div>';
+   }
 }, err => {
   announcementsContainer.innerHTML='<p class="muted">Announcements are temporarily unavailable.</p>';
   console.error("BPL announcements error:",err);
