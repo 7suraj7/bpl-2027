@@ -72,11 +72,6 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
  <p id="overBowlerMessage" class="muted" style="margin:7px 0 0"></p>
 </div>
 </div><div class="scorer-right">
-<div class="metric" style="margin-top:12px">
-<label for="manualRuns">Manual runs for this delivery (0–6)</label>
-<div class="row"><input id="manualRuns" type="number" min="0" max="6" value="0" inputmode="numeric"><button id="manualRunBtn" type="button">Add manual runs</button></div>
-<p class="muted">Use this if the correct run button is unavailable. This records one legal delivery; use the extras controls for wides, no-balls, byes and leg-byes.</p>
-</div>
 <div class="grid" style="margin-top:12px">
 <div class="metric"><b style="font-size:17px">Batting scorecard</b><div id="battingCard" class="muted">Select players to begin.</div></div>
 <div class="metric"><b style="font-size:17px">Bowling scorecard</b><div id="bowlingCard" class="muted">Select a bowler.</div></div>
@@ -309,9 +304,7 @@ function showScore(s){
  $("finalSubmitInfo").textContent=s.finalSubmitted?"Match is locked and included in the public points table.":"Verify both innings, then submit. This locks the match and publishes its points/NRR.";
  $("finalSubmitStatus").textContent=s.finalSubmitted?"Submitted: "+(s.finalSubmittedAt||"confirmed"):"";
  document.querySelectorAll(".scoring button:not(#undo)").forEach(btn=>{btn.disabled=s.status!=="live"||!!s.awaitingNextBowler});
- $("undo").disabled=!!s.finalSubmitted||!((Array.isArray(s.undoStack)&&s.undoStack.length>0)||history.length>0);
- $("manualRunBtn").disabled=s.status!=="live"||!!s.awaitingNextBowler;
- if($("manualAddTotalBtn"))$("manualAddTotalBtn").disabled=s.status!=="live"||!!s.awaitingNextBowler;
+ $("undo").disabled=!!s.finalSubmitted||!((Array.isArray(s.undoStack)&&s.undoStack.length>0)||history.length>0);if($("manualAddTotalBtn"))$("manualAddTotalBtn").disabled=s.status!=="live"||!!s.awaitingNextBowler;
  $("overBowlerPrompt").classList.toggle("hidden",!s.awaitingNextBowler);
  $("overBowlerMessage").textContent=s.awaitingNextBowler?"Over completed! Select a different bowler to start the next over.":"";
  // Keep the innings control independent from the scoring-button group.
@@ -645,13 +638,7 @@ $("legBye").onclick=()=>{const n=extraAmount(1);if(n!==null)ball({runs:n,legal:t
 ["strikerSelect","nonStrikerSelect","manualStriker","manualNonStriker"].forEach(id=>{
  $(id).addEventListener("change",updateDismissedOptions);
  $(id).addEventListener("input",updateDismissedOptions);
-});
-$("manualRunBtn").onclick=()=>{
- const value=Number($("manualRuns").value);
- if(!Number.isInteger(value)||value<0||value>6){alert("Enter a whole number from 0 to 6.");return}
- ball({runs:value,legal:true});
-};
-$("wicket").onclick=()=>{
+});$("wicket").onclick=()=>{
  if(!current||current.status!=="live"){alert("This innings is not live.");return}
  const dismissedName=$("dismissedBatter").value;
  if(!dismissedName){alert("Select the player who is OUT.");return}
