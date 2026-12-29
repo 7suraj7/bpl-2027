@@ -737,6 +737,7 @@ footer {
 .committee-names span{display:inline-flex;align-items:center;padding:7px 10px;border-radius:30px;background:#eef0ff;color:#293b91;font-size:13px;font-weight:700;border:1px solid #e0e4ff}
 @media(max-width:600px){.committee-grid{grid-template-columns:1fr}.committee-card{padding:15px}.committee-banner{padding:21px 14px}}
 
+.current-player-star{color:#d99a00;font-size:18px;margin-left:3px}
 </style>
 
 <style>
@@ -1520,15 +1521,13 @@ function oversText(balls) {
   const n = Number(balls || 0);
   return Math.floor(n / 6) + "." + (n % 6);
 }
-function statRows(stats, type, strikerName="") {
-  const entries = Object.entries(stats || {});
-  if (!entries.length) return '<p class="muted">Player details will appear as scoring begins.</p>';
-  return entries.map(([name, s]) => {
-    const isStriker=type==="bat"&&strikerName&&name===strikerName;
-    return type === "bat"
-      ? '<div class="public-player-row '+(isStriker?'public-batter-on-strike':'')+'"><b>'+safeText(name)+(isStriker?'<span class="on-strike-mini">● STRIKER</span>':'')+'</b><span>'+Number(s.runs||0)+' ('+Number(s.balls||0)+') · 4s '+Number(s.fours||0)+' · 6s '+Number(s.sixes||0)+'</span></div>'
-      : '<div class="public-player-row"><b>'+safeText(name)+'</b><span>'+oversText(s.balls)+' ov · '+Number(s.runs||0)+' runs · '+Number(s.wickets||0)+' wkts</span></div>';
-  }).join("");
+function statRows(stats, type, currentName="") {
+  if (!currentName || currentName==="—") return '<p class="muted">Player details will appear as scoring begins.</p>';
+  const s=(stats||{})[currentName]||{};
+  const label=safeText(currentName)+' <strong class="current-player-star">*</strong>';
+  return type==="bat"
+    ? '<div class="public-player-row public-batter-on-strike"><b>'+label+'</b><span>'+Number(s.runs||0)+' ('+Number(s.balls||0)+') · 4s '+Number(s.fours||0)+' · 6s '+Number(s.sixes||0)+'</span></div>'
+    : '<div class="public-player-row"><b>'+label+'</b><span>'+oversText(s.balls)+' ov · '+Number(s.runs||0)+' runs · '+Number(s.wickets||0)+' wkts</span></div>';
 }
 function renderBattingTable(stats){
  const rows=Object.entries(stats||{});
@@ -1719,7 +1718,7 @@ function renderLiveMatches(records) {
   const firstSummary=second&&first?'<div class="public-first-innings"><strong>1ST INNINGS SUMMARY</strong><br>'+safeText(first.battingTeam)+' scored <b>'+Number(first.runs||0)+'/'+Number(first.wickets||0)+'</b> in '+oversText(first.legalBalls)+' overs. <b>Target: '+Number(s.target||Number(first.runs||0)+1)+' runs.</b></div>':'';
   const target=Number(s.target||0),runsNeeded=Math.max(0,target-Number(s.runs||0)),ballsRemaining=Math.max(0,30-Number(s.legalBalls||0));
   const chaseSummary=second&&target?'<div class="public-chase-summary"><div class="public-chase-stat"><b>'+runsNeeded+'</b><span>RUNS REQUIRED</span></div><div class="public-chase-stat"><b>'+ballsRemaining+'</b><span>BALLS REMAINING</span></div><div class="public-chase-note">'+(runsNeeded===0?'🎉 Target reached!':ballsRemaining===0?'⏱️ Overs completed': 'Chasing '+target+' runs')+'</div></div>':'';
-  const liveDetails=isLive?'<p class="muted">Current innings extras: '+extraTotal+'</p><div class="public-scorecards"><div><h4>Batting</h4>'+statRows(s.battingStats,"bat",striker)+'</div><div><h4>Bowling</h4>'+statRows(s.bowlingStats,"bowl")+'</div></div>':'';
+  const liveDetails=isLive?'<p class="muted">Current innings extras: '+extraTotal+'</p><div class="public-scorecards"><div><h4>Current Batter</h4>'+statRows(s.battingStats,"bat",striker)+'</div><div><h4>Current Bowler</h4>'+statRows(s.bowlingStats,"bowl",bowler)+'</div></div><p class="muted" style="font-size:11px;margin-top:4px">* Current player</p>':'';
   const completedDetails="";
   const result=s.result?'<div class="public-result">🏆 '+safeText(s.result)+'</div>':'';
   return '<article class="public-live-card">'+
