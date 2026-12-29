@@ -1515,36 +1515,7 @@ const publicDb = getFirestore(publicApp);
 const liveContainer = document.getElementById("liveMatches");
 const liveStatus = document.getElementById("liveStatus");
 const announcementsContainer = document.getElementById("publicAnnouncements");
-const commentIdentity=document.getElementById("commentIdentity");
-const commentNameInput=document.getElementById("commentName");
-const saveCommentNameBtn=document.getElementById("saveCommentName");
-const commentComposer=document.getElementById("commentComposer");
-const commentAuthor=document.getElementById("commentAuthor");
-const commentMessage=document.getElementById("commentMessage");
-const publishCommentBtn=document.getElementById("publishComment");
-const commentStatus=document.getElementById("commentStatus");
-const liveComments=document.getElementById("liveComments");
-const COMMENT_NAME_KEY="bplPublicCommentName";
-let publicCommentName="";
-try{publicCommentName=(localStorage.getItem(COMMENT_NAME_KEY)||"").trim();}catch(e){}
-function activateCommentName(name){
-  publicCommentName=String(name||"").trim().slice(0,30);
-  if(!publicCommentName)return;
-  try{localStorage.setItem(COMMENT_NAME_KEY,publicCommentName);}catch(e){}
-  commentIdentity.style.display="none";
-  commentComposer.style.display="block";
-  commentAuthor.textContent=publicCommentName;
-}
-if(publicCommentName)activateCommentName(publicCommentName);
-saveCommentNameBtn.addEventListener("click",()=>{
-  const name=commentNameInput.value.trim();
-  if(!name){commentStatus.textContent="Please enter your name first.";return;}
-  activateCommentName(name);
-  commentStatus.textContent="Your name is saved on this device. You can now publish comments.";
-});
-publishCommentBtn.addEventListener("click",async()=>{
-  const message=commentMessage.value.trim();
-  if(!publicCommentName){commentIdentity.style.display="block";commentStatus.textContent="Enter your name to continue.";ronSnapshot(collection(publicDb,"announcements"), snap => {
+onSnapshot(collection(publicDb,"announcements"), snap => {
   const items=snap.docs.map(d=>d.data()).filter(x=>x.active!==false);
   items.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
   if(items.length){
