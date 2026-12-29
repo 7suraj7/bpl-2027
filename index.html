@@ -865,6 +865,9 @@ button.alt::after { display:none !important; }
   .announcement-track,.live-moment { animation:none !important; }
   *,*::before,*::after { scroll-behavior:auto !important; transition:none !important; }
 }
+
+/* BPL live comments */
+#comments .comment-item{padding:11px 13px;border:1px solid #e1e6f0;border-radius:11px;background:#fff;overflow-wrap:anywhere}#comments .comment-meta{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:5px}#comments .comment-meta strong{color:#172b63}#comments .comment-meta small{color:#718096;font-size:11px}#comments #publishComment:disabled{opacity:.6;cursor:not-allowed}
 </style>
 </head>
 
@@ -891,6 +894,7 @@ button.alt::after { display:none !important; }
         <a href="#fixtures">Fixtures</a>
         <a href="#points">Points Table</a>
         <a href="#committee">🏛️ Committee</a>
+        <a href="#comments">💬 Comments</a>
         <a href="admin.html">🔐 Admin Login</a>
     </nav>
 <button id="languageToggle" class="language-toggle" type="button" aria-label="Change website language">मराठी</button>
@@ -912,6 +916,21 @@ button.alt::after { display:none !important; }
         <div id="publicAnnouncements" class="card" style="padding:15px">
             No announcements yet.
         </div>
+    </section>
+
+    <section id="comments" class="card" style="margin:0 0 18px;padding:18px">
+      <div class="head"><h2>💬 Live Comments</h2><span class="muted">Join the BPL conversation</span></div>
+      <div id="commentIdentity" style="padding:12px;border-radius:12px;background:#f1f4fb;margin-bottom:12px">
+        <label for="commentName" style="display:block;font-weight:800;margin-bottom:7px">Enter your name (one-time setup)</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="commentName" maxlength="30" placeholder="Your name" style="flex:1;min-width:150px;padding:11px;border:1px solid #cbd3e2;border-radius:9px"><button id="saveCommentName" type="button" class="primary">Continue</button></div>
+      </div>
+      <div id="commentComposer" style="display:none;margin-bottom:14px">
+        <div style="font-weight:800;margin-bottom:7px">Commenting as <span id="commentAuthor" style="color:#304bb0"></span></div>
+        <textarea id="commentMessage" maxlength="500" rows="3" placeholder="Write your comment..." style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cbd3e2;border-radius:10px;resize:vertical"></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px"><small class="muted">Be respectful. Maximum 500 characters.</small><button id="publishComment" type="button" class="primary">Publish Comment</button></div>
+      </div>
+      <div id="commentStatus" class="muted" style="margin:8px 0">Loading comments…</div>
+      <div id="liveComments" style="display:grid;gap:9px"><p class="muted">Comments will appear here.</p></div>
     </section>
 
     <section id="live">
@@ -1495,7 +1514,7 @@ document.getElementById("pointsbody").innerHTML = teams.map((team, index) => `
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, onSnapshot, addDoc, serverTimestamp, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const publicFirebaseConfig = {
   apiKey: "AIzaSyD6tp2fe0v7cZBgZohMUJfeMj0VIWqmzVA",
@@ -1511,6 +1530,60 @@ const publicDb = getFirestore(publicApp);
 const liveContainer = document.getElementById("liveMatches");
 const liveStatus = document.getElementById("liveStatus");
 const announcementsContainer = document.getElementById("publicAnnouncements");
+const commentIdentity=document.getElementById("commentIdentity");
+const commentNameInput=document.getElementById("commentName");
+const saveCommentNameBtn=document.getElementById("saveCommentName");
+const commentComposer=document.getElementById("commentComposer");
+const commentAuthor=document.getElementById("commentAuthor");
+const commentMessage=document.getElementById("commentMessage");
+const publishCommentBtn=document.getElementById("publishComment");
+const commentStatus=document.getElementById("commentStatus");
+const liveComments=document.getElementById("liveComments");
+const COMMENT_NAME_KEY="bplPublicCommentName";
+let publicCommentName="";
+try{publicCommentName=(localStorage.getItem(COMMENT_NAME_KEY)||"").trim();}catch(e){}
+function activateCommentName(name){
+  publicCommentName=String(name||"").trim().slice(0,30);
+  if(!publicCommentName)return;
+  try{localStorage.setItem(COMMENT_NAME_KEY,publicCommentName);}catch(e){}
+  commentIdentity.style.display="none";
+  commentComposer.style.display="block";
+  commentAuthor.textContent=publicCommentName;
+}
+if(publicCommentName)activateCommentName(publicCommentName);
+saveCommentNameBtn.addEventListener("click",()=>{
+  const name=commentNameInput.value.trim();
+  if(!name){commentStatus.textContent="Please enter your name first.";return;}
+  activateCommentName(name);
+  commentStatus.textContent="Your name is saved on this device. You can now publish comments.";
+});
+publishCommentBtn.addEventListener("click",async()=>{
+  const message=commentMessage.value.trim();
+  if(!publicCommentName){commentIdentity.style.display="block";commentStatus.textContent="Enter your name to continue.";return;}
+  if(!message){commentStatus.textContent="Please write a comment first.";return;}
+  if(message.length>500){commentStatus.textContent="Comment must be 500 characters or fewer.";return;}
+  publishCommentBtn.disabled=true;
+  try{
+    await addDoc(collection(publicDb,"comments"),{name:publicCommentName,message,createdAt:serverTimestamp()});
+    commentMessage.value="";
+    commentStatus.textContent="Comment published successfully.";
+  }catch(err){
+    commentStatus.textContent="Unable to publish. Please try again.";
+    console.error("BPL comment publish error:",err);
+  }finally{publishCommentBtn.disabled=false;}
+});
+onSnapshot(query(collection(publicDb,"comments"),orderBy("createdAt","desc"),limit(100)),snap=>{
+  const comments=snap.docs.map(d=>d.data());
+  if(!comments.length){liveComments.innerHTML='<p class="muted">No comments yet. Be the first to comment!</p>';return;}
+  liveComments.innerHTML=comments.map(item=>{
+    const date=item.createdAt?.toDate?item.createdAt.toDate().toLocaleString():"Just now";
+    return '<article class="comment-item"><div class="comment-meta"><strong>'+safeText(item.name||"BPL Visitor")+'</strong><small>'+safeText(date)+'</small></div><div>'+safeText(item.message||"")+'</div></article>';
+  }).join("");
+},err=>{
+  commentStatus.textContent="Comments are temporarily unavailable. Please refresh later.";
+  console.error("BPL comments load error:",err);
+});
+
 const seenLiveEvents = new Map();
 
 function safeText(value) {
