@@ -310,9 +310,9 @@ function showScore(s){
  // Keep the innings control independent from the scoring-button group.
  $("endInnings").disabled = !(s.status==="live");
 }
-function fillPlayerSelect(id,team,selected){
+function fillPlayerSelect(id,team,selected,excluded=[]){
  const el=$(id);el.innerHTML='<option value="">Select player</option>';
- [...new Set(teamPlayers[team]||[])].forEach(name=>{const o=document.createElement("option");o.value=name;o.textContent=name;el.append(o)});
+ [...new Set(teamPlayers[team]||[])].filter(name=>!excluded.includes(name)).forEach(name=>{const o=document.createElement("option");o.value=name;o.textContent=name;el.append(o)});
  if(selected&&[...el.options].some(o=>o.value===selected))el.value=selected;
 }
 function updateDismissedOptions(){
@@ -329,8 +329,9 @@ function updateDismissedOptions(){
 function setupPlayerSelectors(s){
  const bat=teamPlayers[s.battingTeam]||[], bowl=teamPlayers[s.bowlingTeam]||[];
  const defaults=s.playerSetup||{};
- fillPlayerSelect("strikerSelect",s.battingTeam,defaults.striker||bat[0]);
- fillPlayerSelect("nonStrikerSelect",s.battingTeam,defaults.nonStriker||bat[1]);
+ const dismissed=s.dismissedPlayers||[];
+ fillPlayerSelect("strikerSelect",s.battingTeam,defaults.striker||bat.find(name=>!dismissed.includes(name)),dismissed);
+ fillPlayerSelect("nonStrikerSelect",s.battingTeam,defaults.nonStriker||bat.find(name=>!dismissed.includes(name)&&name!==defaults.striker),dismissed);
  fillPlayerSelect("bowlerSelect",s.bowlingTeam,defaults.bowler||bowl[0]);
  $("manualStriker").value=defaults.manualStriker||"";
  $("manualNonStriker").value=defaults.manualNonStriker||"";
@@ -541,6 +542,8 @@ async function ball({runs=0,legal=true,wicket=false,extra=null,dismissedRole="st
  const striker=chosenPlayer("striker"), nonStriker=chosenPlayer("nonStriker"), bowler=chosenPlayer("bowler");
  if(!striker||!nonStriker||!bowler){alert("Select or manually enter the striker, non-striker and bowler before scoring.");return}
  if(striker===nonStriker){alert("Striker and non-striker must be different players.");return}
+ const alreadyOut=current.dismissedPlayers||[];
+ if(alreadyOut.includes(striker)||alreadyOut.includes(nonStriker)){alert("A dismissed player cannot bat again in this innings. Select an available batter.");return}
  pushUndoSnapshot(current);history.push(JSON.parse(JSON.stringify(current)));
  current.runs+=runs;
  const bs=current.battingStats[striker]||(current.battingStats[striker]={runs:0,balls:0,fours:0,sixes:0});
@@ -549,7 +552,12 @@ async function ball({runs=0,legal=true,wicket=false,extra=null,dismissedRole="st
  if(legal){current.legalBalls++;bs.balls++;bw.balls++;}
  if(extra==="wide"||extra==="noBall")bw.runs+=runs;
  else if(!extra)bw.runs+=runs;
- if(wicket){current.wickets=Math.min(10,current.wickets+1);bw.wickets++;}
+ if(wicket){
+  current.wickets=Math.min(10,current.wickets+1);bw.wickets++;
+  current.dismissedPlayers=current.dismissedPlayers||[];
+  const dismissedPlayer=dismissedRole==="striker"?striker:nonStriker;
+  if(!current.dismissedPlayers.includes(dismissedPlayer))current.dismissedPlayers.push(dismissedPlayer);
+ }
  if(extra)current.extras[extra]=(current.extras[extra]||0)+runs;
  current.playerSetup={striker:$("strikerSelect").value,nonStriker:$("nonStrikerSelect").value,bowler:$("bowlerSelect").value,manualStriker:$("manualStriker").value.trim(),manualNonStriker:$("manualNonStriker").value.trim(),manualBowler:$("manualBowler").value.trim()};
  current.events.push({runs,legal,wicket,extra,striker,nonStriker,bowler,dismissedRole:wicket?dismissedRole:null,incomingBatter:wicket?incomingBatter:null,at:new Date().toISOString()});
@@ -577,6 +585,12 @@ async function ball({runs=0,legal=true,wicket=false,extra=null,dismissedRole="st
    $("nonStrikerSelect").value="";
    $("manualNonStriker").value="";
   }
+  const dismissed=current.dismissedPlayers||[];
+  const remainingStriker=$("strikerSelect").value;
+  const remainingNonStriker=$("nonStrikerSelect").value;
+  fillPlayerSelect("strikerSelect",current.battingTeam,remainingStriker,dismissed);
+  fillPlayerSelect("nonStrikerSelect",current.battingTeam,remainingNonStriker,dismissed);
+  updateDismissedOptions();
  } else if(!wicket){
   // Rotate ends for an odd number of completed runs. The automatic
   // wide/no-ball penalty is not a completed run, so exclude that 1 run.
@@ -645,6 +659,7 @@ $("legBye").onclick=()=>{const n=extraAmount(1);if(n!==null)ball({runs:n,legal:t
  const striker=chosenPlayer("striker"), nonStriker=chosenPlayer("nonStriker");
  if(!striker||!nonStriker){alert("Select both current batsmen before recording a wicket.");return}
  if(dismissedName!==striker&&dismissedName!==nonStriker){alert("Please select one of the two current batsmen.");return}
+ if((current.dismissedPlayers||[]).includes(dismissedName)){alert("This player has already been dismissed.");return}
  ball({wicket:true,dismissedRole:dismissedName===striker?"striker":"nonStriker"});
 };
 if($("manualAddTotalBtn"))$("manualAddTotalBtn").onclick=async()=>{if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
