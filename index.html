@@ -755,6 +755,8 @@ footer {
 .public-batting-team{font-size:13px}
 .public-batting-team b{color:#ffe16b}
 .public-target{margin:10px 0;padding:8px;text-align:center;background:#fff5d9;border-radius:9px;color:#73531a;font-weight:800}
+.public-live-card{position:relative;overflow:hidden}.live-moment{position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;padding:15px 25px;border-radius:18px;background:rgba(13,28,70,.94);color:#fff;font-size:clamp(25px,7vw,42px);font-weight:1000;letter-spacing:1px;text-align:center;white-space:nowrap;text-shadow:0 3px 12px rgba(0,0,0,.35);box-shadow:0 12px 35px rgba(0,0,0,.28);animation:liveMomentPop 2.1s ease-out forwards}.live-moment.wicket{background:linear-gradient(135deg,#7d173b,#c52c52);border:2px solid #ffd2dd}.live-moment.four{background:linear-gradient(135deg,#125b83,#168fc1);border:2px solid #c7f0ff}.live-moment.six{background:linear-gradient(135deg,#805000,#d79a16);border:2px solid #fff0ad}@keyframes liveMomentPop{0%{opacity:0;transform:translate(-50%,-35%) scale(.45)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}22%{transform:translate(-50%,-50%) scale(1)}72%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%) scale(.9)}}
+@media(prefers-reduced-motion:reduce){.live-moment{animation:none;opacity:1;display:none}}
 .public-first-innings{margin-top:10px;padding:9px;background:#f0efff;border-radius:9px;font-size:13px}
 .public-batter-on-strike{position:relative;background:linear-gradient(90deg,#173b70,#244a7c)!important;border-left:3px solid #8bbcff;animation:batterStrikeGlow 2.2s ease-in-out infinite}.public-batter-on-strike b,.public-batter-on-strike>span,.public-batter-on-strike .on-strike-mini{color:#fff!important}.on-strike-mini{display:inline-flex;align-items:center;gap:4px;margin-left:7px;padding:3px 7px;border-radius:12px;background:#315b91;color:#fff;font-size:8px;font-weight:900;letter-spacing:.35px;vertical-align:middle;box-shadow:0 1px 3px rgba(0,0,0,.2)}.on-strike-mini:before{content:"";width:5px;height:5px;border-radius:50%;background:#fff;animation:batterStrikeDot 1.3s infinite}@keyframes batterStrikeGlow{50%{box-shadow:inset 0 0 0 1px rgba(190,220,255,.28),0 0 8px rgba(49,91,154,.18)}}@keyframes batterStrikeDot{70%{box-shadow:0 0 0 4px rgba(255,255,255,0)}}@media(prefers-reduced-motion:reduce){.public-batter-on-strike,.on-strike-mini:before{animation:none}}\n.public-scorecards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .public-scorecards>div{background:#fff;border:1px solid #e8e9f4;border-radius:10px;padding:10px;min-width:0}
@@ -1482,6 +1484,7 @@ const publicDb = getFirestore(publicApp);
 const liveContainer = document.getElementById("liveMatches");
 const liveStatus = document.getElementById("liveStatus");
 const announcementsContainer = document.getElementById("publicAnnouncements");
+const seenLiveEvents = new Map();
 
 function safeText(value) {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({
@@ -1659,6 +1662,19 @@ function renderLiveMatches(records) {
  liveContainer.style.textAlign="left";
  liveContainer.innerHTML=visible.map(s=>{
   const isLive=s.status==="live",setup=s.playerSetup||{},extras=s.extras||{};
+  const eventList=Array.isArray(s.events)?s.events:[];
+  const latestEvent=eventList.length?eventList[eventList.length-1]:null;
+  const eventSlot=String(s.matchNumber||"")+"-"+String(s.innings||1);
+  const eventKey=latestEvent?String(latestEvent.at||""):"";
+  const previousEvent=seenLiveEvents.get(eventSlot);
+  let momentHtml="";
+  if(latestEvent&&isLive){
+   if(previousEvent&&eventList.length>previousEvent.length&&eventKey!==previousEvent.key){
+    const kind=latestEvent.wicket?"wicket":(!latestEvent.extra&&Number(latestEvent.runs)===6?"six":(!latestEvent.extra&&Number(latestEvent.runs)===4?"four":""));
+    if(kind){const label=kind==="wicket"?"💥 WICKET!":kind==="six"?"🚀 SIX!":"🏏 FOUR!";momentHtml='<div class="live-moment '+kind+'" aria-live="polite">'+label+'</div>';}
+   }
+   seenLiveEvents.set(eventSlot,{key:eventKey,length:eventList.length});
+  }
   const striker=setup.manualStriker||setup.striker||"—";
   const nonStriker=setup.manualNonStriker||setup.nonStriker||"—";
   const bowler=setup.manualBowler||setup.bowler||"—";
@@ -1676,6 +1692,7 @@ function renderLiveMatches(records) {
    '<div class="public-live-top"><span class="public-live-badge '+(isLive?'is-live':'is-done')+'">'+(isLive?'● LIVE':'✓ COMPLETED')+'</span><span class="muted">MATCH '+safeText(s.matchNumber||"")+'</span></div>'+
    '<h3>'+safeText(s.teamA||"Team A")+' <small>VS</small> '+safeText(s.teamB||"Team B")+'</h3>'+
    '<div class="public-scoreline"><div><strong>'+Number(s.runs||0)+'/'+Number(s.wickets||0)+'</strong><span>'+oversText(s.legalBalls)+' overs · '+(Number(s.innings)===2?"2nd":"1st")+' innings</span></div><div class="public-batting-team">Batting: <b>'+safeText(s.battingTeam||"—")+'</b></div></div>'+
+   momentHtml+
    (s.target?'<div class="public-target">TARGET: '+Number(s.target)+'</div>':"")+firstSummary+liveDetails+completedDetails+result+
    '<div class="muted" style="text-align:right;margin-top:10px">Last updated: '+(s.updatedAt?new Date(s.updatedAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"}):"—")+'</div>'+
    '</article>';
