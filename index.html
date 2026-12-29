@@ -720,6 +720,23 @@ footer {
 .completed-scorecard .no-stats{font-size:12px;color:#68728a;padding:8px 0}
 .public-result{font-weight:900}
 
+
+/* ===== BPL ORGANISING COMMITTEE ===== */
+.committee-section{margin:30px 0 12px;scroll-margin-top:18px}
+.committee-banner{padding:25px 18px;text-align:center;color:#fff;border-radius:18px;background:linear-gradient(120deg,#111747,#3155d9,#7048c9);box-shadow:0 12px 28px rgba(35,54,145,.16)}
+.committee-kicker{font-size:10px;letter-spacing:2px;font-weight:900;color:#ffd447}
+.committee-banner h2{font-size:clamp(23px,4vw,32px);margin:7px 0}
+.committee-banner p{margin:0;color:#e7eaff;font-weight:700}
+.committee-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:14px}
+.committee-card{padding:17px;border:1px solid #e2e5f4;border-radius:15px;background:linear-gradient(145deg,#fff,#f8f7ff);box-shadow:0 6px 18px rgba(35,45,110,.06);position:relative;overflow:hidden}
+.committee-card:before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#ff5ca8,#7957e8,#38c9e8,#ffd447)}
+.committee-lead{background:linear-gradient(145deg,#fff,#f1f3ff)}
+.committee-icon{font-size:25px;margin-bottom:7px}
+.committee-card h3{font-size:15px;line-height:1.45;color:#202b69;margin:0 0 12px}
+.committee-names{display:flex;flex-wrap:wrap;gap:7px}
+.committee-names span{display:inline-flex;align-items:center;padding:7px 10px;border-radius:30px;background:#eef0ff;color:#293b91;font-size:13px;font-weight:700;border:1px solid #e0e4ff}
+@media(max-width:600px){.committee-grid{grid-template-columns:1fr}.committee-card{padding:15px}.committee-banner{padding:21px 14px}}
+
 </style>
 
 <style>
@@ -848,6 +865,7 @@ footer {
         <a href="#teams">Teams & Squads</a>
         <a href="#fixtures">Fixtures</a>
         <a href="#points">Points Table</a>
+        <a href="#committee">🏛️ Committee</a>
         <a href="admin.html">🔐 Admin Login</a>
     </nav>
 <button id="languageToggle" class="language-toggle" type="button" aria-label="Change website language">मराठी</button>
@@ -955,6 +973,26 @@ footer {
     </section>
 
 
+
+    <section id="committee" class="committee-section">
+        <div class="committee-banner">
+            <div class="committee-kicker">BORANDA CRICKET CLUB · BPL 2027</div>
+            <h2>🏛️ आयोजन समिती</h2>
+            <p>एक गाव, एक मैदान, एकच जल्लोष!</p>
+        </div>
+        <div class="committee-grid">
+            <article class="committee-card committee-lead"><div class="committee-icon">👑</div><h3>अध्यक्ष (President)</h3><div class="committee-names"><span>मनोज डुकले</span></div></article>
+            <article class="committee-card committee-lead"><div class="committee-icon">🤝</div><h3>उपाध्यक्ष (Vice President)</h3><div class="committee-names"><span>प्रमोद गोवारी</span><span>सुभाष भोईर</span></div></article>
+            <article class="committee-card committee-lead"><div class="committee-icon">💰</div><h3>खजिनदार (Treasurer)</h3><div class="committee-names"><span>सुरज धापशी</span></div></article>
+            <article class="committee-card"><div class="committee-icon">🏟️</div><h3>मैदान समिती (Ground Committee)</h3><div class="committee-names"><span>संजन गोवारी</span><span>कुणाल गोवारी</span><span>योगेश गोवारी</span><span>दिपक धापशी</span><span>राकेश डुकले</span><span>दिलीप सुतार</span><span>हेमंत गोवारी</span><span>रोशन गोवारी</span></div></article>
+            <article class="committee-card"><div class="committee-icon">🩹</div><h3>आपत्कालीन समिती (Emergency &amp; First Aid Committee)</h3><div class="committee-names"><span>मयूर गोवारी</span><span>राकेश डुकले</span><span>रोशन गोवारी</span></div></article>
+            <article class="committee-card"><div class="committee-icon">🎗️</div><h3>देणगी समिती (Donation Committee)</h3><div class="committee-names"><span>संदिप भोईर</span><span>राहुल सुतार</span><span>आशिष गोवारी</span><span>रतीश गोवारी</span><span>सुभाष भोईर</span><span>संजन गोवारी</span><span>राहुल डुकले</span></div></article>
+            <article class="committee-card"><div class="committee-icon">🛡️</div><h3>सुरक्षा समिती (Security Committee)</h3><div class="committee-names"><span>संजन गोवारी</span><span>जिग्नेश बसवत</span><span>योगेश गोवारी</span><span>मयूर गोवारी</span></div></article>
+            <article class="committee-card"><div class="committee-icon">🙌</div><h3>स्वयंसेवक समिती (Volunteer Committee)</h3><div class="committee-names"><span>मयूर गोवारी</span><span>कुणाल गोवारी</span><span>मयूर सुतार</span><span>राहुल डुकले</span><span>दिपेश धापशी</span></div></article>
+            <article class="committee-card"><div class="committee-icon">🎁</div><h3>लकी ड्रॉ समिती (Lucky Draw Committee)</h3><div class="committee-names"><span>भारत धापशी</span><span>कल्पेश धापशी</span><span>प्रमोद गोवारी</span><span>अक्षय गोवारी</span><span>राहुल सुतार</span></div></article>
+            <article class="committee-card"><div class="committee-icon">👕</div><h3>जर्सी समिती (Jersey Committee)</h3><div class="committee-names"><span>राहुल सुतार</span><span>संदिप भोईर</span></div></article>
+        </div>
+    </section>
 
 </main>
 
