@@ -205,6 +205,7 @@ const fixtures=[
 [17,"Harsh 11","M.S. Strikers"],[18,"Mauli Panthers","Advocate Panther"],[19,"Devanshi 11","Aai Ekvira"],[20,"M.S. Strikers","Tanmay Fighter"],[21,"Advocate Panther","Harsh 11"]
 ];
 let current=null,history=[],unsubscribe=null,activeMatch=null,unsubscribeMatchList=null;
+function pushUndoSnapshot(state){const snapshot=JSON.parse(JSON.stringify(state));delete snapshot.undoStack;state.undoStack=[...(state.undoStack||[]),snapshot].slice(-50);}
 function refreshAvailableMatches(snapshot){
  const finished=new Set(snapshot.docs.filter(d=>d.data().finalSubmitted===true).map(d=>d.id.replace("match-","")));
  const select=$("matchSelect"),previous=select.value;
@@ -529,7 +530,7 @@ async function ball({runs=0,legal=true,wicket=false,extra=null,dismissedRole="st
  const striker=chosenPlayer("striker"), nonStriker=chosenPlayer("nonStriker"), bowler=chosenPlayer("bowler");
  if(!striker||!nonStriker||!bowler){alert("Select or manually enter the striker, non-striker and bowler before scoring.");return}
  if(striker===nonStriker){alert("Striker and non-striker must be different players.");return}
- history.push(JSON.parse(JSON.stringify(current)));
+ pushUndoSnapshot(current);history.push(JSON.parse(JSON.stringify(current)));
  current.runs+=runs;
  const bs=current.battingStats[striker]||(current.battingStats[striker]={runs:0,balls:0,fours:0,sixes:0});
  const bw=current.bowlingStats[bowler]||(current.bowlingStats[bowler]={runs:0,balls:0,wickets:0});
@@ -600,7 +601,7 @@ async function ball({runs=0,legal=true,wicket=false,extra=null,dismissedRole="st
 }
 async function beginSecondInnings(firstState=current){
  if(!firstState||firstState.innings!==1||firstState.status!=="completed"||!firstState.firstInnings)return;
- history.push(JSON.parse(JSON.stringify(firstState)));
+ pushUndoSnapshot(firstState);history.push(JSON.parse(JSON.stringify(firstState)));
  const first=firstState.firstInnings;
  const next={...firstState,innings:2,battingTeam:first.bowlingTeam,bowlingTeam:first.battingTeam,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},battingStats:{},bowlingStats:{},playerSetup:{},awaitingNextBowler:false,lastBowler:null,events:[],target:first.runs+1,status:"live",result:null,updatedAt:new Date().toISOString()};
  current=next;
@@ -658,7 +659,7 @@ $("applyScoreCorrection").onclick=async()=>{if(current?.finalSubmitted){alert("T
     !Number.isInteger(overs)||overs<0||overs>5||!Number.isInteger(balls)||balls<0||balls>5||
     (overs===5&&balls!==0)){alert("Enter valid score: runs 0–999, wickets 0–10, overs 0–5 and balls 0–5. At 5 overs, balls must be 0.");return}
  if(!confirm("Replace the main scoreboard with "+runs+"/"+wickets+" after "+overs+"."+balls+" overs? Individual player statistics will remain unchanged."))return;
- history.push(JSON.parse(JSON.stringify(current)));
+ pushUndoSnapshot(current);history.push(JSON.parse(JSON.stringify(current)));
  current.runs=runs;current.wickets=wickets;current.legalBalls=overs*6+balls;
  current.events=current.events||[];
  current.events.push({type:"manual-score-correction",runs,wickets,legalBalls:current.legalBalls,at:new Date().toISOString()});
@@ -673,11 +674,28 @@ $("applyScoreCorrection").onclick=async()=>{if(current?.finalSubmitted){alert("T
  } else {current.status="live";current.result=null}
  await save();
 };
-$("undo").onclick=async()=>{if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}if(!history.length){alert("Nothing to undo.");return}current=history.pop();await save()};
+$("undo").onclick=async()=>{
+ if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
+ if(!current){alert("No active match is loaded.");return;}
+ const stack=Array.isArray(current.undoStack)?current.undoStack:[];
+ if(!stack.length&&!history.length){alert("No saved ball is available to undo.");return;}
+ try{
+  if(stack.length){
+   const remaining=stack.slice(0,-1);
+   const previous=JSON.parse(JSON.stringify(stack[stack.length-1]));
+   previous.undoStack=remaining;
+   current=previous;
+  }else{current=history.pop();}
+  await save();
+  if(current.status==="live")setupPlayerSelectors(current);
+  showScore(current);
+  $("savedState").textContent="Last delivery undone and saved.";
+ }catch(err){alert("Undo failed: "+(err?.message||String(err)));$("savedState").textContent="Undo failed: "+(err?.message||String(err));}
+};
 $("endInnings").onclick=async()=>{if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
  if(!current||current.status!=="live")return;
  if(!confirm("End innings "+current.innings+"?"))return;
- history.push(JSON.parse(JSON.stringify(current)));
+ pushUndoSnapshot(current);history.push(JSON.parse(JSON.stringify(current)));
  current.status="completed";
  if(current.innings===1){
    current.firstInnings=snapshotInnings(current);
