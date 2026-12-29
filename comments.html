@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101747">
+<title>BPL 2027 | Live Comments</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5fa;color:#17213b;font-family:Arial,Helvetica,sans-serif}.top{background:linear-gradient(120deg,#101747,#293b86,#6042b8);color:#fff;padding:22px 16px;text-align:center}.top h1{font-size:clamp(22px,5vw,32px);margin:0 0 7px}.top p{margin:0;color:#e2e8ff}.wrap{max-width:760px;margin:22px auto;padding:0 14px}.panel{background:#fff;border-radius:16px;padding:18px;box-shadow:0 8px 28px rgba(22,35,75,.08);margin-bottom:16px}.panel h2{margin:0 0 14px;font-size:20px}.muted{color:#6d7891;font-size:13px}label{display:block;font-weight:800;margin-bottom:7px}input,textarea{width:100%;padding:12px;border:1px solid #cbd3e2;border-radius:10px;font:inherit}textarea{resize:vertical;min-height:100px}button,.back{border:0;border-radius:10px;padding:12px 17px;background:#253d91;color:white;font-weight:800;cursor:pointer;text-decoration:none;display:inline-block}button:disabled{opacity:.6;cursor:not-allowed}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.row input{flex:1;min-width:180px}.identity{background:#f1f4fb;border-radius:12px;padding:13px;margin-bottom:14px}.comment{padding:13px;border:1px solid #e1e6f0;border-radius:12px;background:#fff;overflow-wrap:anywhere}.meta{display:flex;justify-content:space-between;gap:10px;margin-bottom:7px;align-items:center}.meta strong{color:#172b63}.meta small{font-size:11px;color:#718096}.comments{display:grid;gap:10px;margin-top:14px}.status{margin:10px 0;color:#52617e;font-size:13px}.topnav{margin-top:14px}
+</style>
+</head>
+<body>
+<header class="top"><h1>💬 BPL LIVE COMMENTS</h1><p>Boranda Premiere League 2027 · एक गाव, एक मैदान, एकच जल्लोष!</p><div class="topnav"><a class="back" href="index.html">← Back to Homepage</a></div></header>
+<main class="wrap">
+<section class="panel">
+<h2>Join the Conversation</h2>
+<div id="identity" class="identity"><label for="name">Enter your name (one-time setup)</label><div class="row"><input id="name" maxlength="30" placeholder="Your name"><button id="saveName">Continue</button></div></div>
+<div id="composer" hidden><p><b>Commenting as <span id="author" style="color:#304bb0"></span></b></p><label for="message">Your comment</label><textarea id="message" maxlength="500" placeholder="Write your comment..."></textarea><div class="row" style="justify-content:space-between;margin-top:9px"><small class="muted">Maximum 500 characters. Be respectful.</small><button id="publish">Publish Comment</button></div></div>
+<div id="status" class="status">Connecting to live comments…</div>
+</section>
+<section class="panel"><h2>🗨️ Latest Comments</h2><div id="comments" class="comments"><p class="muted">Loading comments…</p></div></section>
+</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getFirestore,collection,onSnapshot,addDoc,serverTimestamp,query,orderBy,limit} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const config={apiKey:"AIzaSyD6tp2fe0v7cZBgZohMUJfeMj0VIWqmzVA",authDomain:"bpl-2027.firebaseapp.com",projectId:"bpl-2027",storageBucket:"bpl-2027.firebasestorage.app",messagingSenderId:"106370575923",appId:"1:106370575923:web:cf44e7d67f086b5bf97d46",measurementId:"G-LFYFD4F9YP"};
+const app=initializeApp(config,"BPLCommentsPage"),db=getFirestore(app);
+const $=id=>document.getElementById(id),identity=$("identity"),composer=$("composer"),status=$("status"),list=$("comments");
+const key="bplPublicCommentName";let visitorName="";
+try{visitorName=(localStorage.getItem(key)||"").trim();}catch(e){}
+function safe(v){return String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function useName(name){visitorName=String(name||"").trim().slice(0,30);if(!visitorName)return;try{localStorage.setItem(key,visitorName);}catch(e){}identity.hidden=true;composer.hidden=false;$("author").textContent=visitorName;}
+if(visitorName)useName(visitorName);
+$("saveName").addEventListener("click",()=>{const n=$("name").value.trim();if(!n){status.textContent="Please enter your name.";return;}useName(n);status.textContent="Your name is saved on this device. You can now comment.";});
+$("publish").addEventListener("click",async()=>{const message=$("message").value.trim();if(!visitorName){identity.hidden=false;status.textContent="Enter your name first.";return;}if(!message){status.textContent="Please write a comment.";return;}const btn=$("publish");btn.disabled=true;try{await addDoc(collection(db,"comments"),{name:visitorName,message,createdAt:serverTimestamp()});$("message").value="";status.textContent="Your comment has been published.";}catch(e){status.textContent="Unable to publish comment. Please try again.";console.error(e);}finally{btn.disabled=false;}});
+onSnapshot(query(collection(db,"comments"),orderBy("createdAt","desc"),limit(100)),snap=>{const rows=snap.docs.map(d=>d.data());if(!rows.length){list.innerHTML='<p class="muted">No comments yet. Be the first to comment!</p>';return;}list.innerHTML=rows.map(x=>'<article class="comment"><div class="meta"><strong>'+safe(x.name||"BPL Visitor")+'</strong><small>'+safe(x.createdAt?.toDate?x.createdAt.toDate().toLocaleString():"Just now")+'</small></div><div>'+safe(x.message||"")+'</div></article>').join("");status.textContent="Live comments connected.";},e=>{status.textContent="Comments are temporarily unavailable. Please refresh later.";console.error(e);});
+</script>
+</body>
+</html>
