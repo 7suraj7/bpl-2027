@@ -28,7 +28,7 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
 .reset-panel-copy{margin-bottom:12px}
 .reset-panel .danger{background:linear-gradient(100deg,#b91c35,#e04455);box-shadow:0 5px 14px #b91c3528}
 #resetStatus{display:block;margin-top:9px}
-</style>
+\n.striker-identification{background:linear-gradient(135deg,#fff8d9,#fff0b3)!important;border:2px solid #e6a900!important;box-shadow:0 0 0 2px rgba(255,190,0,.12),0 8px 20px rgba(196,139,0,.14)!important;position:relative;overflow:hidden}.striker-identification:before{content:"";position:absolute;inset:-60% auto -60% -45%;width:35%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);transform:skewX(-22deg);animation:strikerShine 3s ease-in-out infinite;pointer-events:none}.striker-identification-top{display:flex;justify-content:space-between;align-items:center;gap:6px}.striker-identification-top label{color:#815400;font-size:12px;font-weight:1000;letter-spacing:.4px}.on-strike-badge{display:inline-flex;align-items:center;gap:6px;background:#b51f32;color:#fff;padding:6px 9px;border-radius:30px;font-size:10px;font-weight:1000;letter-spacing:.5px;white-space:nowrap;box-shadow:0 3px 10px rgba(181,31,50,.22);animation:strikerBadgePulse 1.6s ease-in-out infinite}.strike-pulse{width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 0 rgba(255,255,255,.8);animation:strikerDotPulse 1.2s infinite}.striker-select{border:2px solid #d49a00!important;background:#fff!important;font-weight:900!important;color:#744700!important}.striker-hint{margin:7px 0 0;color:#865800;font-size:11px;font-weight:800}@keyframes strikerBadgePulse{50%{transform:scale(1.035);box-shadow:0 5px 16px rgba(181,31,50,.35)}}@keyframes strikerDotPulse{70%{box-shadow:0 0 0 7px rgba(255,255,255,0)}}@keyframes strikerShine{0%,35%{left:-45%}75%,100%{left:130%}}@media(prefers-reduced-motion:reduce){.striker-identification:before,.on-strike-badge,.strike-pulse{animation:none}}\n</style>
 </head>
 <body>
 <header><div><h1>🏏 BPL 2027 · Admin Control Room</h1><p>BORANDA PREMIERE LEAGUE · OFFICIAL SCORER PANEL</p></div><button id="logoutBtn" class="danger hidden">Sign out</button></header>
@@ -74,7 +74,7 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
 <p id="finalSubmitStatus" class="muted"></p>
 </div></div>
 <div class="grid" style="margin-top:16px">
-<div class="metric"><label>🏏 Striker</label><select id="strikerSelect"></select><label for="manualStriker">Or enter striker name manually</label><input id="manualStriker" placeholder="Type player name if not listed"></div>
+<div class="metric striker-identification"><div class="striker-identification-top"><label>🏏 STRIKER / ON STRIKE</label><span class="on-strike-badge"><span class="strike-pulse"></span> ON STRIKE</span></div><select id="strikerSelect" class="striker-select"></select><label for="manualStriker">Or enter striker name manually</label><input id="manualStriker" placeholder="Type player name if not listed"><p class="striker-hint">⚡ This highlighted player faces the next delivery.</p></div>
 <div class="metric"><label>Non-striker</label><select id="nonStrikerSelect"></select><label for="manualNonStriker">Or enter non-striker name manually</label><input id="manualNonStriker" placeholder="Type player name if not listed"></div>
 <div class="metric"><label>🎯 Current bowler</label><select id="bowlerSelect"></select><label for="manualBowler">Or enter bowler name manually</label><input id="manualBowler" placeholder="Type player name if not listed"></div>
 </div>
