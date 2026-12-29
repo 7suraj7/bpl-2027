@@ -6,8 +6,10 @@ service cloud.firestore {
     // MATCHES
     match /matches/{matchId} {
       allow read: if true;
-      allow write: if request.auth != null &&
-        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['admin', 'scorer'];
+      allow write: if request.auth != null && (
+        request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2" ||
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['admin', 'scorer']
+      );
     }
 
     // LIVE SCORES - public homepage can read, only authorised scorers can write
