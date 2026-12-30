@@ -39,6 +39,8 @@ label{font-size:12px;font-weight:800;display:block;margin:10px 0 5px}.row{displa
 </section>
 <section class="panel">
 <h2>🛠️ Season Team & Fixture Setup</h2>
+<p class="muted">Before preparing next year\’s data, download the sample Excel workbook. Fill its Teams, Players and Fixtures sheets, then use it when bulk Excel import is enabled.</p>
+<button id="downloadTemplate" type="button" class="gold">⬇️ Download Excel Sample Template (.xlsx)</button> <span id="templateStatus" class="muted" role="status"></span>
 <p class="muted">Create year-specific teams and fixtures. Players are stored in a shared directory and can be assigned to different teams in different years. This setup area does not alter the existing 2027 homepage or scorer.</p>
 <label for="setupYear">Choose season to configure</label><select id="setupYear"></select>
 <div class="grid" style="margin-top:14px">
@@ -70,6 +72,7 @@ label{font-size:12px;font-weight:800;display:block;margin:10px 0 5px}.row{displa
 </section>
 </div>
 </main>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
@@ -89,6 +92,35 @@ const teams=[
 ];
 const fixtures=[
 [1,"09:00 AM","Aai Ekvira","Tanmay Fighter"],[2,"10:00 AM","Harsh 11","Mauli Panthers"],[3,"11:00 AM","Devanshi 11","M.S. Strikers"],[4,"12:00 PM","Tanmay Fighter","Harsh 11"],[5,"01:30 PM","Advocate Panther","Aai Ekvira"],[6,"02:30 PM","Mauli Panthers","Devanshi 11"],[7,"03:30 PM","M.S. Strikers","Advocate Panther"],[8,"04:30 PM","Aai Ekvira","Mauli Panthers"],[9,"09:00 AM","Devanshi 11","Advocate Panther"],[10,"10:00 AM","Tanmay Fighter","Mauli Panthers"],[11,"11:00 AM","M.S. Strikers","Aai Ekvira"],[12,"12:00 PM","Harsh 11","Devanshi 11"],[13,"01:30 PM","Advocate Panther","Tanmay Fighter"],[14,"02:30 PM","Mauli Panthers","M.S. Strikers"],[15,"03:30 PM","Aai Ekvira","Harsh 11"],[16,"04:30 PM","Tanmay Fighter","Devanshi 11"],[17,"09:00 AM","Harsh 11","M.S. Strikers"],[18,"10:00 AM","Mauli Panthers","Advocate Panther"],[19,"11:00 AM","Devanshi 11","Aai Ekvira"],[20,"12:00 PM","M.S. Strikers","Tanmay Fighter"],[21,"01:00 PM","Advocate Panther","Harsh 11"]];
+$("downloadTemplate").addEventListener("click",()=>{
+ try{
+  if(!window.XLSX)throw new Error("Excel template library did not load. Check your internet connection and try again.");
+  const workbook=XLSX.utils.book_new();
+  const teamRows=[
+   ["TeamName","Owner","IconPlayer","ChoicePlayer"],
+   ["Example Warriors","Owner Name","Example Player 1","Example Player 2"],
+   ["Example Tigers","Owner Name","Example Player 3","Example Player 4"]
+  ];
+  const playerRows=[
+   ["PlayerName","TeamName"],
+   ["Example Player 1","Example Warriors"],
+   ["Example Player 2","Example Warriors"],
+   ["Example Player 3","Example Tigers"],
+   ["Example Player 4","Example Tigers"]
+  ];
+  const fixtureRows=[
+   ["MatchNumber","Time","TeamA","TeamB"],
+   [1,"09:00 AM","Example Warriors","Example Tigers"]
+  ];
+  [[teamRows,"Teams"],[playerRows,"Players"],[fixtureRows,"Fixtures"]].forEach(([rows,name])=>{
+   const sheet=XLSX.utils.aoa_to_sheet(rows);
+   sheet["!cols"]=rows[0].map((h,i)=>({wch:Math.max(16,...rows.slice(1).map(row=>String(row[i]||"").length+3))}));
+   XLSX.utils.book_append_sheet(workbook,sheet,name);
+  });
+  XLSX.writeFile(workbook,"BPL_Next_Season_Upload_Template.xlsx");
+  $("templateStatus").textContent="Sample Excel workbook downloaded. Replace the example rows with your season data.";
+ }catch(error){$("templateStatus").textContent="Download failed: "+error.message;}
+});
 function slug(s){return String(s).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,"")||"team";}
 function playerId(name){let h=2166136261;for(const ch of name){h^=ch.codePointAt(0);h=Math.imul(h,16777619)}return "p-"+(h>>>0).toString(16);}
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
