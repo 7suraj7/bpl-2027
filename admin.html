@@ -139,7 +139,7 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, addDoc, serverTimestamp, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, addDoc, serverTimestamp, getDocs, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
  apiKey: "AIzaSyD6tp2fe0v7cZBgZohMUJfeMj0VIWqmzVA",
@@ -174,7 +174,7 @@ function startAnnouncementListener(){
   announcementCount.textContent=items.length+" total";
   announcementList.innerHTML=items.length?items.map(item=>{
    const date=item.createdAt?.toDate?item.createdAt.toDate().toLocaleString():"Date pending";
-   return '<div style="padding:12px;margin:8px 0;border:1px solid #e5e8f3;border-radius:10px;background:#fbfcff"><div style="font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere">'+escapeAnnouncementText(item.message)+'</div><div class="row" style="margin-top:9px;align-items:center"><span class="muted">'+escapeAnnouncementText(date)+'</span><button type="button" class="danger delete-announcement" data-id="'+escapeAnnouncementText(item.id)+'" style="margin-left:auto;padding:8px 12px">🗑️ Delete</button></div></div>';
+   return '<div style="padding:12px;margin:8px 0;border:1px solid #e5e8f3;border-radius:10px;background:#fbfcff"><div style="font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere">'+escapeAnnouncementText(item.message)+'</div><div class="row" style="margin-top:9px;align-items:center"><span class="muted">'+escapeAnnouncementText(date)+'</span><button type="button" class="secondary edit-announcement" data-id="'+escapeAnnouncementText(item.id)+'" style="padding:8px 12px">✏️ Edit</button><button type="button" class="danger delete-announcement" data-id="'+escapeAnnouncementText(item.id)+'" style="padding:8px 12px">🗑️ Delete</button></div></div>';
   }).join(""):'<p class="muted">No announcements have been published yet.</p>';
  },err=>{
   clearTimeout(connectionTimer);
@@ -183,6 +183,21 @@ function startAnnouncementListener(){
  });
 }
 $("adminAnnouncementList").addEventListener("click",async e=>{
+ if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Admin access required.");return;}
+ const editBtn=e.target.closest(".edit-announcement");
+ if(editBtn){
+  const id=editBtn.dataset.id;
+  const current=editBtn.parentElement.parentElement.querySelector("div[style*='font-weight:700']")?.textContent||"";
+  const message=prompt("Edit announcement (maximum 300 characters):",current);
+  if(message===null)return;
+  const cleaned=message.trim();
+  if(!cleaned){alert("Announcement cannot be empty.");return;}
+  if(cleaned.length>300){alert("Announcement must be 300 characters or fewer.");return;}
+  editBtn.disabled=true;
+  try{await updateDoc(doc(db,"announcements",id),{message:cleaned});$("announcementStatus").textContent="Announcement updated successfully.";}
+  catch(err){editBtn.disabled=false;alert("Could not update announcement: "+err.message);}
+  return;
+ }
  const btn=e.target.closest(".delete-announcement");if(!btn)return;
  const id=btn.dataset.id;
  if(!confirm("Delete this announcement from the public BPL website?"))return;
