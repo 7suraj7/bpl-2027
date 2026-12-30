@@ -233,21 +233,66 @@ async function writeMatchDocument(matchNumber,state){
  delete data.undoStack;
  await setDoc(matchDoc(matchNumber),data);
 }
+function playoffWinner(match){
+ if(!match||match.finalSubmitted!==true||!match.firstInnings||Number(match.innings)!==2)return "";
+ const first=match.firstInnings,second=match;
+ if(Number(first.runs)===Number(second.runs))return "";
+ return Number(second.runs)>Number(first.runs)?second.battingTeam:first.battingTeam;
+}
+function leagueStandingsFromRecords(records){
+ const stats={};
+ Object.values(teamPlayers).forEach((_,i)=>{});
+ const teamNames=[...new Set(fixtures.flatMap(x=>[x[1],x[2]]))];
+ teamNames.forEach(name=>stats[name]={played:0,won:0,lost:0,tied:0,points:0,forRuns:0,forOvers:0,againstRuns:0,againstOvers:0});
+ records.filter(m=>m.finalSubmitted===true&&Number(m.matchNumber)>=1&&Number(m.matchNumber)<=21&&m.firstInnings&&Number(m.innings)===2).forEach(m=>{
+  const f=m.firstInnings,s=m;
+  if(!stats[f.battingTeam]||!stats[s.battingTeam])return;
+  const x=stats[f.battingTeam],y=stats[s.battingTeam];
+  x.played++;y.played++;
+  const overs1=Number(f.legalBalls||0)>=30||Number(f.wickets||0)>=10?5:Number(f.legalBalls||0)/6;
+  const overs2=Number(s.legalBalls||0)>=30||Number(s.wickets||0)>=10?5:Number(s.legalBalls||0)/6;
+  x.forRuns+=Number(f.runs||0);x.forOvers+=overs1;x.againstRuns+=Number(s.runs||0);x.againstOvers+=overs2;
+  y.forRuns+=Number(s.runs||0);y.forOvers+=overs2;y.againstRuns+=Number(f.runs||0);y.againstOvers+=overs1;
+  if(Number(f.runs)===Number(s.runs)){x.tied++;y.tied++;x.points++;y.points++;}
+  else{const win=Number(f.runs)>Number(s.runs)?f.battingTeam:s.battingTeam;const lose=win===f.battingTeam?s.battingTeam:f.battingTeam;stats[win].won++;stats[win].points+=2;stats[lose].lost++;}
+ });
+ return teamNames.map(name=>{const s=stats[name],nrr=(s.forOvers?s.forRuns/s.forOvers:0)-(s.againstOvers?s.againstRuns/s.againstOvers:0);return{name,...s,nrr};}).sort((x,y)=>y.points-x.points||y.nrr-x.nrr||y.won-x.won||x.name.localeCompare(y.name));
+}
+let availableFixtures=fixtures.slice();
+function buildAvailableFixtures(records){
+ const matches=new Map(records.map(m=>[Number(m.matchNumber),m]));
+ const leagueDone=fixtures.every(([n])=>matches.get(n)?.finalSubmitted===true);
+ const out=fixtures.filter(([n])=>matches.get(n)?.finalSubmitted!==true);
+ if(!leagueDone)return out;
+ const table=leagueStandingsFromRecords(records),q1=matches.get(22),elim=matches.get(23),q2=matches.get(24);
+ const firstFour=table.slice(0,4);
+ if(firstFour.length===4){
+  if(!q1?.finalSubmitted)out.push([22,firstFour[0].name,firstFour[1].name,"Qualifier 1"]);
+  if(!elim?.finalSubmitted)out.push([23,firstFour[2].name,firstFour[3].name,"Eliminator"]);
+  const q1Loser=q1?.finalSubmitted?([q1.teamA,q1.teamB].find(t=>t!==playoffWinner(q1))||""): "";
+  const elimWinner=playoffWinner(elim);
+  if(q1Loser&&elimWinner&&!q2?.finalSubmitted)out.push([24,q1Loser,elimWinner,"Qualifier 2"]);
+  const q1Winner=playoffWinner(q1),q2Winner=playoffWinner(q2);
+  if(q1Winner&&q2Winner&&!matches.get(25)?.finalSubmitted)out.push([25,q1Winner,q2Winner,"Final"]);
+ }
+ return out;
+}
 function refreshAvailableMatches(snapshot){
- const finished=new Set(snapshot.docs.filter(d=>d.data().finalSubmitted===true).map(d=>d.id.replace("match-","")));
+ const records=snapshot.docs.map(d=>d.data());
+ availableFixtures=buildAvailableFixtures(records);
  const select=$("matchSelect"),previous=select.value;
  const savedMatch=localStorage.getItem("bplAdminLastMatch")||"";
- const available=fixtures.filter(([n])=>!finished.has(String(n)));
  select.innerHTML="";
- if(!available.length){
-  const option=document.createElement("option");option.value="";option.textContent="All matches have been finally submitted";select.append(option);
+ if(!availableFixtures.length){
+  const option=document.createElement("option");option.value="";option.textContent="All tournament matches have been finally submitted";select.append(option);
   current=null;activeMatch=null;if(unsubscribe){unsubscribe();unsubscribe=null;}showScore({});
   return;
  }
- available.forEach(([n,a,b])=>{const option=document.createElement("option");option.value=String(n);option.textContent="Match "+n+" — "+a+" vs "+b;select.append(option)});
- const next=available.some(([n])=>String(n)===previous)?previous:(available.some(([n])=>String(n)===savedMatch)?savedMatch:String(available[0][0]));
+ availableFixtures.forEach(([n,a,b,stage])=>{const option=document.createElement("option");option.value=String(n);option.textContent=(stage?stage+" · ":"")+"Match "+n+" — "+a+" vs "+b;select.append(option)});
+ const next=availableFixtures.some(([n])=>String(n)===previous)?previous:(availableFixtures.some(([n])=>String(n)===savedMatch)?savedMatch:String(availableFixtures[0][0]));
  select.value=next;
  localStorage.setItem("bplAdminLastMatch",next);
+ updateTossTeams();
  if(activeMatch!==next)attachLive();
 }
 let adminReportMatches=[];
@@ -503,7 +548,11 @@ $("finalSubmitBtn").onclick=async()=>{
  if(!confirm("FINAL SUBMISSION\n"+a.battingTeam+": "+a.runs+"/"+a.wickets+"\n"+b.battingTeam+": "+b.runs+"/"+b.wickets+"\n"+result+"\n\nSubmit and lock this match?"))return;
  try{
   current.result=result;current.finalSubmitted=true;current.finalSubmittedAt=new Date().toISOString();current.finalSubmittedBy=auth.currentUser.uid;
-  await save();alert("Final result submitted. Public points table and NRR will update.");
+  await save();
+  if(Number(current.matchNumber)===25){
+   await setDoc(doc(db,"seasons","2027"),{year:2027,name:"Boranda Premiere League",status:"completed",completedAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
+  }
+  alert("Final result submitted. Tournament standings and playoff progression will update.");
  }catch(err){current.finalSubmitted=false;alert("Submission failed: "+err.message);}
 };
 function attachLive(){
@@ -567,7 +616,7 @@ $("resetEverythingBtn").onclick=async()=>{
 };
 
 function updateTossTeams(){
- const fixture=fixtures.find(x=>String(x[0])===$("matchSelect").value);
+ const fixture=availableFixtures.find(x=>String(x[0])===$("matchSelect").value);
  const el=$("tossWinner");el.innerHTML='<option value="">Select toss-winning team</option>';
  if(fixture){[fixture[1],fixture[2]].forEach(team=>{const o=document.createElement("option");o.value=team;o.textContent=team;el.append(o)})}
 }
@@ -575,7 +624,7 @@ $("matchSelect").onchange=()=>{localStorage.setItem("bplAdminLastMatch",$("match
 updateTossTeams();
 $("startMatch").onclick=async()=>{if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
  if(current&&String(current.matchNumber)===String($("matchSelect").value)&&current.status&&!allowMatchReset){alert("This match has already been started. Use the separate RESET MATCH button if you need to restart it.");return;}
- const [n,a,b]=fixtures.find(x=>String(x[0])===$("matchSelect").value);
+ const selectedFixture=availableFixtures.find(x=>String(x[0])===$("matchSelect").value);if(!selectedFixture){alert("This playoff match is not available yet. Complete the previous stage first.");return;}const [n,a,b]=selectedFixture;
  const tossWinner=$("tossWinner").value,decision=$("tossDecision").value;
  if(!tossWinner||!decision){alert("Please select the toss-winning team and whether they chose to bat or bowl.");return}
  const other=tossWinner===a?b:a;
