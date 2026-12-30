@@ -73,7 +73,7 @@ label{font-size:12px;font-weight:800;display:block;margin:10px 0 5px}.row{displa
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,collection,doc,getDocs,getDoc,setDoc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,collection,doc,getDocs,getDoc,setDoc,writeBatch,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyD6tp2fe0v7cZBgZohMUJfeMj0VIWqmzVA",authDomain:"bpl-2027.firebaseapp.com",projectId:"bpl-2027",storageBucket:"bpl-2027.firebasestorage.app",messagingSenderId:"106370575923",appId:"1:106370575923:web:cf44e7d67f086b5bf97d46",measurementId:"G-LFYFD4F9YP"};
 const ADMIN_UID="cFqMxBSSGBfSDAG5Yu4iwUgFJpK2";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
@@ -226,8 +226,12 @@ $("createSeason").onclick=async()=>{
  const year=String($("newYear").value).trim(),yearNumber=Number(year),name=$("newName").value.trim(),overs=Number($("newOvers").value);
  $("createStatus").textContent="Creating season…";
  try{await requireAdmin();if(!Number.isInteger(yearNumber)||yearNumber<2027||yearNumber>2100)throw new Error("Enter a valid league year between 2027 and 2100.");if(!name)throw new Error("Enter a league name.");if(!Number.isInteger(overs)||overs<1||overs>50)throw new Error("Overs must be between 1 and 50.");
- const ref=doc(db,"seasons",year);if((await getDoc(ref)).exists())throw new Error("BPL "+year+" already exists. Existing season data was not changed.");
- await setDoc(ref,{year:Number(year),name,status:"upcoming",oversPerInnings:overs,teamCount:0,fixtureCount:0,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
+ const ref=doc(db,"seasons",year);
+ await runTransaction(db,async(transaction)=>{
+  const existing=await transaction.get(ref);
+  if(existing.exists())throw new Error("BPL "+year+" already exists. Existing season data was not changed.");
+  transaction.set(ref,{year:Number(year),name,status:"upcoming",oversPerInnings:overs,teamCount:0,fixtureCount:0,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
+ });
  $("createStatus").textContent="BPL "+year+" created. Existing seasons were not changed.";await refreshSeasons();
  }catch(e){$("createStatus").textContent="Create failed: "+e.message}
 };
