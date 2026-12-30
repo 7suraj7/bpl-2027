@@ -89,7 +89,7 @@ const teams=[
 ];
 const fixtures=[
 [1,"09:00 AM","Aai Ekvira","Tanmay Fighter"],[2,"10:00 AM","Harsh 11","Mauli Panthers"],[3,"11:00 AM","Devanshi 11","M.S. Strikers"],[4,"12:00 PM","Tanmay Fighter","Harsh 11"],[5,"01:30 PM","Advocate Panther","Aai Ekvira"],[6,"02:30 PM","Mauli Panthers","Devanshi 11"],[7,"03:30 PM","M.S. Strikers","Advocate Panther"],[8,"04:30 PM","Aai Ekvira","Mauli Panthers"],[9,"09:00 AM","Devanshi 11","Advocate Panther"],[10,"10:00 AM","Tanmay Fighter","Mauli Panthers"],[11,"11:00 AM","M.S. Strikers","Aai Ekvira"],[12,"12:00 PM","Harsh 11","Devanshi 11"],[13,"01:30 PM","Advocate Panther","Tanmay Fighter"],[14,"02:30 PM","Mauli Panthers","M.S. Strikers"],[15,"03:30 PM","Aai Ekvira","Harsh 11"],[16,"04:30 PM","Tanmay Fighter","Devanshi 11"],[17,"09:00 AM","Harsh 11","M.S. Strikers"],[18,"10:00 AM","Mauli Panthers","Advocate Panther"],[19,"11:00 AM","Devanshi 11","Aai Ekvira"],[20,"12:00 PM","M.S. Strikers","Tanmay Fighter"],[21,"01:00 PM","Advocate Panther","Harsh 11"]];
-function slug(s){return String(s).normalize("NFKC").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"team";}
+function slug(s){return String(s).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,"")||"team";}
 function playerId(name){let h=2166136261;for(const ch of name){h^=ch.codePointAt(0);h=Math.imul(h,16777619)}return "p-"+(h>>>0).toString(16);}
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
