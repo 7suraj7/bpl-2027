@@ -1634,12 +1634,39 @@ function statRows(stats, type, currentName="", otherName="") {
   const label=safeText(currentName)+' <strong class="current-player-star">*</strong>';
   return '<div class="public-player-row"><b>'+label+'</b><span>'+oversText(s.balls)+' ov · '+Number(s.runs||0)+' runs · '+Number(s.wickets||0)+' wkts</span></div>';
 }
+function dismissalPlayerName(e){
+ if(!e||e.wicket!==true)return "";
+ if(e.dismissedBatter||e.playerOut)return String(e.dismissedBatter||e.playerOut).trim();
+ if(e.dismissedRole==="nonStriker")return String(e.nonStriker||"").trim();
+ if(e.dismissedRole==="striker")return String(e.striker||"").trim();
+ return "";
+}
 function renderBattingTable(stats, dismissedPlayers=[], dismissalByPlayer=new Map()){
- const dismissed=new Set(dismissedPlayers||[]);
+ const normalizeName=name=>String(name||"").trim().toLocaleLowerCase();
+ const dismissed=new Set((dismissedPlayers||[]).map(normalizeName));
+ const eventMap=new Map();
+ if(dismissalByPlayer&&typeof dismissalByPlayer.forEach==="function"){
+  dismissalByPlayer.forEach((event,name)=>eventMap.set(normalizeName(name),event));
+ }
  const rows=Object.entries(stats||{});
  if(!rows.length)return '<div class="no-stats">No batting details recorded yet.</div>';
+ const dismissalText=name=>{
+  const e=eventMap.get(normalizeName(name));
+  if(!e)return "OUT";
+  const type=String(e.dismissalType||(e.runOut?"run out":"bowled")).trim().toLowerCase();
+  const bowler=e.bowler?" b "+safeText(e.bowler):"";
+  const fielder=e.dismissalFielder?safeText(e.dismissalFielder):"";
+  if(type==="caught"||type==="c")return "c "+(fielder||"fielder")+bowler;
+  if(type==="stumped"||type==="st")return "st "+(fielder||"keeper")+bowler;
+  if(type==="run out"||type==="runout")return "run out"+(fielder?" ("+fielder+")":"");
+  if(type==="lbw")return "lbw"+bowler;
+  if(type==="hit wicket")return "hit wicket"+bowler;
+  if(type==="obstructing the field")return "obstructing the field";
+  if(type==="retired hurt")return "retired hurt";
+  return "b "+safeText(e.bowler||"");
+ };
  return '<table class="score-table"><thead><tr><th>Batter</th><th>Dismissal</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead><tbody>'+
- rows.map(([name,v])=>'<tr><td><b>'+safeText(name)+'</b></td><td>'+(dismissed.has(name)?(()=>{const e=dismissalByPlayer.get(name);if(!e)return 'OUT';const t=e.dismissalType||(e.runOut?'run out':'bowled'),b=e.bowler?' b '+safeText(e.bowler):'',f=e.dismissalFielder?safeText(e.dismissalFielder):'';if(t==='caught')return 'c '+(f||'fielder')+b;if(t==='stumped')return 'st '+(f||'keeper')+b;if(t==='run out')return 'run out'+(f?' ('+f+')':'');if(t==='lbw')return 'lbw'+b;if(t==='hit wicket')return 'hit wicket'+b;if(t==='obstructing the field')return 'obstructing the field';return 'b '+safeText(e.bowler||'');})():'NOT OUT')+'</td><td>'+Number(v.runs||0)+'</td><td>'+Number(v.balls||0)+'</td><td>'+Number(v.fours||0)+'</td><td>'+Number(v.sixes||0)+'</td><td>'+(Number(v.balls||0)?(Number(v.runs||0)*100/Number(v.balls||0)).toFixed(2):'—')+'</td></tr>').join("")+
+ rows.map(([name,v])=>'<tr><td><b>'+safeText(name)+'</b></td><td>'+(dismissed.has(normalizeName(name))?dismissalText(name):'NOT OUT')+'</td><td>'+Number(v.runs||0)+'</td><td>'+Number(v.balls||0)+'</td><td>'+Number(v.fours||0)+'</td><td>'+Number(v.sixes||0)+'</td><td>'+(Number(v.balls||0)?(Number(v.runs||0)*100/Number(v.balls||0)).toFixed(2):'—')+'</td></tr>').join("")+
  '</tbody></table>';
 }
 function renderBowlingTable(stats){
@@ -1864,15 +1891,16 @@ function renderLiveMatches(records) {
   const first=s.firstInnings||null;
   const second=(Number(s.innings)===2)?{
    battingTeam:s.battingTeam,bowlingTeam:s.bowlingTeam,runs:s.runs,wickets:s.wickets,
-   legalBalls:s.legalBalls,extras:s.extras||{},battingStats:s.battingStats||{},bowlingStats:s.bowlingStats||{}
+   legalBalls:s.legalBalls,extras:s.extras||{},battingStats:s.battingStats||{},bowlingStats:s.bowlingStats||{},
+   events:s.events||[],dismissedPlayers:s.dismissedPlayers||[]
   }:null;
   const firstSummary=second&&first?'<div class="public-first-innings"><strong>1ST INNINGS SUMMARY</strong><br>'+safeText(first.battingTeam)+' scored <b>'+Number(first.runs||0)+'/'+Number(first.wickets||0)+'</b> in '+oversText(first.legalBalls)+' overs. <b>Target: '+Number(s.target||Number(first.runs||0)+1)+' runs.</b></div>':'';
   const firstInningsDetails=first?'<details class="public-innings-details"><summary>📋 VIEW FULL 1ST INNINGS SCORECARD</summary>'+inningsScorecard("1ST INNINGS",first)+'</details>':'';
   const target=Number(s.target||0),runsNeeded=Math.max(0,target-Number(s.runs||0)),ballsRemaining=Math.max(0,30-Number(s.legalBalls||0));
   const chaseSummary=second&&target?'<div class="public-chase-summary"><div class="public-chase-stat"><b>'+runsNeeded+'</b><span>RUNS REQUIRED</span></div><div class="public-chase-stat"><b>'+ballsRemaining+'</b><span>BALLS REMAINING</span></div><div class="public-chase-note">'+(runsNeeded===0?'🎉 Target reached!':ballsRemaining===0?'⏱️ Overs completed': 'Chasing '+target+' runs')+'</div></div>':'';
-  const liveDismissalEvents=eventList.filter(e=>e.wicket===true&&(e.dismissedRole==="striker"||e.dismissedRole==="nonStriker"));
-  const liveDismissed=[...new Set([...(s.dismissedPlayers||[]),...liveDismissalEvents.map(e=>e.dismissedRole==="nonStriker"?e.nonStriker:e.striker).filter(Boolean)])];
-  const liveDismissalByPlayer=new Map(liveDismissalEvents.map(e=>[e.dismissedRole==="nonStriker"?e.nonStriker:e.striker,e]));
+  const liveDismissalEvents=eventList.filter(e=>e&&e.wicket===true);
+  const liveDismissed=[...new Set([...(s.dismissedPlayers||[]),...liveDismissalEvents.map(dismissalPlayerName).filter(Boolean)])];
+  const liveDismissalByPlayer=new Map(liveDismissalEvents.map(e=>[dismissalPlayerName(e),e]).filter(([name])=>!!name));
   const liveDetails=isLive?'<p class="muted">Current innings extras: '+extraTotal+'</p><div class="public-scorecards"><div><h4>Current Batters</h4>'+statRows(s.battingStats,"bat",striker,nonStriker)+'</div><div><h4>Current Bowler</h4>'+statRows(s.bowlingStats,"bowl",bowler)+'</div></div><p class="muted" style="font-size:11px;margin-top:4px">* Striker</p><div class="completed-scorecard"><h4>All Batters Summary</h4>'+renderBattingTable(s.battingStats,liveDismissed,liveDismissalByPlayer)+'<h4>Bowling Summary · All Bowlers</h4>'+renderBowlingTable(s.bowlingStats)+'</div>':'';
   const completedDetails="";
   const result=s.result?'<div class="public-result">🏆 '+safeText(s.result)+'</div>':'';
