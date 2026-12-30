@@ -823,7 +823,8 @@ async function ballUnlocked({runs=0,batterRuns=null,legal=true,wicket=false,runO
  else if(!extra)bw.runs+=runs;
  if(wicket){
   current.wickets=Math.min(10,current.wickets+1);
-  if(!runOut)bw.wickets++;
+  // Obstructing the field is a team wicket, but it is not credited to the bowler.
+  if(!runOut&&dismissalType!=="obstructing the field")bw.wickets++;
   current.dismissedPlayers=current.dismissedPlayers||[];
   const dismissedPlayer=dismissedRole==="striker"?striker:nonStriker;
   if(!current.dismissedPlayers.includes(dismissedPlayer))current.dismissedPlayers.push(dismissedPlayer);
