@@ -1653,8 +1653,8 @@ function inningsScorecard(title,inn){
  if(!inn)return '';
  const extras=inn.extras||{};
  const extraTotal=Object.values(extras).reduce((sum,n)=>sum+Number(n||0),0);
- const dismissalEvents=Array.isArray(inn.events)?inn.events.filter(e=>e.wicket):[];
- const dismissed=dismissalEvents.length?dismissalEvents.map(e=>e.dismissedRole==="nonStriker"?e.nonStriker:e.striker).filter(Boolean):(Array.isArray(inn.events)?[]:(inn.dismissedPlayers||[]));
+ const dismissalEvents=Array.isArray(inn.events)?inn.events.filter(e=>e.wicket===true&&(e.dismissedRole==="striker"||e.dismissedRole==="nonStriker")):[];
+ const dismissed=dismissalEvents.length?dismissalEvents.map(e=>e.dismissedRole==="nonStriker"?e.nonStriker:e.striker).filter(Boolean):(!Array.isArray(inn.events)?(inn.dismissedPlayers||[]):[]);
  return '<section class="completed-scorecard"><div class="innings-heading"><span>'+safeText(title)+' · '+safeText(inn.battingTeam||"")+'</span><strong>'+Number(inn.runs||0)+'/'+Number(inn.wickets||0)+' ('+oversText(inn.legalBalls)+' ov)</strong></div>'+
  '<div class="public-scorecards"><div><h4>Batting</h4>'+renderBattingTable(inn.battingStats,dismissed)+'</div><div><h4>Bowling · '+safeText(inn.bowlingTeam||"")+'</h4>'+renderBowlingTable(inn.bowlingStats)+'</div></div>'+
  '<div class="innings-extra">Extras: '+extraTotal+' · Wides '+Number(extras.wide||0)+' · No-balls '+Number(extras.noBall||0)+' · Byes '+Number(extras.bye||0)+' · Leg-byes '+Number(extras.legBye||0)+'</div></section>';
