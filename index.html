@@ -915,14 +915,6 @@ button.alt::after { display:none !important; }
 #live .tv-last-over{margin:12px 12px 0;padding:10px 12px;border-radius:10px;background:#17233e;border:1px solid rgba(255,255,255,.10)}
 #live .tv-last-over-title{font-size:9px;letter-spacing:1.1px;color:#aebcda;font-weight:1000;margin-bottom:8px}
 #live .tv-ball-list{display:flex;gap:7px;flex-wrap:wrap}
-#live .tv-history-over{border-top:1px solid rgba(255,255,255,.12);padding:8px 0}
-#live .tv-history-over-title{display:block;color:#f5c75e;font-size:11px;letter-spacing:.7px;margin-bottom:6px}
-#live .tv-history-deliveries{display:grid;gap:6px}
-#live .tv-history-delivery{display:grid;grid-template-columns:44px auto minmax(0,1fr);align-items:center;gap:8px;font-size:11px;color:#fff}
-#live .tv-history-delivery>b{color:#c8d4ee;font-variant-numeric:tabular-nums}
-#live .tv-history-detail{color:#c1cce3;overflow-wrap:anywhere}
-#live .tv-history-delivery .tv-ball{min-width:38px;text-align:center;padding:4px 7px;font-size:10px}
-
 #live .tv-ball{
   min-width:29px;height:29px;padding:0 7px;border-radius:50%;
   display:inline-flex;align-items:center;justify-content:center;
@@ -1925,22 +1917,14 @@ function renderLiveMatches(records) {
   const ballsFaced=Math.max(0,Number(s.legalBalls||0));
   const currentRunRate=ballsFaced>0?(Number(s.runs||0)/(ballsFaced/6)).toFixed(2):"0.00";
   const requiredRunRate=second&&ballsRemaining>0?(runsNeeded/(ballsRemaining/6)).toFixed(2):"—";
-  let historyLegalBalls=0,lastHistoryOver=-1,historyHtml="";
-  eventList.forEach(ev=>{
-    const overNo=Math.floor(historyLegalBalls/6)+1,ballNo=(historyLegalBalls%6)+1;
-    if(overNo!==lastHistoryOver){if(lastHistoryOver!==-1)historyHtml+="</div></div>";historyHtml+='<div class="tv-history-over"><b class="tv-history-over-title">OVER '+overNo+'</b><div class="tv-history-deliveries">';lastHistoryOver=overNo;}
-    let label=ev.wicket?"WICKET":ev.extra==="wide"?"WIDE":ev.extra==="noBall"?"NO BALL":ev.extra==="bye"?"BYE":ev.extra==="legBye"?"LEG-BYE":String(Number(ev.runs||0))+" RUN";
-    if(ev.extra&&Number(ev.runs||0)>1)label+=" (TOTAL "+Number(ev.runs||0)+")";
+  const recentBalls=eventList.slice(-6).map(ev=>{
+    let label=ev.wicket?"W":ev.extra==="wide"?"WD":ev.extra==="noBall"?"NB":ev.extra==="bye"?"B":ev.extra==="legBye"?"LB":String(Number(ev.runs||0));
+    if(ev.extra&&Number(ev.runs||0)>1)label+="+"+(Number(ev.runs||0)-1);
     const kind=ev.wicket?"wicket":ev.extra?"extra":Number(ev.runs)===6?"six":Number(ev.runs)===4?"boundary":"";
-    const deliveryNo=overNo+"."+ballNo+(ev.legal===false?"*":"");
-    const dismissal=ev.wicket&&ev.dismissalType?" · "+String(ev.dismissalType).toUpperCase():"";
-    const fielder=ev.wicket&&ev.dismissalFielder?" ("+ev.dismissalFielder+")":"";
-    historyHtml+='<div class="tv-history-delivery"><b>'+deliveryNo+'</b><span class="tv-ball '+kind+'">'+safeText(label)+'</span><span class="tv-history-detail">'+safeText((ev.striker||"—")+" vs "+(ev.bowler||"—")+dismissal+fielder)+'</span></div>';
-    if(ev.legal!==false)historyLegalBalls++;
-  });
-  if(lastHistoryOver!==-1)historyHtml+="</div></div>";
+    return '<span class="tv-ball '+kind+'">'+safeText(label)+'</span>';
+  }).join("");
   const tvMetrics='<div class="tv-score-metrics"><div class="tv-score-metric"><b>'+currentRunRate+'</b><span>CRR</span></div><div class="tv-score-metric"><b>'+requiredRunRate+'</b><span>RRR</span></div><div class="tv-score-metric"><b>'+oversText(s.legalBalls)+'</b><span>OVERS</span></div><div class="tv-score-metric"><b>'+Number(s.wickets||0)+'/10</b><span>WICKETS</span></div></div>';
-  const tvLastOver='<div class="tv-last-over"><div class="tv-last-over-title">BALL-BY-BALL HISTORY</div>'+(historyHtml||'<span class="muted">No deliveries recorded yet.</span>')+'</div>';
+  const tvLastOver=recentBalls?'<div class="tv-last-over"><div class="tv-last-over-title">RECENT BALLS</div><div class="tv-ball-list">'+recentBalls+'</div></div>':'';
   return '<article class="public-live-card">'+
    '<div class="public-live-top"><span class="public-live-badge '+(isLive?'is-live':'is-done')+'">'+(isLive?'● LIVE':'✓ COMPLETED')+'</span><span class="muted">MATCH '+safeText(s.matchNumber||"")+'</span></div>'+
    '<h3>'+safeText(s.teamA||"Team A")+' <small>VS</small> '+safeText(s.teamB||"Team B")+'</h3>'+
