@@ -396,8 +396,6 @@ function watchAvailableMatches(){
 }
 function showScore(s){
  $("runs").textContent=s.runs??0;$("wickets").textContent=s.wickets??0;
- if($("correctRunDelta"))$("correctRunDelta").value=0;
- if($("correctionReason"))$("correctionReason").value="";
  if($("scoreAdjustmentStatus"))$("scoreAdjustmentStatus").textContent="Recorded team-run adjustment: "+(Number(s.scoreAdjustment||0)>0?"+":"")+Number(s.scoreAdjustment||0)+" runs.";
  $("overs").textContent=(Math.floor((s.legalBalls??0)/6))+"."+((s.legalBalls??0)%6);
  $("inningsLabel").textContent=s.isSuperOver?((s.status==="live"?"SUPER OVER "+(s.superOver?.round||1)+" · LIVE":"SUPER OVER "+(s.superOver?.round||1)+" · "+(s.status||"Not started"))+" · INNINGS "+s.innings):(s.status==="live"?"LIVE · INNINGS "+s.innings:"STATUS · "+(s.status||"Not started"));
@@ -905,6 +903,8 @@ $("applyScoreCorrection").onclick=async()=>{
  try{
   await save();
   $("scoreAdjustmentStatus").textContent="Saved. Current total: "+current.runs+"/"+current.wickets+"; cumulative manual adjustment: "+(current.scoreAdjustment>0?"+":"")+current.scoreAdjustment+".";
+  $("correctRunDelta").value=0;
+  $("correctionReason").value="";
  }catch(err){alert("Correction could not be saved: "+(err?.message||String(err)));}
 };
 $("undo").onclick=async()=>{
