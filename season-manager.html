@@ -73,7 +73,7 @@ label{font-size:12px;font-weight:800;display:block;margin:10px 0 5px}.row{displa
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,collection,doc,getDocs,getDoc,setDoc,writeBatch,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,collection,doc,getDocs,getDoc,setDoc,writeBatch,runTransaction,serverTimestamp,increment} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyD6tp2fe0v7cZBgZohMUJfeMj0VIWqmzVA",authDomain:"bpl-2027.firebaseapp.com",projectId:"bpl-2027",storageBucket:"bpl-2027.firebasestorage.app",messagingSenderId:"106370575923",appId:"1:106370575923:web:cf44e7d67f086b5bf97d46",measurementId:"G-LFYFD4F9YP"};
 const ADMIN_UID="cFqMxBSSGBfSDAG5Yu4iwUgFJpK2";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
@@ -163,7 +163,7 @@ $("saveTeam").onclick=async()=>{
  const batch=writeBatch(db);
  batch.set(doc(db,"seasons",year,"teams",teamId),{name,owner,icon,choice,playerIds:ids,playerNames:players,updatedAt:serverTimestamp()});
  players.forEach((player,i)=>batch.set(doc(db,"players",ids[i]),{name:player,updatedAt:serverTimestamp()},{merge:true}));
- batch.set(doc(db,"seasons",year),{teamCount:existing.size+(existing.docs.some(d=>d.id===teamId)?0:1),updatedAt:serverTimestamp()},{merge:true});
+ if(!existingTeam)batch.set(doc(db,"seasons",year),{teamCount:increment(1),updatedAt:serverTimestamp()},{merge:true});
  await batch.commit();$("teamStatus").textContent="Saved "+name+" and "+players.length+" squad players in BPL "+year+".";await loadSeasonSetup();
  }catch(e){$("teamStatus").textContent="Save failed: "+e.message;}
 };
@@ -192,10 +192,9 @@ $("saveFixture").onclick=async()=>{
   }
   await requireEditableSeason(year);
   if($("setupYear").value!==year)throw new Error("The selected season changed. Please review the fixture and save again.");
-  const fixtureCount=allFixtures.size+(existingFixture.exists()?0:1);
   const batch=writeBatch(db);
   batch.set(fixtureRef,{matchNumber:n,time,teamA,teamB,updatedAt:serverTimestamp()});
-  batch.set(doc(db,"seasons",year),{fixtureCount,updatedAt:serverTimestamp()},{merge:true});
+  if(!existingFixture.exists())batch.set(doc(db,"seasons",year),{fixtureCount:increment(1),updatedAt:serverTimestamp()},{merge:true});
   await batch.commit();
   if($("setupYear").value===year){
    $("fixtureStatus").textContent="Saved Match "+n+" in BPL "+year+".";
