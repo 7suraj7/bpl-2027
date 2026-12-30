@@ -1872,9 +1872,20 @@ function renderLiveMatches(records) {
  }).join("");
 }
 let lastCompletedSignature="";
+let lastVisibleLiveSignature="";
 onSnapshot(collection(publicDb,"liveScores"), snap => {
   const records=snap.docs.map(d=>d.data());
-  renderLiveMatches(records);
+  const ordered=[...records].sort((a,b)=>{
+    const liveA=a.status==="live"?1:0,liveB=b.status==="live"?1:0;
+    if(liveA!==liveB)return liveB-liveA;
+    return String(b.updatedAt||"").localeCompare(String(a.updatedAt||""));
+  });
+  const visible=ordered.find(x=>x.status==="live")||ordered.find(x=>x.status==="completed")||null;
+  const visibleSignature=visible?JSON.stringify(visible):"NO_VISIBLE_MATCH";
+  if(visibleSignature!==lastVisibleLiveSignature){
+    lastVisibleLiveSignature=visibleSignature;
+    renderLiveMatches(records);
+  }
   // Update the expensive tournament summaries only when a match completes
   // or its final submission changes, not after every delivery.
   const completedSignature=JSON.stringify(records
