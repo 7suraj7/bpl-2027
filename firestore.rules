@@ -15,8 +15,12 @@ service cloud.firestore {
     // LIVE SCORES - public homepage can read, only authorised scorers can write
     match /liveScores/{matchId} {
       allow read: if true;
-      allow write: if request.auth != null &&
-        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['admin', 'scorer'];
+      // The primary BPL administrator must be able to start and save matches
+      // even when no separate /admins/{uid} role document exists.
+      allow write: if request.auth != null && (
+        request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2" ||
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['admin', 'scorer']
+      );
     }
 
     // ANNOUNCEMENTS
