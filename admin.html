@@ -268,6 +268,13 @@ function renderAdminReports(snapshot){
  $("adminDownloadAllReports").disabled=!adminReportMatches.length;
  $("adminTournamentReport").disabled=!adminReportMatches.length;
  $("adminIndividualReports").innerHTML=adminReportMatches.length?adminReportMatches.map(m=>"<div class='row' style='padding:8px 0;border-bottom:1px solid #e8eaf4'><b>Match "+adminReportEsc(m.matchNumber)+": "+adminReportEsc(m.teamA)+" vs "+adminReportEsc(m.teamB)+"</b><button type='button' class='admin-one-report' data-match='"+adminReportEsc(m.matchNumber)+"'>Print Report</button></div>").join(""):"<p class='muted'>No finally submitted match reports yet.</p>";
+  $("adminIndividualReports").querySelectorAll(".admin-one-report").forEach(button=>{
+   button.addEventListener("click",()=>{
+    const match=adminReportMatches.find(item=>String(item.matchNumber)===button.dataset.match);
+    if(!match){alert("Match report data is not available. Please refresh the admin page.");return;}
+    try{adminOpenPdf([match]);}catch(error){console.error("BPL report print error:",error);alert("Unable to open the report: "+(error?.message||error));}
+   });
+  });
 }
 function adminPrintReport(contentHtml,title){
  if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Only the authorised administrator can print reports.");return;}
@@ -325,7 +332,6 @@ async function adminOpenTournamentPdf(){
 }
 $("adminDownloadAllReports").onclick=()=>adminOpenPdf(adminReportMatches);
 $("adminTournamentReport").onclick=adminOpenTournamentPdf;
-$("adminIndividualReports").addEventListener("click",e=>{const b=e.target.closest(".admin-one-report");if(!b)return;const m=adminReportMatches.find(x=>String(x.matchNumber)===b.dataset.match);if(m)adminOpenPdf([m]);});
 function watchAvailableMatches(){
  if(unsubscribeMatchList)unsubscribeMatchList();
  unsubscribeMatchList=onSnapshot(collection(db,"liveScores"),snap=>{refreshAvailableMatches(snap);renderAdminReports(snap);},err=>{$("savedState").textContent="Match list error: "+err.message;$("adminReportCount").textContent="Unable to load reports";});
