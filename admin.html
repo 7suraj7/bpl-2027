@@ -431,6 +431,7 @@ function showScore(s){
  $("finalSubmitBtn").textContent=s.finalSubmitted?"✓ RESULT FINALLY SUBMITTED":"✅ FINAL SUBMIT MATCH RESULT";
  $("finalSubmitInfo").textContent=s.finalSubmitted?"Match is locked and included in the public points table.":"Verify both innings, then submit. This locks the match and publishes its points/NRR.";
  $("finalSubmitStatus").textContent=s.finalSubmitted?"Submitted: "+(s.finalSubmittedAt||"confirmed"):"";
+ ["strikerSelect","nonStrikerSelect","bowlerSelect","manualStriker","manualNonStriker","manualBowler"].forEach(id=>{if($(id))$(id).disabled=!!s.finalSubmitted||finalSubmissionInProgress;});
  document.querySelectorAll(".scoring button:not(#undo)").forEach(btn=>{btn.disabled=s.status!=="live"||!!s.awaitingNextBowler});
  $("undo").disabled=!!s.finalSubmitted||!((Array.isArray(s.undoStack)&&s.undoStack.length>0)||history.length>0);if($("manualAddTotalBtn"))$("manualAddTotalBtn").disabled=s.status!=="live"||!!s.awaitingNextBowler;
  $("overBowlerPrompt").classList.toggle("hidden",!s.awaitingNextBowler);
@@ -474,6 +475,11 @@ function chosenPlayer(role){
 let playerSetupSaveGeneration=0;
 function savePlayerSetup(){
  if(!current)return;
+ if(current.finalSubmitted||finalSubmissionInProgress){
+  $("savedState").textContent="This match is finally submitted or being submitted. Player selections are locked.";
+  if(current)setupPlayerSelectors(current);
+  return;
+ }
  const generation=++playerSetupSaveGeneration;
  const stateBeforeSetupSave=JSON.parse(JSON.stringify(current));
  ensureStats();
