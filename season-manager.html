@@ -38,6 +38,15 @@ label{font-size:12px;font-weight:800;display:block;margin:10px 0 5px}.row{displa
 <div id="createStatus" class="muted" role="status"></div>
 </section>
 <section class="panel">
+<h2>📤 Upload Next Season Setup (Excel)</h2>
+<p class="muted">For BPL 2028 and future seasons. Select the season above, upload the completed workbook, review the preview and then publish. Publishing replaces that upcoming season’s teams and fixtures. Existing 2027 data and completed/active seasons are protected.</p>
+<label for="seasonWorkbook">Excel workbook (.xlsx)</label><input id="seasonWorkbook" type="file" accept=".xlsx,.xls">
+<button id="validateWorkbook" type="button">Validate & Preview Excel</button>
+<button id="publishWorkbook" type="button" class="gold" disabled>Publish Season Setup</button>
+<div id="workbookStatus" class="muted" role="status" aria-live="polite">No workbook selected.</div>
+<div id="workbookPreview" class="muted"></div>
+</section>
+<section class="panel">
 <h2>🛠️ Season Team & Fixture Setup</h2>
 <p class="muted">Before preparing next year\’s data, download the sample Excel workbook. Fill its Teams, Players and Fixtures sheets, then use it when bulk Excel import is enabled.</p>
 <button id="downloadTemplate" type="button" class="gold">⬇️ Download Excel Sample Template (.xlsx)</button> <span id="templateStatus" class="muted" role="status"></span>
@@ -121,6 +130,127 @@ $("downloadTemplate").addEventListener("click",()=>{
   $("templateStatus").textContent="Sample Excel workbook downloaded. Replace the example rows with your season data.";
  }catch(error){$("templateStatus").textContent="Download failed: "+error.message;}
 });
+
+let validatedWorkbookImport=null;
+function workbookRows(workbook,sheetName){
+ const sheetNameFound=workbook.SheetNames.find(n=>n.trim().toLowerCase()===sheetName.toLowerCase());
+ if(!sheetNameFound)throw new Error('Missing "'+sheetName+'" sheet.');
+ return XLSX.utils.sheet_to_json(workbook.Sheets[sheetNameFound],{defval:"",raw:false})
+  .filter(row=>Object.values(row).some(value=>String(value??"").trim()!==""));
+}
+function field(row,name){
+ const key=Object.keys(row).find(k=>k.trim().toLowerCase()===name.toLowerCase());
+ return key===undefined?"":String(row[key]??"").trim();
+}
+function validateWorkbook(workbook){
+ const rawTeams=workbookRows(workbook,"Teams"),rawPlayers=workbookRows(workbook,"Players"),rawFixtures=workbookRows(workbook,"Fixtures");
+ if(!rawTeams.length)throw new Error("Teams sheet must contain at least one team.");
+ if(!rawPlayers.length)throw new Error("Players sheet must contain at least one player.");
+ if(!rawFixtures.length)throw new Error("Fixtures sheet must contain at least one fixture.");
+ const teams=[],teamByKey=new Map();
+ for(let i=0;i<rawTeams.length;i++){
+  const row=rawTeams[i],name=field(row,"TeamName"),owner=field(row,"Owner"),icon=field(row,"IconPlayer"),choice=field(row,"ChoicePlayer"),key=name.toLocaleLowerCase();
+  if(!name)throw new Error("Teams sheet row "+(i+2)+": TeamName is required.");
+  if(teamByKey.has(key))throw new Error("Duplicate team name: "+name);
+  const team={name,owner,icon,choice,players:[]};teams.push(team);teamByKey.set(key,team);
+ }
+ const playerNames=new Set();
+ for(let i=0;i<rawPlayers.length;i++){
+  const row=rawPlayers[i],name=field(row,"PlayerName"),teamName=field(row,"TeamName");
+  if(!name||!teamName)throw new Error("Players sheet row "+(i+2)+": PlayerName and TeamName are required.");
+  const team=teamByKey.get(teamName.toLocaleLowerCase());
+  if(!team)throw new Error("Players sheet row "+(i+2)+': team "'+teamName+'" is not listed in Teams.');
+  const key=name.toLocaleLowerCase();
+  if(playerNames.has(key))throw new Error("Player appears more than once in this season: "+name);
+  playerNames.add(key);team.players.push(name);
+ }
+ for(const team of teams){
+  if(!team.players.length)throw new Error('Team "'+team.name+'" has no players in the Players sheet.');
+  if(team.icon&&!team.players.includes(team.icon))throw new Error('IconPlayer "'+team.icon+'" is not in the squad for '+team.name+'.');
+  if(team.choice&&!team.players.includes(team.choice))throw new Error('ChoicePlayer "'+team.choice+'" is not in the squad for '+team.name+'.');
+ }
+ const fixtures=[],numbers=new Set();
+ for(let i=0;i<rawFixtures.length;i++){
+  const row=rawFixtures[i],number=Number(field(row,"MatchNumber")),time=field(row,"Time"),teamA=field(row,"TeamA"),teamB=field(row,"TeamB");
+  if(!Number.isInteger(number)||number<1||number>100)throw new Error("Fixtures sheet row "+(i+2)+": MatchNumber must be between 1 and 100.");
+  if(numbers.has(number))throw new Error("Duplicate fixture match number: "+number);
+  if(!time)throw new Error("Fixtures sheet row "+(i+2)+": Time is required.");
+  if(!teamByKey.has(teamA.toLocaleLowerCase())||!teamByKey.has(teamB.toLocaleLowerCase()))throw new Error("Fixtures sheet row "+(i+2)+": both teams must exist in the Teams sheet.");
+  if(teamA.toLocaleLowerCase()===teamB.toLocaleLowerCase())throw new Error("Fixtures sheet row "+(i+2)+": a team cannot play itself.");
+  numbers.add(number);fixtures.push({matchNumber:number,time,teamA:teamByKey.get(teamA.toLocaleLowerCase()).name,teamB:teamByKey.get(teamB.toLocaleLowerCase()).name});
+ }
+ if(teams.length>100||playerNames.size>300||fixtures.length>100)throw new Error("Workbook exceeds safe limits (100 teams, 300 players, 100 fixtures).");
+ return {teams,fixtures,playerCount:playerNames.size};
+}
+$("seasonWorkbook").addEventListener("change",()=>{
+ validatedWorkbookImport=null;$("publishWorkbook").disabled=true;$("workbookPreview").textContent="";$("workbookStatus").textContent="File selected. Click Validate & Preview Excel.";
+});
+$("validateWorkbook").onclick=async()=>{
+ validatedWorkbookImport=null;$("publishWorkbook").disabled=true;$("workbookPreview").textContent="";
+ try{
+  await requireAdmin();
+  const year=String($("setupYear").value||"");
+  if(!year||Number(year)<2028)throw new Error("Excel bulk setup is available only for BPL 2028 and future seasons. BPL 2027 remains unchanged.");
+  await requireEditableSeason(year);
+  const file=$("seasonWorkbook").files[0];if(!file)throw new Error("Choose the completed Excel workbook first.");
+  if(!window.XLSX)throw new Error("Excel reader did not load. Refresh the page and try again.");
+  const data=await file.arrayBuffer(),workbook=XLSX.read(data,{type:"array"});
+  const parsed=validateWorkbook(workbook);
+  if($("setupYear").value!==year)throw new Error("Selected season changed during validation. Please try again.");
+  validatedWorkbookImport={year,...parsed,fileName:file.name};
+  $("workbookPreview").innerHTML="<b>Preview for BPL "+safe(year)+"</b><br>"+parsed.teams.length+" teams · "+parsed.playerCount+" players · "+parsed.fixtures.length+" fixtures<br><br><b>Teams:</b><br>"+parsed.teams.map(t=>safe(t.name)+" ("+t.players.length+" players)").join("<br>")+"<br><br><b>Fixtures:</b><br>"+parsed.fixtures.slice().sort((a,b)=>a.matchNumber-b.matchNumber).map(f=>"Match "+f.matchNumber+": "+safe(f.teamA)+" vs "+safe(f.teamB)+" — "+safe(f.time)).join("<br>");
+  $("workbookStatus").textContent="Validation successful. Review the preview, then publish when ready.";
+  $("publishWorkbook").disabled=false;
+ }catch(error){$("workbookStatus").textContent="Validation failed: "+error.message;}
+};
+$("publishWorkbook").onclick=async()=>{
+ const parsed=validatedWorkbookImport;
+ try{
+  await requireAdmin();
+  if(!parsed)throw new Error("Validate a workbook before publishing.");
+  if(String($("setupYear").value)!==parsed.year)throw new Error("Selected season changed. Validate the workbook again.");
+  if(Number(parsed.year)<2028)throw new Error("Bulk import is only available from BPL 2028 onwards.");
+  await requireEditableSeason(parsed.year);
+  const [oldTeams,oldFixtures]=await Promise.all([
+   getDocs(collection(db,"seasons",parsed.year,"teams")),
+   getDocs(collection(db,"seasons",parsed.year,"fixtures"))
+  ]);
+  const idsByName=new Map(),idToName=new Map();
+  for(const team of parsed.teams){
+   const id=slug(team.name);const hash=playerId(team.name).slice(2);
+   const finalId=id+"-"+hash;
+   if(idsByName.has(finalId))throw new Error("Team ID collision detected for "+team.name+".");
+   idsByName.set(finalId,team); 
+  }
+  const allPlayers=parsed.teams.flatMap(t=>t.players.map(name=>({name,team:t.name,id:playerId(name)})));
+  for(const player of allPlayers){
+   if(idToName.has(player.id)&&idToName.get(player.id)!==player.name)throw new Error("Player ID collision detected between "+idToName.get(player.id)+" and "+player.name+".");
+   idToName.set(player.id,player.name);
+  }
+  const directory=await Promise.all(allPlayers.map(p=>getDoc(doc(db,"players",p.id))));
+  directory.forEach((snap,i)=>{if(snap.exists()&&String(snap.data().name||"")!==allPlayers[i].name)throw new Error("Player ID collision with existing directory entry for "+allPlayers[i].name+".");});
+  const operations=oldTeams.size+oldFixtures.size+parsed.teams.length+parsed.fixtures.length+allPlayers.length+1;
+  if(operations>450)throw new Error("This import needs "+operations+" Firestore operations, exceeding the safe single-batch limit. Reduce the workbook size and try again.");
+  if(!confirm("Publish BPL "+parsed.year+" setup?\n\n"+parsed.teams.length+" teams, "+parsed.playerCount+" players and "+parsed.fixtures.length+" fixtures will replace the existing teams and fixtures for this upcoming season. Existing 2027 data and other seasons will not be changed. This action cannot be undone here."))return;
+  await requireEditableSeason(parsed.year);
+  if(String($("setupYear").value)!==parsed.year)throw new Error("Selected season changed. Please validate again.");
+  const batch=writeBatch(db);
+  oldTeams.docs.forEach(d=>batch.delete(d.ref));
+  oldFixtures.docs.forEach(d=>batch.delete(d.ref));
+  parsed.teams.forEach(team=>{
+   const teamId=slug(team.name)+"-"+playerId(team.name).slice(2);
+   const ids=team.players.map(playerId);
+   batch.set(doc(db,"seasons",parsed.year,"teams",teamId),{name:team.name,owner:team.owner,icon:team.icon,choice:team.choice,playerIds:ids,playerNames:team.players,updatedAt:serverTimestamp()});
+  });
+  allPlayers.forEach(p=>batch.set(doc(db,"players",p.id),{name:p.name,updatedAt:serverTimestamp()},{merge:true}));
+  parsed.fixtures.forEach(f=>batch.set(doc(db,"seasons",parsed.year,"fixtures","match-"+f.matchNumber),{...f,updatedAt:serverTimestamp()}));
+  batch.set(doc(db,"seasons",parsed.year),{teamCount:parsed.teams.length,fixtureCount:parsed.fixtures.length,updatedAt:serverTimestamp()},{merge:true});
+  await batch.commit();
+  validatedWorkbookImport=null;$("publishWorkbook").disabled=true;$("workbookStatus").textContent="Published successfully: BPL "+parsed.year+" now has "+parsed.teams.length+" teams, "+parsed.playerCount+" players and "+parsed.fixtures.length+" fixtures.";
+  $("workbookPreview").textContent="Import complete. You can review the saved setup below.";
+  await loadSeasonSetup();await refreshSeasons();
+ }catch(error){$("workbookStatus").textContent="Publish failed: "+error.message;}
+};
 function slug(s){return String(s).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,"")||"team";}
 function playerId(name){let h=2166136261;for(const ch of name){h^=ch.codePointAt(0);h=Math.imul(h,16777619)}return "p-"+(h>>>0).toString(16);}
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
