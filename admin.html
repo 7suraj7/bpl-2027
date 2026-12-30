@@ -502,6 +502,21 @@ function chosenPlayer(role){
  const selectId=role==="striker"?"strikerSelect":role==="nonStriker"?"nonStrikerSelect":"bowlerSelect";
  return $(manualId).value.trim()||$(selectId).value;
 }
+// Keep the two batting ends distinct even when a selection is changed manually.
+function enforceDistinctBatters(changedRole){
+ const striker=chosenPlayer("striker"), nonStriker=chosenPlayer("nonStriker");
+ if(!striker||!nonStriker||striker!==nonStriker)return true;
+ if(changedRole==="striker"){
+  $("manualNonStriker").value="";
+  const alternative=[...$("nonStrikerSelect").options].find(o=>o.value&&o.value!==striker);
+  $("nonStrikerSelect").value=alternative?alternative.value:"";
+ }else{
+  $("manualStriker").value="";
+  const alternative=[...$("strikerSelect").options].find(o=>o.value&&o.value!==nonStriker);
+  $("strikerSelect").value=alternative?alternative.value:"";
+ }
+ return chosenPlayer("striker")!==chosenPlayer("nonStriker");
+}
 let playerSetupSaveGeneration=0;
 function savePlayerSetup(){
  if(!current)return;
@@ -1016,17 +1031,26 @@ const playerInputPairs=[
  ["bowlerSelect","manualBowler"]
 ];
 playerInputPairs.forEach(([selectId,manualId])=>{
+ const role=selectId==="strikerSelect"?"striker":selectId==="nonStrikerSelect"?"nonStriker":"bowler";
  $(selectId).addEventListener("change",()=>{
   if($(selectId).value)$(manualId).value="";
+  if(role==="striker"||role==="nonStriker")enforceDistinctBatters(role);
   savePlayerSetup();
   updateDismissedOptions();
  });
  $(manualId).addEventListener("input",()=>{
   if($(manualId).value.trim())$(selectId).value="";
+  if(role==="striker"||role==="nonStriker")enforceDistinctBatters(role);
   updateDismissedOptions();
  });
- $(manualId).addEventListener("change",savePlayerSetup);
- $(manualId).addEventListener("blur",savePlayerSetup);
+ $(manualId).addEventListener("change",()=>{
+  if(role==="striker"||role==="nonStriker")enforceDistinctBatters(role);
+  savePlayerSetup();
+ });
+ $(manualId).addEventListener("blur",()=>{
+  if(role==="striker"||role==="nonStriker")enforceDistinctBatters(role);
+  savePlayerSetup();
+ });
 });
 ["strikerSelect","nonStrikerSelect","manualStriker","manualNonStriker"].forEach(id=>{
  $(id).addEventListener("change",updateDismissedOptions);
