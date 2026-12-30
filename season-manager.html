@@ -124,7 +124,7 @@ async function loadSeasonSetup(){
 async function refreshSetupYears(){
  const snap=await getDocs(collection(db,"seasons"));const years=snap.docs.map(d=>String(d.id)).sort((a,b)=>Number(a)-Number(b));
  $("setupYear").innerHTML=years.map(y=>'<option value="'+safe(y)+'">BPL '+safe(y)+'</option>').join("");
- if(years.includes("2028"))$("setupYear").value="2028";else if(years.includes("2027"))$("setupYear").value="2027";
+ if(years.length)$("setupYear").value=years[years.length-1];
  await loadSeasonSetup();
 }
 $("setupYear").addEventListener("change",()=>loadSeasonSetup().catch(e=>$("teamStatus").textContent=e.message));
