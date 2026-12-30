@@ -873,6 +873,8 @@ if($("manualAddTotalBtn"))$("manualAddTotalBtn").onclick=async()=>{if(current?.f
  const value=Number($("manualAddTotal").value);
  if(!Number.isInteger(value)||value<1||value>999){alert("Enter a whole number from 1 to 999.");return}
  if(!confirm("Add "+value+" runs to the team total without changing overs or player statistics?"))return;
+ // Keep manual total adjustments undoable just like ball-by-ball scoring.
+ pushUndoSnapshot(current);history.push(JSON.parse(JSON.stringify(current)));
  current.runs=Number(current.runs||0)+value;
  $("manualAddTotal").value="";
  await save();
