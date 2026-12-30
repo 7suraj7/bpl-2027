@@ -86,14 +86,14 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
 </div>
 
 <div class="metric" style="margin-top:8px;background:#fff7e8;border:1px solid #f0c36d">
- <b style="font-size:14px;color:#805000">✏️ MANUAL SCORE CORRECTION</b>
- <div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:5px">
-  <div><label for="correctRuns">Total runs</label><input id="correctRuns" type="number" min="0" max="999" value="0"></div>
-  <div><label for="correctWickets">Wickets</label><input id="correctWickets" type="number" min="0" max="10" value="0"></div>
-  <div><label for="correctOvers">Completed overs</label><input id="correctOvers" type="number" min="0" max="5" value="0"></div>
-  <div><label for="correctBalls">Balls in current over</label><input id="correctBalls" type="number" min="0" max="5" value="0"></div>
+ <b style="font-size:14px;color:#805000">✏️ SAFE TEAM-RUN CORRECTION</b>
+ <p class="muted">Use this only for a team-total discrepancy. The adjustment is recorded separately; it is not credited to a batter or bowler and does not change wickets or overs.</p>
+ <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:5px">
+  <div><label for="correctRunDelta">Run adjustment (+ or −)</label><input id="correctRunDelta" type="number" min="-999" max="999" step="1" value="0"></div>
+  <div><label for="correctionReason">Reason (required)</label><input id="correctionReason" maxlength="160" placeholder="e.g. Corrected scorer entry"></div>
  </div>
- <div class="row" style="margin-top:6px"><button id="applyScoreCorrection" class="gold" type="button">Apply corrected score</button><span class="muted">This changes the main scoreboard only. It does not rewrite individual ball/player statistics. Confirm before applying.</span></div>
+ <div class="row" style="margin-top:6px"><button id="applyScoreCorrection" class="gold" type="button">Apply team-run adjustment</button><span class="muted">For a wrong batter, bowler, wicket or ball count, use Undo and enter the delivery correctly.</span></div>
+ <p id="scoreAdjustmentStatus" class="muted" style="margin-bottom:0"></p>
 </div>
 <div class="metric" style="margin-top:8px;background:#fff0f3;border:1px solid #efb5c5">
  <b style="font-size:14px;color:#a21d45">🚨 SELECT OUT BATSMAN</b>
@@ -304,11 +304,11 @@ function adminReportInnings(title,inn){
  const ex=inn.extras||{},extra=Object.values(ex).reduce((a,b)=>a+Number(b||0),0),bat=Object.entries(inn.battingStats||{}),bowl=Object.entries(inn.bowlingStats||{});
  const dismissalEvents=Array.isArray(inn.events)?inn.events.filter(e=>e.wicket===true&&(e.dismissedRole==="striker"||e.dismissedRole==="nonStriker")):[];
  const dismissed=new Set(dismissalEvents.length?dismissalEvents.map(e=>e.dismissedRole==="nonStriker"?e.nonStriker:e.striker).filter(Boolean):(!Array.isArray(inn.events)?(inn.dismissedPlayers||[]):[]));
- return "<h3>"+adminReportEsc(title)+" — "+adminReportEsc(inn.battingTeam||"")+"</h3><p class='total'>"+Number(inn.runs||0)+"/"+Number(inn.wickets||0)+" ("+Math.floor(Number(inn.legalBalls||0)/6)+"."+(Number(inn.legalBalls||0)%6)+" overs)</p><h4>Batting</h4><table><tr><th>Player</th><th>Status</th><th>Runs</th><th>Balls</th><th>4s</th><th>6s</th><th>SR</th></tr>"+(bat.length?bat.map(([n,v])=>"<tr><td>"+adminReportEsc(n)+"</td><td>"+(dismissed.has(n)?"OUT":"NOT OUT")+"</td><td>"+Number(v.runs||0)+"</td><td>"+Number(v.balls||0)+"</td><td>"+Number(v.fours||0)+"</td><td>"+Number(v.sixes||0)+"</td><td>"+(Number(v.balls||0)?(Number(v.runs||0)*100/Number(v.balls||0)).toFixed(2):"—")+"</td></tr>").join(""):"<tr><td colspan='6'>No batting data</td></tr>")+"</table><h4>Bowling — "+adminReportEsc(inn.bowlingTeam||"")+"</h4><table><tr><th>Bowler</th><th>Overs</th><th>Runs</th><th>Wickets</th><th>Economy</th></tr>"+(bowl.length?bowl.map(([n,v])=>"<tr><td>"+adminReportEsc(n)+"</td><td>"+Math.floor(Number(v.balls||0)/6)+"."+(Number(v.balls||0)%6)+"</td><td>"+Number(v.runs||0)+"</td><td>"+Number(v.wickets||0)+"</td><td>"+(Number(v.balls||0)?(Number(v.runs||0)*6/Number(v.balls||0)).toFixed(2):"—")+"</td></tr>").join(""):"<tr><td colspan='4'>No bowling data</td></tr>")+"</table><p>Extras: "+extra+" (Wides "+Number(ex.wide||0)+", No-balls "+Number(ex.noBall||0)+", Byes "+Number(ex.bye||0)+", Leg-byes "+Number(ex.legBye||0)+")</p>";
+ return "<h3>"+adminReportEsc(title)+" — "+adminReportEsc(inn.battingTeam||"")+"</h3><p class='total'>"+Number(inn.runs||0)+"/"+Number(inn.wickets||0)+" ("+Math.floor(Number(inn.legalBalls||0)/6)+"."+(Number(inn.legalBalls||0)%6)+" overs)</p><h4>Batting</h4><table><tr><th>Player</th><th>Status</th><th>Runs</th><th>Balls</th><th>4s</th><th>6s</th><th>SR</th></tr>"+(bat.length?bat.map(([n,v])=>"<tr><td>"+adminReportEsc(n)+"</td><td>"+(dismissed.has(n)?"OUT":"NOT OUT")+"</td><td>"+Number(v.runs||0)+"</td><td>"+Number(v.balls||0)+"</td><td>"+Number(v.fours||0)+"</td><td>"+Number(v.sixes||0)+"</td><td>"+(Number(v.balls||0)?(Number(v.runs||0)*100/Number(v.balls||0)).toFixed(2):"—")+"</td></tr>").join(""):"<tr><td colspan='6'>No batting data</td></tr>")+"</table><h4>Bowling — "+adminReportEsc(inn.bowlingTeam||"")+"</h4><table><tr><th>Bowler</th><th>Overs</th><th>Runs</th><th>Wickets</th><th>Economy</th></tr>"+(bowl.length?bowl.map(([n,v])=>"<tr><td>"+adminReportEsc(n)+"</td><td>"+Math.floor(Number(v.balls||0)/6)+"."+(Number(v.balls||0)%6)+"</td><td>"+Number(v.runs||0)+"</td><td>"+Number(v.wickets||0)+"</td><td>"+(Number(v.balls||0)?(Number(v.runs||0)*6/Number(v.balls||0)).toFixed(2):"—")+"</td></tr>").join(""):"<tr><td colspan='4'>No bowling data</td></tr>")+"</table><p>Extras: "+extra+" (Wides "+Number(ex.wide||0)+", No-balls "+Number(ex.noBall||0)+", Byes "+Number(ex.bye||0)+", Leg-byes "+Number(ex.legBye||0)+")</p>"+(Number(inn.scoreAdjustment||0)?"<p>Manual team-score adjustment: "+(Number(inn.scoreAdjustment)>0?"+":"")+Number(inn.scoreAdjustment)+" runs (not attributed to a batter or bowler).</p>":"");
 }
 function adminOneReport(m){
  const savedSecond=m.mainSecondInnings||m;
- const second=Number(m.innings)===2?{battingTeam:savedSecond.battingTeam,bowlingTeam:savedSecond.bowlingTeam,runs:savedSecond.runs,wickets:savedSecond.wickets,legalBalls:savedSecond.legalBalls,extras:savedSecond.extras||{},battingStats:savedSecond.battingStats||{},bowlingStats:savedSecond.bowlingStats||{},events:savedSecond.events||[],dismissedPlayers:savedSecond.dismissedPlayers||[]}:null;
+ const second=Number(m.innings)===2?{battingTeam:savedSecond.battingTeam,bowlingTeam:savedSecond.bowlingTeam,runs:savedSecond.runs,wickets:savedSecond.wickets,legalBalls:savedSecond.legalBalls,scoreAdjustment:Number(savedSecond.scoreAdjustment||0),extras:savedSecond.extras||{},battingStats:savedSecond.battingStats||{},bowlingStats:savedSecond.bowlingStats||{},events:savedSecond.events||[],dismissedPlayers:savedSecond.dismissedPlayers||[]}:null;
  return "<article class='report'><div class='brand'>BORANDA PREMIERE LEAGUE 2027</div><h1>OFFICIAL MATCH REPORT</h1><h2>Match "+adminReportEsc(m.matchNumber)+" · "+adminReportDate(m.matchNumber)+"</h2><h2>"+adminReportEsc(m.teamA)+" vs "+adminReportEsc(m.teamB)+"</h2><p>"+(m.tossWinner?adminReportEsc(m.tossWinner)+" won the toss and chose to "+(m.tossDecision==="bat"?"bat":"bowl"):"Toss details not recorded")+"</p>"+adminReportInnings("1st Innings",m.firstInnings)+adminReportInnings("2nd Innings",second)+(m.superOver?.rounds?.length?m.superOver.rounds.map(r=>"<h3>SUPER OVER "+adminReportEsc(r.round)+"</h3>"+adminReportInnings("Super Over Innings 1",r.firstInnings)+adminReportInnings("Super Over Innings 2",r.secondInnings)).join(""):"")+"<h2 class='result'>RESULT: "+adminReportEsc(m.result||"Result not recorded")+"</h2><p class='sign'>BORANDA CRICKET CLUB · BPL 2027</p></article>";
 }
 function renderAdminReports(snapshot){
@@ -396,10 +396,9 @@ function watchAvailableMatches(){
 }
 function showScore(s){
  $("runs").textContent=s.runs??0;$("wickets").textContent=s.wickets??0;
- if($("correctRuns"))$("correctRuns").value=s.runs??0;
- if($("correctWickets"))$("correctWickets").value=s.wickets??0;
- if($("correctOvers"))$("correctOvers").value=Math.floor((s.legalBalls??0)/6);
- if($("correctBalls"))$("correctBalls").value=(s.legalBalls??0)%6;
+ if($("correctRunDelta"))$("correctRunDelta").value=0;
+ if($("correctionReason"))$("correctionReason").value="";
+ if($("scoreAdjustmentStatus"))$("scoreAdjustmentStatus").textContent="Recorded team-run adjustment: "+(Number(s.scoreAdjustment||0)>0?"+":"")+Number(s.scoreAdjustment||0)+" runs.";
  $("overs").textContent=(Math.floor((s.legalBalls??0)/6))+"."+((s.legalBalls??0)%6);
  $("inningsLabel").textContent=s.isSuperOver?((s.status==="live"?"SUPER OVER "+(s.superOver?.round||1)+" · LIVE":"SUPER OVER "+(s.superOver?.round||1)+" · "+(s.status||"Not started"))+" · INNINGS "+s.innings):(s.status==="live"?"LIVE · INNINGS "+s.innings:"STATUS · "+(s.status||"Not started"));
  $("battingTeams").textContent=s.teamA&&s.teamB?"Match: "+s.teamA+" vs "+s.teamB:"Select a fixture to begin scoring."; $("battingTeamName").textContent=s.battingTeam||"Waiting for match"; $("bowlingTeamName").textContent=s.bowlingTeam||"Waiting for match";
@@ -500,6 +499,7 @@ function snapshotInnings(s){
  return {
   battingTeam:s.battingTeam,bowlingTeam:s.bowlingTeam,
   runs:Number(s.runs)||0,wickets:Number(s.wickets)||0,legalBalls:Number(s.legalBalls)||0,
+  scoreAdjustment:Number(s.scoreAdjustment||0),
   extras:{...(s.extras||{})},
   battingStats:JSON.parse(JSON.stringify(s.battingStats||{})),
   bowlingStats:JSON.parse(JSON.stringify(s.bowlingStats||{})),
@@ -876,31 +876,36 @@ if($("manualAddTotalBtn"))$("manualAddTotalBtn").onclick=async()=>{if(current?.f
  // Keep manual total adjustments undoable just like ball-by-ball scoring.
  pushUndoSnapshot(current);history.push(JSON.parse(JSON.stringify(current)));
  current.runs=Number(current.runs||0)+value;
+ current.scoreAdjustment=Number(current.scoreAdjustment||0)+value;
+ current.events=current.events||[];
+ current.events.push({type:"manual-score-adjustment",delta:value,reason:"Manual add runs control",at:new Date().toISOString(),by:auth.currentUser.uid});
  $("manualAddTotal").value="";
  await save();
 };
-$("applyScoreCorrection").onclick=async()=>{if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
+$("applyScoreCorrection").onclick=async()=>{
+ if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
  if(!current){alert("Start or load a match first.");return}
- const runs=Number($("correctRuns").value), wickets=Number($("correctWickets").value);
- const overs=Number($("correctOvers").value), balls=Number($("correctBalls").value);
- if(!Number.isInteger(runs)||runs<0||runs>999||!Number.isInteger(wickets)||wickets<0||wickets>10||
-    !Number.isInteger(overs)||overs<0||overs>5||!Number.isInteger(balls)||balls<0||balls>5||
-    (overs===5&&balls!==0)){alert("Enter valid score: runs 0–999, wickets 0–10, overs 0–5 and balls 0–5. At 5 overs, balls must be 0.");return}
- if(!confirm("Replace the main scoreboard with "+runs+"/"+wickets+" after "+overs+"."+balls+" overs? Individual player statistics will remain unchanged."))return;
+ if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Admin access required.");return;}
+ const delta=Number($("correctRunDelta").value),reason=$("correctionReason").value.trim();
+ if(!Number.isInteger(delta)||delta===0||delta<-999||delta>999){alert("Enter a non-zero whole-number adjustment from -999 to 999.");return;}
+ if(!reason){alert("Enter a reason for this correction.");$("correctionReason").focus();return;}
+ if(Number(current.runs||0)+delta<0){alert("The adjustment cannot make the team total negative.");return;}
+ if(!confirm("Apply "+(delta>0?"+":"")+delta+" team runs?\nReason: "+reason+"\n\nBatter runs, bowler figures, wickets and overs will not change."))return;
  pushUndoSnapshot(current);history.push(JSON.parse(JSON.stringify(current)));
- current.runs=runs;current.wickets=wickets;current.legalBalls=overs*6+balls;
+ current.runs=Number(current.runs||0)+delta;
+ current.scoreAdjustment=Number(current.scoreAdjustment||0)+delta;
  current.events=current.events||[];
- current.events.push({type:"manual-score-correction",runs,wickets,legalBalls:current.legalBalls,at:new Date().toISOString()});
- if(current.innings===2&&current.target&&runs>=current.target){
-  current.status="completed";current.result=current.battingTeam+" won by "+(10-wickets)+" wickets.";
- } else if(wickets===10||current.legalBalls===30){
-  current.status="completed";
-  if(current.innings===2&&current.firstInnings){
-   const first=current.firstInnings;
-   current.result=runs===first.runs?"Match tied.":runs>first.runs?current.battingTeam+" won.":first.battingTeam+" won by "+(first.runs-runs)+" runs.";
-  }
- } else {current.status="live";current.result=null}
- await save();
+ current.events.push({type:"manual-score-adjustment",delta,reason,at:new Date().toISOString(),by:auth.currentUser.uid});
+ if(current.innings===2&&current.target&&current.runs>=current.target)current.status="completed";
+ else if(current.status==="live"&&(Number(current.wickets||0)>=10||Number(current.legalBalls||0)>=30))current.status="completed";
+ if(current.status==="completed"&&current.innings===2&&current.firstInnings){
+  const first=current.firstInnings;
+  current.result=current.runs===Number(first.runs)?"Match tied.":current.runs>Number(first.runs)?current.battingTeam+" won.":first.battingTeam+" won by "+(Number(first.runs)-current.runs)+" runs.";
+ }
+ try{
+  await save();
+  $("scoreAdjustmentStatus").textContent="Saved. Current total: "+current.runs+"/"+current.wickets+"; cumulative manual adjustment: "+(current.scoreAdjustment>0?"+":"")+current.scoreAdjustment+".";
+ }catch(err){alert("Correction could not be saved: "+(err?.message||String(err)));}
 };
 $("undo").onclick=async()=>{
  if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
