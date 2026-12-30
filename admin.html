@@ -278,11 +278,7 @@ function renderAdminReports(snapshot){
 }
 function adminPrintReport(contentHtml,title){
  if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Only the authorised administrator can print reports.");return;}
- const preview=window.open("","_blank");
- if(!preview){alert("Please allow pop-ups for this website to open the print preview.");return;}
- const page=preview.document;
- page.open();
- page.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${adminReportEsc(title)}</title><style>
+ const reportHtml=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${adminReportEsc(title)}</title><style>
  @page{size:A4;margin:12mm}
  *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172044;margin:0;background:#fff}
  .toolbar{position:sticky;top:0;z-index:10;background:#101b55;color:white;padding:12px 20px;display:flex;gap:12px;align-items:center;justify-content:center}
@@ -297,9 +293,12 @@ function adminPrintReport(contentHtml,title){
  .summary{display:grid;grid-template-columns:1fr 1fr;gap:4px}tr{break-inside:avoid;page-break-inside:avoid}
  @media screen{body{background:#e9ecf5;padding:20px}.report{max-width:190mm;background:white;padding:12mm;box-shadow:0 2px 14px #0002;margin:0 auto 20px}}
  @media print{body{padding:0}.toolbar{display:none!important}.report{box-shadow:none;margin:0 auto}}
- </style></head><body><div class="toolbar"><b>${adminReportEsc(title)}</b><button type="button" onclick="window.print()">🖨️ Print / Save as PDF</button><button type="button" onclick="window.close()">Close</button></div>${contentHtml}</body></html>`);
- page.close();
- preview.focus();
+ </style></head><body><div class="toolbar"><b>${adminReportEsc(title)}</b><button type="button" onclick="window.print()">🖨️ Print / Save as PDF</button><button type="button" onclick="window.close()">Close</button></div>${contentHtml}</body></html>`;
+ const reportUrl=URL.createObjectURL(new Blob([reportHtml],{type:"text/html;charset=utf-8"}));
+ const link=document.createElement("a");
+ link.href=reportUrl;link.target="_blank";link.rel="noopener";
+ document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(reportUrl),60000);
 }
 function adminOpenPdf(matches){
  if(!matches.length)return;
