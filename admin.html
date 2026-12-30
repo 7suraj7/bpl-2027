@@ -320,7 +320,7 @@ async function adminOpenTournamentPdf(){
  const content=adminTournamentSummary(adminReportMatches)+adminReportMatches.map(adminOneReport).join("");
  adminPrintReport(content,"BPL 2027 Final Tournament Report");
 }
-$("adminTournamentReport").onclick=adminOpenTournamentPdf;
+$("adminDownloadAllReports").onclick=()=>adminOpenPdf(adminReportMatches);\n$("adminTournamentReport").onclick=adminOpenTournamentPdf;
 $("adminIndividualReports").addEventListener("click",e=>{const b=e.target.closest(".admin-one-report");if(!b)return;const m=adminReportMatches.find(x=>String(x.matchNumber)===b.dataset.match);if(m)adminOpenPdf([m]);});
 function watchAvailableMatches(){
  if(unsubscribeMatchList)unsubscribeMatchList();
