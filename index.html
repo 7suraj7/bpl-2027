@@ -1712,7 +1712,8 @@ function renderPointsTable(records){
  const submitted=records.filter(m=>m.finalSubmitted===true&&Number(m.matchNumber)>=1&&Number(m.matchNumber)<=21&&m.firstInnings&&Number(m.innings)===2);
  submitted.forEach(m=>{
   const first=m.firstInnings;
-  const second={battingTeam:m.battingTeam,bowlingTeam:m.bowlingTeam,runs:m.runs,wickets:m.wickets,legalBalls:m.legalBalls};
+  const savedSecond=m.mainSecondInnings||m;
+  const second={battingTeam:savedSecond.battingTeam,bowlingTeam:savedSecond.bowlingTeam,runs:savedSecond.runs,wickets:savedSecond.wickets,legalBalls:savedSecond.legalBalls};
   if(!stats[first.battingTeam]||!stats[second.battingTeam])return;
   const a=stats[first.battingTeam],b=stats[second.battingTeam];
   a.played++;b.played++;
@@ -1721,10 +1722,10 @@ function renderPointsTable(records){
   a.againstRuns+=Number(second.runs||0);a.againstOvers+=bOvers;
   b.forRuns+=Number(second.runs||0);b.forOvers+=bOvers;
   b.againstRuns+=Number(first.runs||0);b.againstOvers+=aOvers;
-  if(Number(first.runs)===Number(second.runs)){
+  if(Number(first.runs)===Number(second.runs)&&!m.superOver?.winner){
    a.tied++;b.tied++;a.points++;b.points++;
   }else{
-   const winner=Number(first.runs)>Number(second.runs)?first.battingTeam:second.battingTeam;
+   const winner=Number(first.runs)===Number(second.runs)?m.superOver.winner:(Number(first.runs)>Number(second.runs)?first.battingTeam:second.battingTeam);
    const loser=winner===first.battingTeam?second.battingTeam:first.battingTeam;
    stats[winner].won++;stats[winner].points+=2;stats[loser].lost++;
   }
@@ -1738,8 +1739,8 @@ function renderPointsTable(records){
 }
 function publicPlayoffWinner(match){
  if(!match||match.finalSubmitted!==true||!match.firstInnings||Number(match.innings)!==2)return "";
- const first=match.firstInnings,second=match;
- if(Number(first.runs)===Number(second.runs))return "";
+ const first=match.firstInnings,second=match.mainSecondInnings||match;
+ if(Number(first.runs)===Number(second.runs))return match.superOver?.winner||"";
  return Number(second.runs)>Number(first.runs)?second.battingTeam:first.battingTeam;
 }
 function renderPublicPlayoffs(records){
@@ -1766,10 +1767,10 @@ function renderLeagueRanksForPlayoffs(records){
  const names=[...new Set(fixtures.flatMap(f=>[f[2],f[3]]))],stats={};
  names.forEach(name=>stats[name]={points:0,won:0,forRuns:0,forOvers:0,againstRuns:0,againstOvers:0});
  records.filter(m=>m.finalSubmitted===true&&Number(m.matchNumber)>=1&&Number(m.matchNumber)<=21&&m.firstInnings&&Number(m.innings)===2).forEach(m=>{
-  const f=m.firstInnings,s=m;if(!stats[f.battingTeam]||!stats[s.battingTeam])return;
+  const f=m.firstInnings,s=m.mainSecondInnings||m;if(!stats[f.battingTeam]||!stats[s.battingTeam])return;
   const x=stats[f.battingTeam],y=stats[s.battingTeam],o1=Number(f.wickets||0)>=10||Number(f.legalBalls||0)>=30?5:Number(f.legalBalls||0)/6,o2=Number(s.wickets||0)>=10||Number(s.legalBalls||0)>=30?5:Number(s.legalBalls||0)/6;
   x.forRuns+=Number(f.runs||0);x.forOvers+=o1;x.againstRuns+=Number(s.runs||0);x.againstOvers+=o2;y.forRuns+=Number(s.runs||0);y.forOvers+=o2;y.againstRuns+=Number(f.runs||0);y.againstOvers+=o1;
-  if(Number(f.runs)===Number(s.runs)){x.points++;y.points++;}else{const w=Number(f.runs)>Number(s.runs)?f.battingTeam:s.battingTeam;stats[w].points+=2;stats[w].won++;}
+  if(Number(f.runs)===Number(s.runs)&&!m.superOver?.winner){x.points++;y.points++;}else{const w=Number(f.runs)===Number(s.runs)?m.superOver.winner:(Number(f.runs)>Number(s.runs)?f.battingTeam:s.battingTeam);stats[w].points+=2;stats[w].won++;}
  });
  return names.map(name=>{const s=stats[name];return{name,...s,nrr:(s.forOvers?s.forRuns/s.forOvers:0)-(s.againstOvers?s.againstRuns/s.againstOvers:0)}}).sort((a,b)=>b.points-a.points||b.nrr-a.nrr||b.won-a.won||a.name.localeCompare(b.name));
 }
