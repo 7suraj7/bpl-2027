@@ -666,7 +666,7 @@ $("logoutBtn").onclick=()=>signOut(auth);
 $("resetEverythingBtn").onclick=async()=>{
  if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Only the authorised administrator can reset tournament data.");return;}
  if(tournamentResetInProgress||pendingMatchWrites>0||deliverySaveInProgress||finalSubmissionInProgress){alert("Please wait until all current match changes have finished saving before resetting tournament data.");return;}
- const first=confirm("WARNING: This will permanently delete ALL saved match scores, both innings scorecards, match results and public announcements. Teams and fixtures will remain. Continue?");
+ const first=confirm("WARNING: This permanently deletes all 2027 match summaries, innings scorecards, results, points-table/cap source data and public announcements. Teams, squads, fixtures, player directory, admin login and future seasons remain. Continue?");
  if(!first)return;
  const second=prompt('To confirm permanent reset, type RESET');
  if(second!=="RESET"){alert("Reset cancelled. No data was deleted.");return;}
@@ -675,26 +675,28 @@ $("resetEverythingBtn").onclick=async()=>{
  tournamentResetInProgress=true;
  btn.disabled=true;status.textContent="Resetting tournament data…";
  try{
-  // Never allow a tournament reset to erase finally submitted match archives.
-  const savedMatches=await getDocs(collection(db,"liveScores"));
-  const archivedMatches=savedMatches.docs.filter(item=>item.data().finalSubmitted===true);
-  if(archivedMatches.length){
-   throw new Error("Reset blocked: "+archivedMatches.length+" finally submitted match record(s) are protected. Their results must remain archived.");
-  }
-  const targets=["liveScores","announcements"];
+  // Open a short, primary-admin-only reset window so finally submitted
+  // score records can be deliberately cleared without weakening normal locks.
   let deleted=0;
-  let resetStage="checking saved match records";
+  let resetStage="authorising the reset";
+  const resetControlRef=doc(db,"adminControls","tournamentReset");
+  await setDoc(resetControlRef,{resetInProgress:true,requestedBy:ADMIN_UID,startedAt:serverTimestamp()});
+  const targets=["liveScores","announcements"];
   for(const name of targets){
    resetStage="deleting "+name;
    const snap=await getDocs(collection(db,name));
    for(const item of snap.docs){await deleteDoc(item.ref);deleted++;}
   }
-  // Reset the 2027 season lifecycle as well as its score documents.
+  // Match summaries, scorecards, points table and caps are derived from
+  // liveScores; clearing it resets those public tournament views.
+  // Teams, squads, fixtures, players and future-season data are untouched.
   resetStage="reopening the 2027 season";
   await setDoc(doc(db,"seasons","2027"),{
    year:2027,name:"Boranda Premiere League",status:"upcoming",
    startedAt:null,completedAt:null,resetAt:serverTimestamp(),updatedAt:serverTimestamp()
   },{merge:true});
+  resetStage="closing the reset permission";
+  await deleteDoc(resetControlRef);
   // Remove device-local undo snapshots so deleted scores cannot be restored accidentally.
   for(let i=localStorage.length-1;i>=0;i--){
    const key=localStorage.key(i);
@@ -703,11 +705,11 @@ $("resetEverythingBtn").onclick=async()=>{
   localStorage.setItem("bplAdminLastMatch","1");
   history=[];current=null;activeMatch=null;
   if(unsubscribe){unsubscribe();unsubscribe=null;}
-  status.textContent="Reset complete. Deleted "+deleted+" saved records. Match data, announcements, local undo history and 2027 season status are cleared.";
+  status.textContent="Reset complete. Deleted "+deleted+" match and announcement records. Scorecards, points table and caps are cleared. Teams, squads, fixtures and admin login are unchanged.";
   attachLive();
   $("announcementText").value="";
   $("announcementStatus").textContent="";
-  alert("Tournament data reset successfully. Teams, fixtures and admin login are unchanged.");
+  alert("Tournament match data and announcements reset successfully. Teams, squads, fixtures and admin login are unchanged.");
  }catch(err){
   status.textContent="Reset failed while "+resetStage+": "+err.message;
   alert("Reset failed while "+resetStage+": "+err.message);
