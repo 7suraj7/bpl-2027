@@ -302,7 +302,8 @@ function adminReportDate(n){return Number(n)<=8?"15 January 2027":Number(n)<=16?
 function adminReportInnings(title,inn){
  if(!inn)return "<p>Scorecard unavailable.</p>";
  const ex=inn.extras||{},extra=Object.values(ex).reduce((a,b)=>a+Number(b||0),0),bat=Object.entries(inn.battingStats||{}),bowl=Object.entries(inn.bowlingStats||{});
- return "<h3>"+adminReportEsc(title)+" — "+adminReportEsc(inn.battingTeam||"")+"</h3><p class='total'>"+Number(inn.runs||0)+"/"+Number(inn.wickets||0)+" ("+Math.floor(Number(inn.legalBalls||0)/6)+"."+(Number(inn.legalBalls||0)%6)+" overs)</p><h4>Batting</h4><table><tr><th>Player</th><th>Runs</th><th>Balls</th><th>4s</th><th>6s</th></tr>"+(bat.length?bat.map(([n,v])=>"<tr><td>"+adminReportEsc(n)+"</td><td>"+Number(v.runs||0)+"</td><td>"+Number(v.balls||0)+"</td><td>"+Number(v.fours||0)+"</td><td>"+Number(v.sixes||0)+"</td></tr>").join(""):"<tr><td colspan='5'>No batting data</td></tr>")+"</table><h4>Bowling — "+adminReportEsc(inn.bowlingTeam||"")+"</h4><table><tr><th>Bowler</th><th>Overs</th><th>Runs</th><th>Wickets</th></tr>"+(bowl.length?bowl.map(([n,v])=>"<tr><td>"+adminReportEsc(n)+"</td><td>"+Math.floor(Number(v.balls||0)/6)+"."+(Number(v.balls||0)%6)+"</td><td>"+Number(v.runs||0)+"</td><td>"+Number(v.wickets||0)+"</td></tr>").join(""):"<tr><td colspan='4'>No bowling data</td></tr>")+"</table><p>Extras: "+extra+" (Wides "+Number(ex.wide||0)+", No-balls "+Number(ex.noBall||0)+", Byes "+Number(ex.bye||0)+", Leg-byes "+Number(ex.legBye||0)+")</p>";
+ const dismissed=new Set(Array.isArray(inn.dismissedPlayers)?inn.dismissedPlayers:(inn.events||[]).filter(e=>e.wicket).map(e=>e.dismissedRole==="nonStriker"?e.nonStriker:e.striker));
+ return "<h3>"+adminReportEsc(title)+" — "+adminReportEsc(inn.battingTeam||"")+"</h3><p class='total'>"+Number(inn.runs||0)+"/"+Number(inn.wickets||0)+" ("+Math.floor(Number(inn.legalBalls||0)/6)+"."+(Number(inn.legalBalls||0)%6)+" overs)</p><h4>Batting</h4><table><tr><th>Player</th><th>Status</th><th>Runs</th><th>Balls</th><th>4s</th><th>6s</th></tr>"+(bat.length?bat.map(([n,v])=>"<tr><td>"+adminReportEsc(n)+"</td><td>"+(dismissed.has(n)?"OUT":"NOT OUT")+"</td><td>"+Number(v.runs||0)+"</td><td>"+Number(v.balls||0)+"</td><td>"+Number(v.fours||0)+"</td><td>"+Number(v.sixes||0)+"</td></tr>").join(""):"<tr><td colspan='6'>No batting data</td></tr>")+"</table><h4>Bowling — "+adminReportEsc(inn.bowlingTeam||"")+"</h4><table><tr><th>Bowler</th><th>Overs</th><th>Runs</th><th>Wickets</th></tr>"+(bowl.length?bowl.map(([n,v])=>"<tr><td>"+adminReportEsc(n)+"</td><td>"+Math.floor(Number(v.balls||0)/6)+"."+(Number(v.balls||0)%6)+"</td><td>"+Number(v.runs||0)+"</td><td>"+Number(v.wickets||0)+"</td></tr>").join(""):"<tr><td colspan='4'>No bowling data</td></tr>")+"</table><p>Extras: "+extra+" (Wides "+Number(ex.wide||0)+", No-balls "+Number(ex.noBall||0)+", Byes "+Number(ex.bye||0)+", Leg-byes "+Number(ex.legBye||0)+")</p>";
 }
 function adminOneReport(m){
  const savedSecond=m.mainSecondInnings||m;
@@ -501,7 +502,8 @@ function snapshotInnings(s){
   extras:{...(s.extras||{})},
   battingStats:JSON.parse(JSON.stringify(s.battingStats||{})),
   bowlingStats:JSON.parse(JSON.stringify(s.bowlingStats||{})),
-  events:JSON.parse(JSON.stringify(s.events||[]))
+  events:JSON.parse(JSON.stringify(s.events||[])),
+  dismissedPlayers:[...(s.dismissedPlayers||[])]
  };
 }
 function ensureStats(){
