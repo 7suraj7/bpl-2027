@@ -307,7 +307,7 @@ function adminReportInnings(title,inn){
 function adminOneReport(m){
  const savedSecond=m.mainSecondInnings||m;
  const second=Number(m.innings)===2?{battingTeam:savedSecond.battingTeam,bowlingTeam:savedSecond.bowlingTeam,runs:savedSecond.runs,wickets:savedSecond.wickets,legalBalls:savedSecond.legalBalls,extras:savedSecond.extras||{},battingStats:savedSecond.battingStats||{},bowlingStats:savedSecond.bowlingStats||{}}:null;
- return "<article class='report'><div class='brand'>BORANDA PREMIERE LEAGUE 2027</div><h1>OFFICIAL MATCH REPORT</h1><h2>Match "+adminReportEsc(m.matchNumber)+" · "+adminReportDate(m.matchNumber)+"</h2><h2>"+adminReportEsc(m.teamA)+" vs "+adminReportEsc(m.teamB)+"</h2><p>"+(m.tossWinner?adminReportEsc(m.tossWinner)+" won the toss and chose to "+(m.tossDecision==="bat"?"bat":"bowl"):"Toss details not recorded")+"</p>"+adminReportInnings("1st Innings",m.firstInnings)+adminReportInnings("2nd Innings",second)+"<h2 class='result'>RESULT: "+adminReportEsc(m.result||"Result not recorded")+"</h2><p class='sign'>BORANDA CRICKET CLUB · BPL 2027</p></article>";
+ return "<article class='report'><div class='brand'>BORANDA PREMIERE LEAGUE 2027</div><h1>OFFICIAL MATCH REPORT</h1><h2>Match "+adminReportEsc(m.matchNumber)+" · "+adminReportDate(m.matchNumber)+"</h2><h2>"+adminReportEsc(m.teamA)+" vs "+adminReportEsc(m.teamB)+"</h2><p>"+(m.tossWinner?adminReportEsc(m.tossWinner)+" won the toss and chose to "+(m.tossDecision==="bat"?"bat":"bowl"):"Toss details not recorded")+"</p>"+adminReportInnings("1st Innings",m.firstInnings)+adminReportInnings("2nd Innings",second)+(m.superOver?.rounds?.length?m.superOver.rounds.map(r=>"<h3>SUPER OVER "+adminReportEsc(r.round)+"</h3>"+adminReportInnings("Super Over Innings 1",r.firstInnings)+adminReportInnings("Super Over Innings 2",r.secondInnings)).join(""):"")+"<h2 class='result'>RESULT: "+adminReportEsc(m.result||"Result not recorded")+"</h2><p class='sign'>BORANDA CRICKET CLUB · BPL 2027</p></article>";
 }
 function renderAdminReports(snapshot){
  adminReportMatches=snapshot.docs.map(d=>({id:d.id,...d.data()})).filter(m=>m.finalSubmitted===true&&m.firstInnings&&Number(m.innings)===2).sort((a,b)=>Number(a.matchNumber)-Number(b.matchNumber));
@@ -555,7 +555,7 @@ $("finalSubmitBtn").onclick=async()=>{
  const mainTied=Number(mainSecond.runs)===Number(a.runs);
  if(mainTied&&!current.superOver?.winner){alert("This match is tied. Complete a Super Over before final submission.");return;}
  const result=mainTied?(current.superOver.winner+" won after "+(current.superOver.round||1)+" Super Over(s)."):Number(mainSecond.runs)>Number(a.runs)?mainSecond.battingTeam+" won by "+(10-Number(mainSecond.wickets||0))+" wickets.":a.battingTeam+" won by "+(Number(a.runs)-Number(mainSecond.runs))+" runs.";
- if(!confirm("FINAL SUBMISSION\n"+a.battingTeam+": "+a.runs+"/"+a.wickets+"\n"+b.battingTeam+": "+b.runs+"/"+b.wickets+"\n"+result+"\n\nSubmit and lock this match?"))return;
+ if(!confirm("FINAL SUBMISSION\n"+a.battingTeam+": "+a.runs+"/"+a.wickets+"\n"+mainSecond.battingTeam+": "+mainSecond.runs+"/"+mainSecond.wickets+(mainTied?"\nSuper Over winner: "+current.superOver.winner:"")+"\n"+result+"\n\nSubmit and lock this match?"))return;
  try{
   current.result=result;current.finalSubmitted=true;current.finalSubmittedAt=new Date().toISOString();current.finalSubmittedBy=auth.currentUser.uid;
   await save();
