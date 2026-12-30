@@ -691,7 +691,12 @@ function attachLive(){
   if(pendingMatchWrites>0)return;
   if(snap.exists()){
    const incoming=loadUndoStack(snap.data());
-   if(Date.now()<playerSelectionDirtyUntil&&current&&String(current.matchNumber)===String(incoming.matchNumber)&&current.status==="live"){
+   // Keep the scorer's current player selections authoritative for this active
+   // match and innings. Firestore may deliver an older queued snapshot after the
+   // selection write completes; a short timeout lets that stale snapshot reset
+   // the dropdowns on screen. Preserve local selections until the innings/match
+   // changes (or the page is reloaded, when the saved Firestore values are used).
+   if(current&&String(current.matchNumber)===String(incoming.matchNumber)&&Number(current.innings)===Number(incoming.innings)&&current.status==="live"){
     incoming.playerSetup={...(incoming.playerSetup||{}),...(current.playerSetup||{})};
    }
    current=incoming;
