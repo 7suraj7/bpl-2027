@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BPL · Yearly League Management</title>
+<style>
+:root{--navy:#10183f;--blue:#3656d8;--purple:#7049c8;--ink:#20294e;--muted:#6d7692;--bg:#f3f5ff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#f5f6ff,#edf3ff);font-family:Inter,Segoe UI,Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(110deg,#10183f,#3155d9,#7049c8);color:white;padding:22px max(18px,calc((100vw - 1180px)/2));display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(22px,4vw,32px)}header p{margin:6px 0 0;color:#e2e8ff;font-size:12px;letter-spacing:1px}
+main{max-width:1180px;margin:22px auto;padding:0 14px}.panel{background:#fff;border:1px solid #e3e8f6;border-radius:18px;padding:18px;margin-bottom:15px;box-shadow:0 8px 28px #253b7a0b}
+h2{font-size:18px;margin:0 0 8px}.muted{color:var(--muted);font-size:13px;line-height:1.5}
+button,input,select{font:inherit}button{border:0;border-radius:10px;padding:11px 15px;background:var(--blue);color:white;font-weight:800;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#edf0ff;color:#3347a5}.gold{background:#ffda62;color:#372b00}.danger{background:#d83d61}
+input,select{padding:11px;border:1px solid #dce2f2;border-radius:10px;background:#fbfcff;width:100%;color:var(--ink)}
+label{font-size:12px;font-weight:800;display:block;margin:10px 0 5px}.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row>div{flex:1;min-width:170px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.season{border:1px solid #e2e7f5;border-radius:15px;padding:15px;background:linear-gradient(145deg,#fff,#f7f8ff)}.season h3{margin:0 0 5px;font-size:20px}.pill{display:inline-block;border-radius:30px;padding:5px 9px;font-size:10px;font-weight:900;background:#e9efff;color:#3452bb}.pill.done{background:#e9f8ef;color:#187746}.pill.active{background:#fff3d6;color:#885900}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.stats span{background:#f0f3ff;padding:7px 9px;border-radius:8px;font-size:12px;font-weight:700}
+.notice{padding:12px;border-radius:11px;background:#fff7e5;border:1px solid #f3d18a;color:#785200;font-size:13px;line-height:1.5}
+#status{white-space:pre-wrap;margin-top:10px;font-size:13px}.error{color:#bd244a}.success{color:#137346}.hidden{display:none!important}
+@media(max-width:600px){main{margin:12px auto}.panel{padding:13px}header{padding:17px}}
+</style>
+</head>
+<body>
+<header><div><h1>🏆 BPL Yearly League Management</h1><p>ONE LEAGUE · EVERY SEASON · PERMANENT HISTORY</p></div><div class="row"><a href="admin.html"><button class="secondary" type="button">← Admin Panel</button></a><button id="logout" class="danger hidden" type="button">Sign out</button></div></header>
+<main>
+<section id="loginPanel" class="panel" style="max-width:440px;margin:40px auto">
+<h2>Administrator Login</h2><p class="muted">Sign in with the existing BPL administrator account.</p>
+<form id="loginForm"><label>Email</label><input id="email" type="email" required autocomplete="username"><label>Password</label><input id="password" type="password" required autocomplete="current-password" style="margin-bottom:12px"><button style="width:100%">Sign in</button></form><div id="loginError" class="muted error"></div>
+</section>
+<div id="app" class="hidden">
+<section class="panel">
+<h2>📅 Season Dashboard</h2><p class="muted">Each year gets its own teams, squads, fixtures, scores, announcements and reports. Previous seasons are retained and are not overwritten when a new season is created.</p>
+<div id="seasonList" class="grid"><p class="muted">Loading seasons…</p></div>
+</section>
+<section class="panel">
+<h2>➕ Create a New Season</h2><p class="muted">Create an empty season for the next league year. You can then add that year's teams and squads. Team names are season-specific; players can be reused across years.</p>
+<div class="row"><div><label for="newYear">League year</label><input id="newYear" type="number" min="2027" max="2100" value="2028"></div><div><label for="newName">League name</label><input id="newName" value="Boranda Premiere League"></div><div><label for="newOvers">Overs per innings</label><input id="newOvers" type="number" min="1" max="50" value="5"></div><div><button id="createSeason" type="button">Create Season</button></div></div>
+<div id="createStatus" class="muted" role="status"></div>
+</section>
+<section class="panel">
+<h2>📦 Preserve and Migrate Existing BPL 2027</h2>
+<div class="notice"><b>Safe copy, not a reset.</b> This migration copies the current 2027 teams, squads, fixtures, saved live match records and announcements into the new season structure. It does not delete or modify the original collections. Run it once, verify the copied records, and keep the old data as a backup.</div>
+<div class="stats"><span>7 teams</span><span>82 squad entries approx.</span><span>21 league fixtures</span><span>Live score records copied from Firebase</span></div>
+<button id="migrate2027" class="gold" type="button" style="margin-top:12px">🔒 Copy Existing 2027 Data into Season Archive</button>
+<div id="migrationStatus" class="muted" role="status" aria-live="polite"></div>
+</section>
+<section class="panel">
+<h2>👥 Player Database Design</h2><p class="muted">Player identity is stored independently from teams. The same player ID can be assigned to a different team in a later season. A player's old season squad and statistics remain unchanged.</p>
+<div class="notice">Season setup is being introduced in a safe first stage. The current scorer and public homepage still use the existing 2027 collections until the season-aware scoring and display switch is completed. Do not delete the original collections or change their rules during this stage.</div>
+</section>
+</div>
+</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,collection,doc,getDocs,getDoc,setDoc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyD6tp2fe0v7cZBgZohMUJfeMj0VIWqmzVA",authDomain:"bpl-2027.firebaseapp.com",projectId:"bpl-2027",storageBucket:"bpl-2027.firebasestorage.app",messagingSenderId:"106370575923",appId:"1:106370575923:web:cf44e7d67f086b5bf97d46",measurementId:"G-LFYFD4F9YP"};
+const ADMIN_UID="cFqMxBSSGBfSDAG5Yu4iwUgFJpK2";
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+const teams=[
+{name:"M.S. Strikers",owner:"संदीप भोईर, मयंक भोईर, सारांश भोईर",icon:"मयूर सुतार",choice:"दिलीप सुतार",players:["गुरुनाथ गोवारी","नैतिक डुकले","भावेश गोवारी","शुभम पवार","सुधाकर बुंधे","महेंद्र गोवारी","बाळू भिमरा","रोहन डुकले","बळीराम पवार","किरण पवार"]},
+{name:"Tanmay Fighter",owner:"योगेश गोवारी",icon:"महेंद्र गोवारी",choice:"जिग्नेश बसवत",players:["अक्षय गोवारी","उमेश डुकले","मंगेश गोवारी","दिपक बुंधे","विजय गोवारी","अनिल डुकले","संदिप डुकले","संजय गोवारी (1)","श्रेयश बसवत","रोहित भंडारी","निलेश रिंजड","विकास बसवत"]},
+{name:"Advocate Panther",owner:"प्रमोद गोवारी",icon:"संजन गोवारी",choice:"मयूर गोवारी",players:["रोशन गोवारी","महेश जाधव","कल्पेश रिंजड","स्वराज गोवारी","विराज भंडारी","गौरव गोवारी","प्रशांत गोवारी","अविनाश गोवारी","कृपेश बसवत","विकास जाधव","नितेश गोवारी","विघ्नेश रीन्जड"]},
+{name:"Aai Ekvira",owner:"आशिष गोवारी",icon:"राहुल सुतार",choice:"पिंट्या सुतार",players:["शिलेन रिंजड","विशाल निसाळ","सुरेश जाधव","कल्पेश गोवारी","हेमंत गोवारी","श्रीधर गोवारी","विठ्ठल भिमरा","मंगेश रिंजड","पंकज रिंजड","सुमित गोवारी"]},
+{name:"Harsh 11",owner:"दिपेश धापशी",icon:"कल्पेश धापशी",choice:"सुभाष भोईर",players:["किशोर गोवारी","महेश गोवारी","रतीश धापशी","प्रेम धापशी","भारत धापशी","प्रवीण धापशी","समाधान धापशी","शंकर पवार","सुरज धापशी","उल्हास धापशी","समीर धापशी","संजय धापशी","पंकज धापशी","अविनाश निसाळ","निरज धापशी"]},
+{name:"Mauli Panthers",owner:"दशरथ पवार",icon:"रतीश गोवारी",choice:"कुणाल गोवारी",players:["विनोद बुंधे","मनोज डुकले","आकाश गोवारी","युवराज निसाळ","निलेश बुंधे","प्रल्हाद गोवारी","राहुल पवार","सचिन पवार","अविनाश सुतार","गुरु पवार"]},
+{name:"Devanshi 11",owner:"कल्पेश डुकले",icon:"राकेश डुकले",choice:"राहुल डुकले",players:["दामोदर भोईर","जगदीश भंडारी","कुणाल कोरडा","योगेश डुकले","शांताराम भोईर","उत्तम भंडारी","सागर गोवारी","योगेश भंडारी","नवनाथ डुकले","एकनाथ डुकले","संतोष भोईर","सागर भंडारी","स्वप्नील भंडारी"]}
+];
+const fixtures=[
+[1,"09:00 AM","Aai Ekvira","Tanmay Fighter"],[2,"10:00 AM","Harsh 11","Mauli Panthers"],[3,"11:00 AM","Devanshi 11","M.S. Strikers"],[4,"12:00 PM","Tanmay Fighter","Harsh 11"],[5,"01:30 PM","Advocate Panther","Aai Ekvira"],[6,"02:30 PM","Mauli Panthers","Devanshi 11"],[7,"03:30 PM","M.S. Strikers","Advocate Panther"],[8,"04:30 PM","Aai Ekvira","Mauli Panthers"],[9,"09:00 AM","Devanshi 11","Advocate Panther"],[10,"10:00 AM","Tanmay Fighter","Mauli Panthers"],[11,"11:00 AM","M.S. Strikers","Aai Ekvira"],[12,"12:00 PM","Harsh 11","Devanshi 11"],[13,"01:30 PM","Advocate Panther","Tanmay Fighter"],[14,"02:30 PM","Mauli Panthers","M.S. Strikers"],[15,"03:30 PM","Aai Ekvira","Harsh 11"],[16,"04:30 PM","Tanmay Fighter","Devanshi 11"],[17,"09:00 AM","Harsh 11","M.S. Strikers"],[18,"10:00 AM","Mauli Panthers","Advocate Panther"],[19,"11:00 AM","Devanshi 11","Aai Ekvira"],[20,"12:00 PM","M.S. Strikers","Tanmay Fighter"],[21,"01:00 PM","Advocate Panther","Harsh 11"]];
+function slug(s){return String(s).normalize("NFKC").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"team";}
+function playerId(name){let h=2166136261;for(const ch of name){h^=ch.codePointAt(0);h=Math.imul(h,16777619)}return "p-"+(h>>>0).toString(16);}
+function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function requireAdmin(){if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID)throw new Error("Only the authorised BPL administrator can perform this action.");}
+async function refreshSeasons(){
+ const snap=await getDocs(collection(db,"seasons"));
+ const seasons=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>Number(b.year||b.id)-Number(a.year||a.id));
+ $("seasonList").innerHTML=seasons.length?seasons.map(s=>'<article class="season"><h3>BPL '+safe(s.year||s.id)+'</h3><span class="pill '+(s.status==="active"?"active":s.status==="completed"?"done":"")+'">'+safe(s.status||"setup")+'</span><p class="muted">'+safe(s.name||"Boranda Premiere League")+'</p><div class="stats"><span>'+(s.teamCount??"—")+' teams</span><span>'+(s.fixtureCount??"—")+' fixtures</span><span>'+(s.oversPerInnings??"—")+' overs</span></div><small class="muted">'+(s.migrationComplete?"2027 legacy copy verified flag saved":"Season record")+'</small></article>').join(""):'<p class="muted">No seasons have been created yet.</p>';
+}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginError").textContent="Signing in…";try{const c=await signInWithEmailAndPassword(auth,$("email").value,$("password").value);if(c.user.uid!==ADMIN_UID){await signOut(auth);throw new Error("This account is not authorised as the BPL administrator.")}}catch(err){$("loginError").textContent=err.message}});
+$("logout").onclick=()=>signOut(auth);
+onAuthStateChanged(auth,user=>{const ok=!!user&&user.uid===ADMIN_UID;$("loginPanel").classList.toggle("hidden",ok);$("app").classList.toggle("hidden",!ok);$("logout").classList.toggle("hidden",!ok);if(ok)refreshSeasons().catch(e=>$("seasonList").textContent="Unable to load seasons: "+e.message)});
+$("createSeason").onclick=async()=>{
+ const year=String($("newYear").value).trim(),name=$("newName").value.trim(),overs=Number($("newOvers").value);
+ $("createStatus").textContent="Creating season…";
+ try{await requireAdmin();if(!/^20[2-9][0-9]$/.test(year))throw new Error("Enter a valid year between 2020 and 2099.");if(!name)throw new Error("Enter a league name.");if(!Number.isInteger(overs)||overs<1||overs>50)throw new Error("Overs must be between 1 and 50.");
+ const ref=doc(db,"seasons",year);if((await getDoc(ref)).exists())throw new Error("BPL "+year+" already exists. Existing season data was not changed.");
+ await setDoc(ref,{year:Number(year),name,status:"setup",oversPerInnings:overs,teamCount:0,fixtureCount:0,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
+ $("createStatus").textContent="BPL "+year+" created. Existing seasons were not changed.";await refreshSeasons();
+ }catch(e){$("createStatus").textContent="Create failed: "+e.message}
+};
+$("migrate2027").onclick=async()=>{
+ const status=$("migrationStatus"),button=$("migrate2027");
+ if(!confirm("Copy existing BPL 2027 teams, squads, fixtures, liveScores and announcements into seasons/2027? Original data will remain untouched. Continue?"))return;
+ button.disabled=true;status.textContent="Checking existing season and reading source records…";
+ try{
+  await requireAdmin();
+  const seasonRef=doc(db,"seasons","2027"),seasonSnap=await getDoc(seasonRef);
+  if(seasonSnap.exists()&&seasonSnap.data().migrationComplete===true)throw new Error("The 2027 migration is already marked complete. No records were changed.");
+  const [scoreSnap,announcementSnap]=await Promise.all([getDocs(collection(db,"liveScores")),getDocs(collection(db,"announcements"))]);
+  const playerNames=[...new Set(teams.flatMap(t=>[t.icon,t.choice,...t.players]).filter(Boolean))];
+  const operations=[];
+  operations.push({ref:seasonRef,data:{year:2027,name:"Boranda Premiere League",status:"current",oversPerInnings:5,teamCount:teams.length,fixtureCount:fixtures.length,migrationStartedAt:serverTimestamp(),migratedFrom:"legacy root collections"}});
+  for(const name of playerNames)operations.push({ref:doc(db,"players",playerId(name)),data:{playerId:playerId(name),name,updatedAt:serverTimestamp(),sourceSeason:2027}});
+  for(const team of teams){
+   const id=slug(team.name),ids=[...new Set([team.icon,team.choice,...team.players].filter(Boolean).map(playerId))];
+   operations.push({ref:doc(db,"seasons","2027","teams",id),data:{teamId:id,name:team.name,owner:team.owner,iconPlayerId:playerId(team.icon),choicePlayerId:playerId(team.choice),playerIds:ids,playerNames:[...new Set([team.icon,team.choice,...team.players].filter(Boolean))],season:2027}});
+  }
+  fixtures.forEach(([matchNumber,time,teamA,teamB])=>operations.push({ref:doc(db,"seasons","2027","fixtures","match-"+matchNumber),data:{matchNumber,time,teamA,teamB,season:2027,stage:"league"}}));
+  scoreSnap.docs.forEach(d=>operations.push({ref:doc(db,"seasons","2027","liveScores",d.id),data:{...d.data(),season:2027,legacyDocumentId:d.id}}));
+  announcementSnap.docs.forEach(d=>operations.push({ref:doc(db,"seasons","2027","announcements",d.id),data:{...d.data(),season:2027,legacyDocumentId:d.id}}));
+  status.textContent="Copying "+operations.length+" records in safe batches. Original records are not being deleted…";
+  for(let i=0;i<operations.length;i+=400){const batch=writeBatch(db);for(const op of operations.slice(i,i+400))batch.set(op.ref,op.data,{merge:false});await batch.commit();status.textContent="Copied "+Math.min(i+400,operations.length)+" / "+operations.length+" records…";}
+  await setDoc(seasonRef,{migrationComplete:true,migratedAt:serverTimestamp(),playerCount:playerNames.length,teamCount:teams.length,fixtureCount:fixtures.length,liveScoreCount:scoreSnap.size,announcementCount:announcementSnap.size},{merge:true});
+  status.className="success";status.textContent="Migration copy completed. "+teams.length+" teams, "+fixtures.length+" fixtures, "+playerNames.length+" unique player records, "+scoreSnap.size+" saved match records and "+announcementSnap.size+" announcements copied to seasons/2027. Original legacy data is still intact.";
+  await refreshSeasons();
+ }catch(e){status.className="error";status.textContent="Migration stopped: "+e.message+"\nOriginal legacy collections were not deleted. If some batches copied before an error, do not run again until the partial season/2027 data is checked."}
+ finally{button.disabled=false}
+};
+</script>
+</body></html>
