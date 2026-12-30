@@ -42,6 +42,12 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
 <form id="loginForm"><label>Email address</label><input id="email" type="email" required autocomplete="username" placeholder="Admin email"><label>Password</label><input id="password" type="password" required autocomplete="current-password" placeholder="Password"><button style="width:100%;margin-top:16px">Secure Sign In</button></form><div id="loginError" class="error"></div>
 </section>
 <div id="dashboard" class="hidden">
+<section class="panel" style="border-left:5px solid #e5b93c;background:#fffdf5">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+  <div><b id="adminSeasonStatus">BPL 2027 · UPCOMING</b><p class="muted" style="margin:4px 0 0">Season status is shared with the public homepage. The existing 2027 scoring data remains in its original collections.</p></div>
+  <a href="season-manager.html"><button type="button" class="secondary">🏆 Manage Seasons</button></a>
+ </div>
+</section>
 <section class="panel"><h2 class="section-title">🏏 Live Match Scoring · Compact Scorer</h2><p class="muted">Select match and toss, then score from this screen. Changes sync to Firebase.</p>
 <div class="scorer-layout"><div class="scorer-left">
 <label>Select match</label><select id="matchSelect"></select>
@@ -458,7 +464,8 @@ function attachLive(){
  },err=>{$("savedState").textContent="Firestore error: "+err.message});
 }
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginError").textContent="Signing in…";try{const cred=await signInWithEmailAndPassword(auth,$("email").value,$("password").value);if(cred.user.uid!==ADMIN_UID){await signOut(auth);throw new Error("This account is not authorised as the BPL administrator.")}}catch(err){$("loginError").textContent=err.message}});
-onAuthStateChanged(auth,user=>{if(user&&user.uid===ADMIN_UID){$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("adminEmail").textContent=user.email||"Admin";watchAvailableMatches()}else{if(unsubscribeMatchList){unsubscribeMatchList();unsubscribeMatchList=null;}if(unsubscribe){unsubscribe();unsubscribe=null;}activeMatch=null;$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("logoutBtn").classList.add("hidden")}});
+let unsubscribeSeasonStatus=null;
+onAuthStateChanged(auth,user=>{if(user&&user.uid===ADMIN_UID){$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("adminEmail").textContent=user.email||"Admin";watchAvailableMatches();if(unsubscribeSeasonStatus)unsubscribeSeasonStatus();unsubscribeSeasonStatus=onSnapshot(doc(db,"seasons","2027"),snap=>{const season=snap.exists()?snap.data():{};const status=String(season.status||"upcoming").toLowerCase();const labels={upcoming:"UPCOMING",setup:"SETUP",active:"LIVE SEASON",current:"CURRENT SEASON",completed:"COMPLETED"};$("adminSeasonStatus").textContent="BPL "+Number(season.year||2027)+" · "+(labels[status]||status.toUpperCase());});}else{if(unsubscribeSeasonStatus){unsubscribeSeasonStatus();unsubscribeSeasonStatus=null;}if(unsubscribeMatchList){unsubscribeMatchList();unsubscribeMatchList=null;}if(unsubscribe){unsubscribe();unsubscribe=null;}activeMatch=null;$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("logoutBtn").classList.add("hidden")}});
 $("logoutBtn").onclick=()=>signOut(auth);
 $("resetEverythingBtn").onclick=async()=>{
  if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Only the authorised administrator can reset tournament data.");return;}
