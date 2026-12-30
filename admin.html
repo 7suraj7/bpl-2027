@@ -538,6 +538,7 @@ function enforceDistinctBatters(changedRole){
 }
 let playerSetupSaveGeneration=0;
 let playerSelectionDirtyUntil=0;
+let lastLocalPlayerSetup=null;
 function savePlayerSetup(){
  if(!current)return;
  const status=$("playerSaveStatus");
@@ -568,8 +569,14 @@ function savePlayerSetup(){
    current.lastBowler=nextBowler;
   }
  }
+ // Apply the selection to the live in-memory match immediately. Keep a short
+ // local authority window because Firestore can deliver an older snapshot
+ // while the dropdown change is being saved.
  current.playerSetup=setup;
  const matchAtSelection=String(current.matchNumber);
+ const inningsAtSelection=Number(current.innings);
+ playerSelectionDirtyUntil=Date.now()+8000;
+ lastLocalPlayerSetup={matchNumber:matchAtSelection,innings:inningsAtSelection,setup:{...setup}};
  if(status){status.textContent="Saving selected players…";status.style.color="#805000";}
  save().then(()=>{
   if(generation===playerSetupSaveGeneration&&String(current?.matchNumber)===matchAtSelection&&status){
@@ -704,6 +711,14 @@ function attachLive(){
    // changes (or the page is reloaded, when the saved Firestore values are used).
    if(current&&String(current.matchNumber)===String(incoming.matchNumber)&&Number(current.innings)===Number(incoming.innings)&&current.status==="live"){
     incoming.playerSetup={...(incoming.playerSetup||{}),...(current.playerSetup||{})};
+   }
+   // Prefer the latest user selection over any delayed Firestore snapshot for
+   // the same match/innings. This prevents the dropdown reverting to its
+   // placeholder immediately after a player is selected.
+   if(lastLocalPlayerSetup&&Date.now()<playerSelectionDirtyUntil&&
+      lastLocalPlayerSetup.matchNumber===String(incoming.matchNumber)&&
+      lastLocalPlayerSetup.innings===Number(incoming.innings)){
+    incoming.playerSetup={...(incoming.playerSetup||{}),...lastLocalPlayerSetup.setup};
    }
    current=incoming;
    showScore(current);
