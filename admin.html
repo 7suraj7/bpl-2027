@@ -851,7 +851,16 @@ async function beginSecondInnings(firstState=current){
  pushUndoSnapshot(firstState);history.push(JSON.parse(JSON.stringify(firstState)));
  const next={...firstState,innings:2,battingTeam:first.bowlingTeam,bowlingTeam:first.battingTeam,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},battingStats:{},bowlingStats:{},playerSetup:{},dismissedPlayers:[],awaitingNextBowler:false,lastBowler:null,events:[],target:first.runs+1,status:"live",result:null,updatedAt:new Date().toISOString()};
  current=next;
- await writeMatchDocument(current.matchNumber,next);
+ try{
+  await writeMatchDocument(current.matchNumber,next);
+ }catch(error){
+  current=JSON.parse(JSON.stringify(firstState));
+  setupPlayerSelectors(current);
+  showScore(current);
+  $("savedState").textContent="Innings transition failed. The saved first-innings state has been restored. "+(error?.message||String(error));
+  alert("Could not start the next innings. The previous saved innings has been restored. Check your connection and try again.\n\n"+(error?.message||String(error)));
+  throw error;
+ }
  showScore(next);
  setupPlayerSelectors(next);
  alert((next.isSuperOver?"Super Over":"First innings")+" completed! Second innings has started. Target: "+next.target);
@@ -869,7 +878,16 @@ async function startOrRepeatSuperOver(){
  const other=battingFirst===current.teamA?current.teamB:current.teamA;
  if(!confirm("Start Super Over "+round+"?\nBatting first: "+battingFirst+"\nBowling first: "+other+"\nEach side gets 1 over and 2 wickets."))return;
  current={...current,mainSecondInnings:mainSecond,isSuperOver:true,superOver:{round,rounds,winner:"",firstInnings:null},innings:1,battingTeam:battingFirst,bowlingTeam:other,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},battingStats:{},bowlingStats:{},playerSetup:{},dismissedPlayers:[],awaitingNextBowler:false,lastBowler:null,events:[],target:null,status:"live",result:null};
- await save();setupPlayerSelectors(current);showScore(current);
+ const previousState=current.isSuperOver?JSON.parse(JSON.stringify(current)):null;
+ try{
+  await save();
+ }catch(error){
+  if(previousState){current=previousState;setupPlayerSelectors(current);showScore(current);}
+  $("savedState").textContent="Super Over could not be started. The previous match state was restored. "+(error?.message||String(error));
+  alert("Could not start the Super Over. The previous saved state has been restored. Check your connection and try again.\n\n"+(error?.message||String(error)));
+  return;
+ }
+ setupPlayerSelectors(current);showScore(current);
 }
 document.querySelectorAll("[data-runs]").forEach(b=>b.onclick=()=>ball({runs:Number(b.dataset.runs)}));
 function extraAmount(minimum=1){
