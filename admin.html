@@ -236,8 +236,8 @@ async function writeMatchDocument(matchNumber,state){
 }
 function playoffWinner(match){
  if(!match||match.finalSubmitted!==true||!match.firstInnings||Number(match.innings)!==2)return "";
- const first=match.firstInnings,second=match;
- if(Number(first.runs)===Number(second.runs))return "";
+ const first=match.firstInnings,second=match.mainSecondInnings||match;
+ if(Number(first.runs)===Number(second.runs))return match.superOver?.winner||"";
  return Number(second.runs)>Number(first.runs)?second.battingTeam:first.battingTeam;
 }
 function leagueStandingsFromRecords(records){
@@ -550,10 +550,10 @@ $("finalSubmitBtn").onclick=async()=>{
  if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Admin access required.");return;}
  if(!current||current.status!=="completed"||current.innings!==2||!current.firstInnings){alert("Complete both innings first.");return;}
  if(current.finalSubmitted){alert("This match is already submitted.");return;}
- const a=current.firstInnings,b=current;
- const mainSecond=current.mainSecondInnings||snapshotInnings(current);
- if(Number(b.runs)===Number(a.runs)&&!current.superOver?.winner){alert("This match is tied. Complete a Super Over before final submission.");return;}
- const result=Number(b.runs)===Number(a.runs)?(current.superOver.winner+" won after "+(current.superOver.round||1)+" Super Over(s)."):Number(b.runs)>Number(a.runs)?b.battingTeam+" won by "+(10-Number(b.wickets||0))+" wickets.":a.battingTeam+" won by "+(Number(a.runs)-Number(b.runs))+" runs.";
+ const a=current.firstInnings,mainSecond=current.mainSecondInnings||snapshotInnings(current);
+ const mainTied=Number(mainSecond.runs)===Number(a.runs);
+ if(mainTied&&!current.superOver?.winner){alert("This match is tied. Complete a Super Over before final submission.");return;}
+ const result=mainTied?(current.superOver.winner+" won after "+(current.superOver.round||1)+" Super Over(s)."):Number(mainSecond.runs)>Number(a.runs)?mainSecond.battingTeam+" won by "+(10-Number(mainSecond.wickets||0))+" wickets.":a.battingTeam+" won by "+(Number(a.runs)-Number(mainSecond.runs))+" runs.";
  if(!confirm("FINAL SUBMISSION\n"+a.battingTeam+": "+a.runs+"/"+a.wickets+"\n"+b.battingTeam+": "+b.runs+"/"+b.wickets+"\n"+result+"\n\nSubmit and lock this match?"))return;
  try{
   current.result=result;current.finalSubmitted=true;current.finalSubmittedAt=new Date().toISOString();current.finalSubmittedBy=auth.currentUser.uid;
@@ -805,7 +805,7 @@ async function beginSecondInnings(firstState=current){
  setupPlayerSelectors(next);
  alert((next.isSuperOver?"Super Over":"First innings")+" completed! Second innings has started. Target: "+next.target);
 }
-async function startOrRepeatSuperOver(){
+async async function startOrRepeatSuperOver(){
  if(!current||current.status!=="completed"||current.innings!==2||current.finalSubmitted)return;
  const mainSecond=current.mainSecondInnings||snapshotInnings(current);
  const previousRound=current.isSuperOver?{round:current.superOver?.round,firstInnings:current.superOver?.firstInnings,secondInnings:snapshotInnings(current),winner:current.superOver?.winner||""}:null;
@@ -902,13 +902,22 @@ $("endInnings").onclick=async()=>{if(current?.finalSubmitted){alert("This match 
  if(!confirm("End innings "+current.innings+"?"))return;
  pushUndoSnapshot(current);history.push(JSON.parse(JSON.stringify(current)));
  current.status="completed";
- if(current.innings===1){
-   current.firstInnings=snapshotInnings(current);
+ if(current.isSuperOver){
+  if(current.innings===1){current.superOver.firstInnings=snapshotInnings(current);}
+  else{
+   const first=current.superOver.firstInnings;
+   if(current.runs===first.runs)current.result="Super Over tied.";
+   else{current.superOver.winner=current.runs>first.runs?current.battingTeam:first.battingTeam;current.result=current.superOver.winner+" won the Super Over.";}
+   current.superOver.rounds=current.superOver.rounds||[];
+   current.superOver.rounds.push({round:current.superOver.round,firstInnings:first,secondInnings:snapshotInnings(current),winner:current.superOver.winner||""});
+  }
+ }else if(current.innings===1){
+  current.firstInnings=snapshotInnings(current);
  }else{
-   const first=current.firstInnings;
-   if(current.runs===first.runs)current.result="Match tied.";
-   else if(current.runs>first.runs)current.result=current.battingTeam+" won.";
-   else current.result=first.battingTeam+" won by "+(first.runs-current.runs)+" runs.";
+  const first=current.firstInnings;
+  if(current.runs===first.runs)current.result="Match tied.";
+  else if(current.runs>first.runs)current.result=current.battingTeam+" won.";
+  else current.result=first.battingTeam+" won by "+(first.runs-current.runs)+" runs.";
  }
  const completedFirstInnings=(current.innings===1 && current.firstInnings)
   ? JSON.parse(JSON.stringify(current)) : null;
@@ -921,7 +930,9 @@ $("startSecond").onclick=async()=>{if(current?.finalSubmitted){alert("This match
   return;
  }
  if(!confirm("Manually end Innings 1 and start Innings 2 now? The current score will become the first-innings score."))return;
- if(!current.firstInnings){
+ if(current.isSuperOver){
+  current.superOver.firstInnings=snapshotInnings(current);
+ }else if(!current.firstInnings){
   current.firstInnings=snapshotInnings(current);
  }
  current.status="completed";
