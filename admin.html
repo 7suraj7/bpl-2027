@@ -1070,74 +1070,69 @@ $("undo").onclick=async()=>{
   alert("Undo could not be saved. The original score has been restored. Check your connection and try again.\n\n"+(err?.message||String(err)));
  }
 };
-$("endInnings").onclick=async()=>{if(deliverySaveInProgress){alert("Please wait for the current delivery to finish saving before ending the innings.");return;}
+let inningsTransitionInProgress=false;
+$("endInnings").onclick=async()=>{
+ if(deliverySaveInProgress||pendingMatchWrites>0||inningsTransitionInProgress||superOverTransitionInProgress){alert("Please wait for the current match operation to finish before ending the innings.");return;}
  if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
  if(!current||current.status!=="live")return;
  if(!confirm("End innings "+current.innings+"?"))return;
+ inningsTransitionInProgress=true;
  const stateBeforeEnding=JSON.parse(JSON.stringify(current));
  pushUndoSnapshot(current);history.push(JSON.parse(JSON.stringify(current)));
- current.status="completed";
- if(current.isSuperOver){
-  if(current.innings===1){current.superOver.firstInnings=snapshotInnings(current);}
+ try{
+  current.status="completed";
+  if(current.isSuperOver){
+   if(current.innings===1){current.superOver.firstInnings=snapshotInnings(current);}
+   else{
+    const first=current.superOver.firstInnings;
+    if(current.runs===first.runs)current.result="Super Over tied.";
+    else{current.superOver.winner=current.runs>first.runs?current.battingTeam:first.battingTeam;current.result=current.superOver.winner+" won the Super Over.";}
+    current.superOver.rounds=current.superOver.rounds||[];
+    if(!current.superOver.rounds.some(r=>Number(r.round)===Number(current.superOver.round)))current.superOver.rounds.push({round:current.superOver.round,firstInnings:first,secondInnings:snapshotInnings(current),winner:current.superOver.winner||""});
+   }
+  }else if(current.innings===1){current.firstInnings=snapshotInnings(current);}
   else{
-   const first=current.superOver.firstInnings;
-   if(current.runs===first.runs)current.result="Super Over tied.";
-   else{current.superOver.winner=current.runs>first.runs?current.battingTeam:first.battingTeam;current.result=current.superOver.winner+" won the Super Over.";}
-   current.superOver.rounds=current.superOver.rounds||[];
-   current.superOver.rounds.push({round:current.superOver.round,firstInnings:first,secondInnings:snapshotInnings(current),winner:current.superOver.winner||""});
+   const first=current.firstInnings;
+   if(current.runs===first.runs)current.result="Match tied.";
+   else if(current.runs>first.runs)current.result=current.battingTeam+" won.";
+   else current.result=first.battingTeam+" won by "+(first.runs-current.runs)+" runs.";
   }
- }else if(current.innings===1){
-  current.firstInnings=snapshotInnings(current);
- }else{
-  const first=current.firstInnings;
-  if(current.runs===first.runs)current.result="Match tied.";
-  else if(current.runs>first.runs)current.result=current.battingTeam+" won.";
-  else current.result=first.battingTeam+" won by "+(first.runs-current.runs)+" runs.";
- }
- const completedFirstInnings=(current.innings===1 && current.firstInnings)
-  ? JSON.parse(JSON.stringify(current)) : null;
- try{
+  const completedFirstInnings=(current.innings===1&&current.firstInnings)?JSON.parse(JSON.stringify(current)):null;
   await save();
+  if(completedFirstInnings)await beginSecondInnings(completedFirstInnings);
  }catch(error){
-  current=stateBeforeEnding;
-  persistUndoStack(current);
-  if(history.length)history.pop();
-  setupPlayerSelectors(current);
-  showScore(current);
-  $("savedState").textContent="Could not end innings; previous state restored. "+(error?.message||String(error));
-  alert("Could not save the innings completion. The previous innings has been restored. Check your connection and try again.\n\n"+(error?.message||String(error)));
-  return;
- }
- if(completedFirstInnings) await beginSecondInnings(completedFirstInnings);
+  if(current&&String(current.matchNumber)===String(stateBeforeEnding.matchNumber)&&current.status==="completed"&&(!current.innings||current.innings===stateBeforeEnding.innings)){
+   current=stateBeforeEnding;
+   persistUndoStack(current);
+   if(history.length)history.pop();
+   setupPlayerSelectors(current);
+   showScore(current);
+  }
+  $("savedState").textContent="Could not complete innings transition. Previous state restored where possible. "+(error?.message||String(error));
+ }finally{inningsTransitionInProgress=false;}
 };
-$("startSecond").onclick=async()=>{if(deliverySaveInProgress){alert("Please wait for the current delivery to finish saving before switching innings.");return;}
+$("startSecond").onclick=async()=>{
+ if(deliverySaveInProgress||pendingMatchWrites>0||inningsTransitionInProgress||superOverTransitionInProgress||finalSubmissionInProgress){alert("Please wait for the current match operation to finish before switching innings.");return;}
  if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
- if(!current||current.innings!==1||(current.status!=="live"&&current.status!=="completed")){
-  alert("Select and start a first-innings match before switching.");
-  return;
- }
+ if(!current||current.innings!==1||(current.status!=="live"&&current.status!=="completed")){alert("Select and start a first-innings match before switching.");return;}
  if(!confirm("Manually end Innings 1 and start Innings 2 now? The current score will become the first-innings score."))return;
+ inningsTransitionInProgress=true;
  const stateBeforeManualSwitch=JSON.parse(JSON.stringify(current));
- if(current.isSuperOver){
-  current.superOver.firstInnings=snapshotInnings(current);
- }else if(!current.firstInnings){
-  current.firstInnings=snapshotInnings(current);
- }
- current.status="completed";
- const firstState=JSON.parse(JSON.stringify(current));
  try{
+  if(current.isSuperOver)current.superOver.firstInnings=snapshotInnings(current);
+  else if(!current.firstInnings)current.firstInnings=snapshotInnings(current);
+  current.status="completed";
+  const firstState=JSON.parse(JSON.stringify(current));
   await writeMatchDocument(current.matchNumber,firstState);
+  current=firstState;
+  await beginSecondInnings(firstState);
  }catch(error){
   current=stateBeforeManualSwitch;
   persistUndoStack(current);
   setupPlayerSelectors(current);
   showScore(current);
   $("savedState").textContent="Manual innings switch failed; previous state restored. "+(error?.message||String(error));
-  alert("Could not save the innings switch. The previous state has been restored. Check your connection and try again.\n\n"+(error?.message||String(error)));
-  return;
- }
- current=firstState;
- await beginSecondInnings(firstState);
+ }finally{inningsTransitionInProgress=false;}
 };
 
 </script>
