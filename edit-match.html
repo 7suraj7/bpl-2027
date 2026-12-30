@@ -204,5 +204,26 @@ function innings(id,which,base){if(!base)return null;let o=copy(base),el=$(id);r
 function structured(){let m=copy(original);m.matchNumber=Number($("matchNumber").value)||$("matchNumber").value;for(let k of ["teamA","teamB","status","tossWinner","tossDecision","result"])m[k]=$(k).value;m.finalSubmitted=$("finalSubmitted").value==="true";if(original.firstInnings)m.firstInnings=innings("firstInnings","first",original.firstInnings);return Object.assign(m,innings("secondInnings","second",original))}
 function refreshJson(){try{$("rawJson").value=JSON.stringify(structured(),null,2)}catch(e){$("saveStatus").textContent=e.message}}
 $("toggleJson").onclick=()=>$("jsonBox").classList.toggle("hidden");$("refreshJson").onclick=()=>{refreshJson();$("useJson").checked=false};
-$("saveAll").onclick=async()=>{try{if(!docId||auth.currentUser?.uid!==ADMIN_UID)throw Error("Admin login required.");let data=$("useJson").checked?JSON.parse($("rawJson").value):structured();if(!data||typeof data!=="object"||Array.isArray(data))throw Error("JSON must be a match object.");if(!confirm("Save all corrections for "+docId+"?"))return;data.lastEditedAt=new Date().toISOString();data.lastEditedBy=auth.currentUser.uid;await setDoc(doc(db,"liveScores",docId),data);original=copy(data);$("saveStatus").textContent="✓ Saved successfully. Public match data will refresh from Firebase.";await listMatches()}catch(e){$("saveStatus").textContent="Save failed: "+e.message}};
+function validateMatchData(data){
+ const integerFields=["runs","wickets","legalBalls","balls","fours","sixes","maidens","noBalls","wides","wide","noBall","bye","legBye"];
+ function walk(value,path="match"){
+  if(!value||typeof value!=="object")return;
+  if(Array.isArray(value)){value.forEach((v,i)=>walk(v,path+"["+i+"]"));return;}
+  for(const key of integerFields){
+   if(Object.prototype.hasOwnProperty.call(value,key)){
+    const n=Number(value[key]);
+    if(!Number.isInteger(n)||n<0)throw Error(path+"."+key+" must be a non-negative whole number.");
+   }
+  }
+  if(Object.prototype.hasOwnProperty.call(value,"scoreAdjustment")){
+   const n=Number(value.scoreAdjustment);
+   if(!Number.isInteger(n))throw Error(path+".scoreAdjustment must be a whole number.");
+  }
+  if(Object.prototype.hasOwnProperty.call(value,"wickets")&&Number(value.wickets)>10)throw Error(path+".wickets cannot exceed 10.");
+  Object.entries(value).forEach(([k,v])=>walk(v,path+"."+k));
+ }
+ walk(data);
+ if(data.teamA&&data.teamB&&data.teamA===data.teamB)throw Error("A match cannot have the same team on both sides.");
+}
+$("saveAll").onclick=async()=>{try{if(!docId||auth.currentUser?.uid!==ADMIN_UID)throw Error("Admin login required.");let data=$("useJson").checked?JSON.parse($("rawJson").value):structured();if(!data||typeof data!=="object"||Array.isArray(data))throw Error("JSON must be a match object.");validateMatchData(data);if(!confirm("Save all corrections for "+docId+"?"))return;data.lastEditedAt=new Date().toISOString();data.lastEditedBy=auth.currentUser.uid;await setDoc(doc(db,"liveScores",docId),data);original=copy(data);$("saveStatus").textContent="✓ Saved successfully. Public match data will refresh from Firebase.";await listMatches()}catch(e){$("saveStatus").textContent="Save failed: "+e.message}};
 </script></body></html>
