@@ -690,7 +690,7 @@ $("resetEverythingBtn").onclick=async()=>{
   // Reset the 2027 season lifecycle as well as its score documents.
   await setDoc(doc(db,"seasons","2027"),{
    year:2027,name:"Boranda Premiere League",status:"upcoming",
-   startedAt:null,completedAt:null,updatedAt:serverTimestamp()
+   startedAt:null,completedAt:null,resetAt:serverTimestamp(),updatedAt:serverTimestamp()
   },{merge:true});
   // Remove device-local undo snapshots so deleted scores cannot be restored accidentally.
   for(let i=localStorage.length-1;i>=0;i--){
