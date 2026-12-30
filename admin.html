@@ -657,6 +657,12 @@ $("resetEverythingBtn").onclick=async()=>{
  tournamentResetInProgress=true;
  btn.disabled=true;status.textContent="Resetting tournament data…";
  try{
+  // Never allow a tournament reset to erase finally submitted match archives.
+  const savedMatches=await getDocs(collection(db,"liveScores"));
+  const archivedMatches=savedMatches.docs.filter(item=>item.data().finalSubmitted===true);
+  if(archivedMatches.length){
+   throw new Error("Reset blocked: "+archivedMatches.length+" finally submitted match record(s) are protected. Their results must remain archived.");
+  }
   const targets=["liveScores","announcements"];
   let deleted=0;
   for(const name of targets){
