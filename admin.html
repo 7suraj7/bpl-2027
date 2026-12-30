@@ -979,6 +979,8 @@ $("undo").onclick=async()=>{
  if(!current){alert("No active match is loaded.");return;}
  const stack=Array.isArray(current.undoStack)?current.undoStack:[];
  if(!stack.length&&!history.length){alert("No saved ball is available to undo.");return;}
+ const stateBeforeUndo=JSON.parse(JSON.stringify(current));
+ const historyBeforeUndo=history.slice();
  try{
   if(stack.length){
    const remaining=stack.slice(0,-1);
@@ -990,7 +992,14 @@ $("undo").onclick=async()=>{
   if(current.status==="live")setupPlayerSelectors(current);
   showScore(current);
   $("savedState").textContent="Last delivery undone and saved.";
- }catch(err){alert("Undo failed: "+(err?.message||String(err)));$("savedState").textContent="Undo failed: "+(err?.message||String(err));}
+ }catch(err){
+  current=stateBeforeUndo;
+  history=historyBeforeUndo;
+  setupPlayerSelectors(current);
+  showScore(current);
+  $("savedState").textContent="Undo could not be saved; original score restored. "+(err?.message||String(err));
+  alert("Undo could not be saved. The original score has been restored. Check your connection and try again.\n\n"+(err?.message||String(err)));
+ }
 };
 $("endInnings").onclick=async()=>{if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
  if(!current||current.status!=="live")return;
