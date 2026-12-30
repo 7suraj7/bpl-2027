@@ -278,6 +278,8 @@ function adminPrintReport(contentHtml,title){
  page.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${adminReportEsc(title)}</title><style>
  @page{size:A4;margin:12mm}
  *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172044;margin:0;background:#fff}
+ .toolbar{position:sticky;top:0;z-index:10;background:#101b55;color:white;padding:12px 20px;display:flex;gap:12px;align-items:center;justify-content:center}
+ .toolbar button{border:0;border-radius:6px;padding:10px 18px;font-weight:bold;cursor:pointer;background:#f4c542;color:#172044}
  .report{width:100%;margin:0 auto 12mm;page-break-after:always;break-after:page}
  .report:last-child{page-break-after:auto;break-after:auto}
  .brand{background:#101b55;color:white;padding:15px;text-align:center;font-weight:bold;letter-spacing:2px}
@@ -287,9 +289,10 @@ function adminPrintReport(contentHtml,title){
  .result{background:#eef8f0;padding:12px}.sign{text-align:center;margin-top:35px;color:#65708c;font-size:11px}
  .summary{display:grid;grid-template-columns:1fr 1fr;gap:4px}tr{break-inside:avoid;page-break-inside:avoid}
  @media screen{body{background:#e9ecf5;padding:20px}.report{max-width:190mm;background:white;padding:12mm;box-shadow:0 2px 14px #0002;margin:0 auto 20px}}
- @media print{body{padding:0}.report{box-shadow:none;margin:0 auto}}
- </style></head><body>${contentHtml}<script>window.addEventListener("load",function(){setTimeout(function(){window.focus();window.print();},400);});<\/script></body></html>`);
+ @media print{body{padding:0}.toolbar{display:none!important}.report{box-shadow:none;margin:0 auto}}
+ </style></head><body><div class="toolbar"><b>${adminReportEsc(title)}</b><button type="button" onclick="window.print()">🖨️ Print / Save as PDF</button><button type="button" onclick="window.close()">Close</button></div>${contentHtml}</body></html>`);
  page.close();
+ preview.focus();
 }
 function adminOpenPdf(matches){
  if(!matches.length)return;
