@@ -116,7 +116,7 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
 <section class="panel" id="adminMatchReports">
  <h2 class="section-title">📄 BPL Match PDF Reports (Admin Only)</h2>
  <p class="muted">Reports are available here only after an administrator finally submits each match result.</p>
- <div class="row"><button id="adminDownloadAllReports" type="button" disabled>📥 Save All Match Reports (PDF)</button><button id="adminTournamentReport" type="button" class="gold" disabled>🏆 Generate Final Tournament Report</button><span id="adminReportCount" class="muted">Loading reports…</span></div><p class="muted">Use the gold button after the tournament final is submitted. It creates one combined PDF with every finally submitted match report.</p>
+ <div class="row"><button id="adminDownloadAllReports" type="button" disabled>🖨️ Print All Match Reports</button><button id="adminTournamentReport" type="button" class="gold" disabled>🏆 Print Final Tournament Report</button><span id="adminReportCount" class="muted">Loading reports…</span></div><p class="muted">Use the gold button after the tournament final is submitted. It opens a browser print preview. Choose “Save as PDF” in the browser print dialog if you want a PDF file.</p>
  <div id="adminIndividualReports" style="margin-top:10px">Loading submitted matches…</div>
 </section>
 
@@ -267,50 +267,35 @@ function renderAdminReports(snapshot){
  $("adminReportCount").textContent=adminReportMatches.length+" submitted match report(s)";
  $("adminDownloadAllReports").disabled=!adminReportMatches.length;
  $("adminTournamentReport").disabled=!adminReportMatches.length;
- $("adminIndividualReports").innerHTML=adminReportMatches.length?adminReportMatches.map(m=>"<div class='row' style='padding:8px 0;border-bottom:1px solid #e8eaf4'><b>Match "+adminReportEsc(m.matchNumber)+": "+adminReportEsc(m.teamA)+" vs "+adminReportEsc(m.teamB)+"</b><button type='button' class='admin-one-report' data-match='"+adminReportEsc(m.matchNumber)+"'>Save PDF</button></div>").join(""):"<p class='muted'>No finally submitted match reports yet.</p>";
+ $("adminIndividualReports").innerHTML=adminReportMatches.length?adminReportMatches.map(m=>"<div class='row' style='padding:8px 0;border-bottom:1px solid #e8eaf4'><b>Match "+adminReportEsc(m.matchNumber)+": "+adminReportEsc(m.teamA)+" vs "+adminReportEsc(m.teamB)+"</b><button type='button' class='admin-one-report' data-match='"+adminReportEsc(m.matchNumber)+"'>Print Report</button></div>").join(""):"<p class='muted'>No finally submitted match reports yet.</p>";
 }
-let adminPdfLibraryPromise=null;
-function loadAdminPdfLibrary(){
- if(window.html2pdf)return Promise.resolve();
- if(!adminPdfLibraryPromise){
-  adminPdfLibraryPromise=new Promise((resolve,reject)=>{
-   const script=document.createElement("script");
-   script.src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.3/html2pdf.bundle.min.js";
-   script.onload=()=>window.html2pdf?resolve():reject(new Error("PDF library did not initialise."));
-   script.onerror=()=>reject(new Error("Could not load the PDF generator. Check your internet connection and try again."));
-   document.head.appendChild(script);
-  });
- }
- return adminPdfLibraryPromise;
-}
-async function adminSavePdf(contentHtml,fileName){
- if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Only the authorised administrator can generate reports.");return;}
- const host=document.createElement("div");
- host.style.cssText="position:fixed;left:0;top:0;width:190mm;max-height:100vh;overflow:auto;background:#fff;color:#172044;font-family:Arial,sans-serif;padding:0;margin:0;z-index:2147483647;pointer-events:none;";
- host.innerHTML="<style>.report{page-break-after:always;break-after:page;width:100%;margin:0 auto 8mm}.report:last-child{page-break-after:auto;break-after:auto}.brand{background:#101b55;color:white;padding:15px;text-align:center;font-weight:bold;letter-spacing:2px}h1{text-align:center;color:#263b9d}h2{color:#202e70}h3{border-bottom:2px solid #d9def0;padding-bottom:6px;margin-top:20px}.total{font-size:22px;font-weight:bold}table{border-collapse:collapse;width:100%;margin-bottom:12px;font-size:12px}th,td{border:1px solid #dce1ed;padding:7px;text-align:left}th{background:#eef1fb}.result{background:#eef8f0;padding:12px}.sign{text-align:center;margin-top:35px;color:#65708c;font-size:11px}.summary{display:grid;grid-template-columns:1fr 1fr;gap:4px}tr{break-inside:avoid;page-break-inside:avoid}</style>"+contentHtml;
- document.body.appendChild(host);
- try{
-  await loadAdminPdfLibrary();
-  await window.html2pdf().set({
-   margin:[10,10,10,10],
-   filename:fileName,
-   image:{type:"jpeg",quality:0.98},
-   html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollY:0},
-   jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},
-   pagebreak:{mode:["css","legacy"],avoid:["tr","h3"]}
-  }).from(host).save();
- }catch(err){
-  alert("PDF generation failed: "+(err?.message||String(err)));
-  console.error("BPL PDF generation failed:",err);
- }finally{
-  host.remove();
- }
+function adminPrintReport(contentHtml,title){
+ if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Only the authorised administrator can print reports.");return;}
+ const preview=window.open("","_blank");
+ if(!preview){alert("Please allow pop-ups for this website to open the print preview.");return;}
+ const page=preview.document;
+ page.open();
+ page.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${adminReportEsc(title)}</title><style>
+ @page{size:A4;margin:12mm}
+ *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172044;margin:0;background:#fff}
+ .report{width:100%;margin:0 auto 12mm;page-break-after:always;break-after:page}
+ .report:last-child{page-break-after:auto;break-after:auto}
+ .brand{background:#101b55;color:white;padding:15px;text-align:center;font-weight:bold;letter-spacing:2px}
+ h1{text-align:center;color:#263b9d}h2{color:#202e70}h3{border-bottom:2px solid #d9def0;padding-bottom:6px;margin-top:20px}
+ .total{font-size:22px;font-weight:bold}table{border-collapse:collapse;width:100%;margin-bottom:12px;font-size:12px}
+ th,td{border:1px solid #dce1ed;padding:7px;text-align:left}th{background:#eef1fb}
+ .result{background:#eef8f0;padding:12px}.sign{text-align:center;margin-top:35px;color:#65708c;font-size:11px}
+ .summary{display:grid;grid-template-columns:1fr 1fr;gap:4px}tr{break-inside:avoid;page-break-inside:avoid}
+ @media screen{body{background:#e9ecf5;padding:20px}.report{max-width:190mm;background:white;padding:12mm;box-shadow:0 2px 14px #0002;margin:0 auto 20px}}
+ @media print{body{padding:0}.report{box-shadow:none;margin:0 auto}}
+ </style></head><body>${contentHtml}<script>window.addEventListener("load",function(){setTimeout(function(){window.focus();window.print();},400);});<\/script></body></html>`);
+ page.close();
 }
 function adminOpenPdf(matches){
  if(!matches.length)return;
  const body=matches.map(adminOneReport).join("");
- const name=matches.length===1?"BPL-2027-Match-"+matches[0].matchNumber+"-Report.pdf":"BPL-2027-All-Match-Reports.pdf";
- adminSavePdf(body,name);
+ const title=matches.length===1?"BPL Match "+matches[0].matchNumber+" Report":"BPL All Match Reports";
+ adminPrintReport(body,title);
 }
 function adminTournamentSummary(matches){
  const wins={},batting={},bowling={};let totalRuns=0,totalWickets=0,tied=0;
@@ -333,7 +318,7 @@ function adminTournamentSummary(matches){
 async function adminOpenTournamentPdf(){
  if(!adminReportMatches.length)return;
  const content=adminTournamentSummary(adminReportMatches)+adminReportMatches.map(adminOneReport).join("");
- await adminSavePdf(content,"BPL-2027-Final-Tournament-Report.pdf");
+ adminPrintReport(content,"BPL 2027 Final Tournament Report");
 }
 $("adminTournamentReport").onclick=adminOpenTournamentPdf;
 $("adminIndividualReports").addEventListener("click",e=>{const b=e.target.closest(".admin-one-report");if(!b)return;const m=adminReportMatches.find(x=>String(x.matchNumber)===b.dataset.match);if(m)adminOpenPdf([m]);});
