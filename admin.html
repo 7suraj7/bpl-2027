@@ -593,7 +593,25 @@ function savePlayerSetup(){
 }
 function renderPlayerCards(s){
  const bat=s.battingStats||{}, bowl=s.bowlingStats||{};
- $("battingCard").innerHTML=Object.entries(bat).map(([name,v])=>'<div>'+adminReportEsc(name)+' — '+Number(v.runs||0)+' runs ('+Number(v.balls||0)+' balls), 4s: '+Number(v.fours||0)+', 6s: '+Number(v.sixes||0)+'</div>').join("")||"No batting data yet.";
+ const wicketEvents=(s.events||[]).filter(e=>e.wicket===true&&(e.dismissedRole==="striker"||e.dismissedRole==="nonStriker"));
+ const dismissalByPlayer=new Map(wicketEvents.map(e=>[e.dismissedRole==="nonStriker"?e.nonStriker:e.striker,e]));
+ const dismissalText=e=>{
+  if(!e)return "OUT";
+  const type=e.dismissalType||(e.runOut?"run out":"bowled");
+  const bowler=e.bowler?" b "+adminReportEsc(e.bowler):"";
+  const fielder=e.dismissalFielder?adminReportEsc(e.dismissalFielder):"";
+  if(type==="caught")return "c "+(fielder||"fielder")+bowler;
+  if(type==="stumped")return "st "+(fielder||"keeper")+bowler;
+  if(type==="run out")return "run out"+(fielder?" ("+fielder+")":"");
+  if(type==="lbw")return "lbw"+bowler;
+  if(type==="hit wicket")return "hit wicket"+bowler;
+  if(type==="obstructing the field")return "obstructing the field";
+  return "b "+adminReportEsc(e.bowler||"");
+ };
+ $("battingCard").innerHTML=Object.entries(bat).map(([name,v])=>{
+  const dismissal=dismissalByPlayer.get(name);
+  return '<div style="display:grid;grid-template-columns:minmax(100px,1fr) minmax(110px,1fr);gap:5px;padding:4px 0;border-bottom:1px solid #e8eaf4"><b>'+adminReportEsc(name)+'</b><span style="font-weight:700;color:'+(dismissal?'#b42318':'#16834a')+'">'+(dismissal?dismissalText(dismissal):"NOT OUT")+'</span><span>'+Number(v.runs||0)+' runs ('+Number(v.balls||0)+' balls), 4s: '+Number(v.fours||0)+', 6s: '+Number(v.sixes||0)+'</span></div>';
+ }).join("")||"No batting data yet.";
  $("bowlingCard").innerHTML=Object.entries(bowl).map(([name,v])=>'<div>'+adminReportEsc(name)+' — '+Number(v.wickets||0)+' wickets, '+Math.floor(Number(v.balls||0)/6)+'.'+(Number(v.balls||0)%6)+' overs, '+Number(v.runs||0)+' runs</div>').join("")||"No bowling data yet.";
 }
 function snapshotInnings(s){
