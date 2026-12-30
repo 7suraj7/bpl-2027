@@ -33,20 +33,20 @@ label{font-size:12px;font-weight:800;display:block;margin:10px 0 5px}.row{displa
 <div id="seasonList" class="grid"><p class="muted">Loading seasons…</p></div>
 </section>
 <section class="panel">
-<h2>➕ Create a New Season</h2><p class="muted">Create an empty season for the next league year. You can then add that year's teams and squads. Team names are season-specific; players can be reused across years.</p>
+<h2>➕ Create a New Season</h2><p class="muted">Create an upcoming season for a future league year. Teams, squads and fixtures will be configured separately for each year. Players can be reused and assigned to different teams.</p>
 <div class="row"><div><label for="newYear">League year</label><input id="newYear" type="number" min="2027" max="2100" value="2028"></div><div><label for="newName">League name</label><input id="newName" value="Boranda Premiere League"></div><div><label for="newOvers">Overs per innings</label><input id="newOvers" type="number" min="1" max="50" value="5"></div><div><button id="createSeason" type="button">Create Season</button></div></div>
 <div id="createStatus" class="muted" role="status"></div>
 </section>
 <section class="panel">
 <h2>📦 Preserve and Migrate Existing BPL 2027</h2>
-<div class="notice"><b>Safe copy, not a reset.</b> This migration copies the current 2027 teams, squads, fixtures, saved live match records and announcements into the new season structure. It does not delete or modify the original collections. Run it once, verify the copied records, and keep the old data as a backup.</div>
-<div class="stats"><span>7 teams</span><span>82 squad entries approx.</span><span>21 league fixtures</span><span>Live score records copied from Firebase</span></div>
-<button id="migrate2027" class="gold" type="button" style="margin-top:12px">🔒 Copy Existing 2027 Data into Season Archive</button>
-<div id="migrationStatus" class="muted" role="status" aria-live="polite"></div>
+<div class="notice"><b>BPL 2027 is upcoming and has not started.</b> Keep using the existing 2027 setup for preparation. Do not copy or archive live match data now. The original teams, squads, fixtures and scoring collections remain untouched.</div>
+<div class="stats"><span>7 teams</span><span>82 players approx.</span><span>21 league fixtures</span><span>Season status: UPCOMING</span></div>
+<button id="migrate2027" class="gold" type="button" style="margin-top:12px" disabled title="Available after BPL 2027 is completed">🔒 Migration locked until BPL 2027 is completed</button>
+<div id="migrationStatus" class="muted" role="status" aria-live="polite">No migration has been run. Existing 2027 live data remains in its original collections.</div>
 </section>
 <section class="panel">
 <h2>👥 Player Database Design</h2><p class="muted">Player identity is stored independently from teams. The same player ID can be assigned to a different team in a later season. A player's old season squad and statistics remain unchanged.</p>
-<div class="notice">Season setup is being introduced in a safe first stage. The current scorer and public homepage still use the existing 2027 collections until the season-aware scoring and display switch is completed. Do not delete the original collections or change their rules during this stage.</div>
+<div class="notice">BPL 2027 remains the upcoming season. The homepage and scorer continue using the existing root collections until the season-aware switch is implemented. Creating a future season does not change 2027. Never delete the original collections.</div>
 </section>
 </div>
 </main>
@@ -74,9 +74,12 @@ function playerId(name){let h=2166136261;for(const ch of name){h^=ch.codePointAt
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 async function requireAdmin(){if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID)throw new Error("Only the authorised BPL administrator can perform this action.");}
 async function refreshSeasons(){
+ const current2027=doc(db,"seasons","2027");
+ const current2027Snap=await getDoc(current2027);
+ if(!current2027Snap.exists()) await setDoc(current2027,{year:2027,name:"Boranda Premiere League",status:"upcoming",oversPerInnings:5,teamCount:7,fixtureCount:21,createdAt:serverTimestamp(),note:"Tournament not started; legacy root collections remain the live source."});
  const snap=await getDocs(collection(db,"seasons"));
  const seasons=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>Number(b.year||b.id)-Number(a.year||a.id));
- $("seasonList").innerHTML=seasons.length?seasons.map(s=>'<article class="season"><h3>BPL '+safe(s.year||s.id)+'</h3><span class="pill '+(s.status==="active"?"active":s.status==="completed"?"done":"")+'">'+safe(s.status||"setup")+'</span><p class="muted">'+safe(s.name||"Boranda Premiere League")+'</p><div class="stats"><span>'+(s.teamCount??"—")+' teams</span><span>'+(s.fixtureCount??"—")+' fixtures</span><span>'+(s.oversPerInnings??"—")+' overs</span></div><small class="muted">'+(s.migrationComplete?"2027 legacy copy verified flag saved":"Season record")+'</small></article>').join(""):'<p class="muted">No seasons have been created yet.</p>';
+ $("seasonList").innerHTML=seasons.length?seasons.map(s=>'<article class="season"><h3>BPL '+safe(s.year||s.id)+'</h3><span class="pill '+(s.status==="active"?"active":s.status==="completed"?"done":"")+'">'+safe(s.status||"upcoming")+'</span><p class="muted">'+safe(s.name||"Boranda Premiere League")+'</p><div class="stats"><span>'+(s.teamCount??"—")+' teams</span><span>'+(s.fixtureCount??"—")+' fixtures</span><span>'+(s.oversPerInnings??"—")+' overs</span></div><small class="muted">'+(s.migrationComplete?"2027 legacy copy verified flag saved":"Season record")+'</small></article>').join(""):'<p class="muted">No seasons have been created yet.</p>';
 }
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginError").textContent="Signing in…";try{const c=await signInWithEmailAndPassword(auth,$("email").value,$("password").value);if(c.user.uid!==ADMIN_UID){await signOut(auth);throw new Error("This account is not authorised as the BPL administrator.")}}catch(err){$("loginError").textContent=err.message}});
 $("logout").onclick=()=>signOut(auth);
@@ -86,37 +89,10 @@ $("createSeason").onclick=async()=>{
  $("createStatus").textContent="Creating season…";
  try{await requireAdmin();if(!/^20[2-9][0-9]$/.test(year))throw new Error("Enter a valid year between 2020 and 2099.");if(!name)throw new Error("Enter a league name.");if(!Number.isInteger(overs)||overs<1||overs>50)throw new Error("Overs must be between 1 and 50.");
  const ref=doc(db,"seasons",year);if((await getDoc(ref)).exists())throw new Error("BPL "+year+" already exists. Existing season data was not changed.");
- await setDoc(ref,{year:Number(year),name,status:"setup",oversPerInnings:overs,teamCount:0,fixtureCount:0,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
+ await setDoc(ref,{year:Number(year),name,status:"upcoming",oversPerInnings:overs,teamCount:0,fixtureCount:0,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
  $("createStatus").textContent="BPL "+year+" created. Existing seasons were not changed.";await refreshSeasons();
  }catch(e){$("createStatus").textContent="Create failed: "+e.message}
 };
-$("migrate2027").onclick=async()=>{
- const status=$("migrationStatus"),button=$("migrate2027");
- if(!confirm("Copy existing BPL 2027 teams, squads, fixtures, liveScores and announcements into seasons/2027? Original data will remain untouched. Continue?"))return;
- button.disabled=true;status.textContent="Checking existing season and reading source records…";
- try{
-  await requireAdmin();
-  const seasonRef=doc(db,"seasons","2027"),seasonSnap=await getDoc(seasonRef);
-  if(seasonSnap.exists()&&seasonSnap.data().migrationComplete===true)throw new Error("The 2027 migration is already marked complete. No records were changed.");
-  const [scoreSnap,announcementSnap]=await Promise.all([getDocs(collection(db,"liveScores")),getDocs(collection(db,"announcements"))]);
-  const playerNames=[...new Set(teams.flatMap(t=>[t.icon,t.choice,...t.players]).filter(Boolean))];
-  const operations=[];
-  operations.push({ref:seasonRef,data:{year:2027,name:"Boranda Premiere League",status:"current",oversPerInnings:5,teamCount:teams.length,fixtureCount:fixtures.length,migrationStartedAt:serverTimestamp(),migratedFrom:"legacy root collections"}});
-  for(const name of playerNames)operations.push({ref:doc(db,"players",playerId(name)),data:{playerId:playerId(name),name,updatedAt:serverTimestamp(),sourceSeason:2027}});
-  for(const team of teams){
-   const id=slug(team.name),ids=[...new Set([team.icon,team.choice,...team.players].filter(Boolean).map(playerId))];
-   operations.push({ref:doc(db,"seasons","2027","teams",id),data:{teamId:id,name:team.name,owner:team.owner,iconPlayerId:playerId(team.icon),choicePlayerId:playerId(team.choice),playerIds:ids,playerNames:[...new Set([team.icon,team.choice,...team.players].filter(Boolean))],season:2027}});
-  }
-  fixtures.forEach(([matchNumber,time,teamA,teamB])=>operations.push({ref:doc(db,"seasons","2027","fixtures","match-"+matchNumber),data:{matchNumber,time,teamA,teamB,season:2027,stage:"league"}}));
-  scoreSnap.docs.forEach(d=>operations.push({ref:doc(db,"seasons","2027","liveScores",d.id),data:{...d.data(),season:2027,legacyDocumentId:d.id}}));
-  announcementSnap.docs.forEach(d=>operations.push({ref:doc(db,"seasons","2027","announcements",d.id),data:{...d.data(),season:2027,legacyDocumentId:d.id}}));
-  status.textContent="Copying "+operations.length+" records in safe batches. Original records are not being deleted…";
-  for(let i=0;i<operations.length;i+=400){const batch=writeBatch(db);for(const op of operations.slice(i,i+400))batch.set(op.ref,op.data,{merge:false});await batch.commit();status.textContent="Copied "+Math.min(i+400,operations.length)+" / "+operations.length+" records…";}
-  await setDoc(seasonRef,{migrationComplete:true,migratedAt:serverTimestamp(),playerCount:playerNames.length,teamCount:teams.length,fixtureCount:fixtures.length,liveScoreCount:scoreSnap.size,announcementCount:announcementSnap.size},{merge:true});
-  status.className="success";status.textContent="Migration copy completed. "+teams.length+" teams, "+fixtures.length+" fixtures, "+playerNames.length+" unique player records, "+scoreSnap.size+" saved match records and "+announcementSnap.size+" announcements copied to seasons/2027. Original legacy data is still intact.";
-  await refreshSeasons();
- }catch(e){status.className="error";status.textContent="Migration stopped: "+e.message+"\nOriginal legacy collections were not deleted. If some batches copied before an error, do not run again until the partial season/2027 data is checked."}
- finally{button.disabled=false}
-};
+$("migrate2027").onclick=()=>{alert("BPL 2027 has not started yet. Migration is locked until the tournament is completed.");};
 </script>
 </body></html>
