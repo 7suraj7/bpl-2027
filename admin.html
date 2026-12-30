@@ -672,6 +672,11 @@ $("startMatch").onclick=async()=>{if(current?.finalSubmitted){alert("This match 
  const battingTeam=decision==="bat"?tossWinner:other;
  const bowlingTeam=decision==="bat"?other:tossWinner;
  if(!confirm((allowMatchReset?"Reset Match ":"Start Match ")+n+"?\nToss winner: "+tossWinner+"\nDecision: "+(decision==="bat"?"Bat first":"Bowl first")+"\nBatting first: "+battingTeam+"\nBowling first: "+bowlingTeam))return;
+ const stateBeforeStart=current?JSON.parse(JSON.stringify(current)):null;
+ const activeMatchBeforeStart=activeMatch;
+ const selectedMatchBeforeStart=$("matchSelect").value;
+ const lastMatchBeforeStart=localStorage.getItem("bplAdminLastMatch");
+ const historyBeforeStart=history.slice();
  activeMatch=String(n);
  $("matchSelect").value=activeMatch;
  localStorage.setItem("bplAdminLastMatch",activeMatch);
@@ -704,8 +709,16 @@ $("startMatch").onclick=async()=>{if(current?.finalSubmitted){alert("This match 
   showScore(current);
   $("savedState").textContent="Innings 1 started. Player lists loaded for "+battingTeam+" and "+bowlingTeam+".";
  }catch(err){
-  $("savedState").textContent="Could not start match: "+(err?.code||"unknown")+" — "+(err?.message||String(err));
-  alert("Match could not be saved. "+(err?.code?err.code+": ":"")+(err?.message||String(err)));
+  current=stateBeforeStart;
+  activeMatch=activeMatchBeforeStart;
+  $("matchSelect").value=selectedMatchBeforeStart;
+  if(lastMatchBeforeStart===null)localStorage.removeItem("bplAdminLastMatch");
+  else localStorage.setItem("bplAdminLastMatch",lastMatchBeforeStart);
+  history=historyBeforeStart;
+  if(current){setupPlayerSelectors(current);showScore(current);}
+  else{showScore({});}
+  $("savedState").textContent="Could not start/reset match; previous state restored: "+(err?.code||"unknown")+" — "+(err?.message||String(err));
+  alert("Match could not be saved. The previous admin state has been restored. "+(err?.code?err.code+": ":"")+(err?.message||String(err)));
   return;
  }
  $("endInnings").disabled=false;
