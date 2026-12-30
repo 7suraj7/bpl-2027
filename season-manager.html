@@ -207,9 +207,9 @@ $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginEr
 $("logout").onclick=()=>signOut(auth);
 onAuthStateChanged(auth,user=>{const ok=!!user&&user.uid===ADMIN_UID;$("loginPanel").classList.toggle("hidden",ok);$("app").classList.toggle("hidden",!ok);$("logout").classList.toggle("hidden",!ok);if(ok)refreshSeasons().then(refreshSetupYears).catch(e=>$("seasonList").textContent="Unable to load seasons: "+e.message)});
 $("createSeason").onclick=async()=>{
- const year=String($("newYear").value).trim(),name=$("newName").value.trim(),overs=Number($("newOvers").value);
+ const year=String($("newYear").value).trim(),yearNumber=Number(year),name=$("newName").value.trim(),overs=Number($("newOvers").value);
  $("createStatus").textContent="Creating season…";
- try{await requireAdmin();if(!/^20[2-9][0-9]$/.test(year))throw new Error("Enter a valid year between 2020 and 2099.");if(!name)throw new Error("Enter a league name.");if(!Number.isInteger(overs)||overs<1||overs>50)throw new Error("Overs must be between 1 and 50.");
+ try{await requireAdmin();if(!Number.isInteger(yearNumber)||yearNumber<2027||yearNumber>2100)throw new Error("Enter a valid league year between 2027 and 2100.");if(!name)throw new Error("Enter a league name.");if(!Number.isInteger(overs)||overs<1||overs>50)throw new Error("Overs must be between 1 and 50.");
  const ref=doc(db,"seasons",year);if((await getDoc(ref)).exists())throw new Error("BPL "+year+" already exists. Existing season data was not changed.");
  await setDoc(ref,{year:Number(year),name,status:"upcoming",oversPerInnings:overs,teamCount:0,fixtureCount:0,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
  $("createStatus").textContent="BPL "+year+" created. Existing seasons were not changed.";await refreshSeasons();
