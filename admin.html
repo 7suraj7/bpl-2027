@@ -550,7 +550,9 @@ $("finalSubmitBtn").onclick=async()=>{
   current.result=result;current.finalSubmitted=true;current.finalSubmittedAt=new Date().toISOString();current.finalSubmittedBy=auth.currentUser.uid;
   await save();
   if(Number(current.matchNumber)===25){
-   await setDoc(doc(db,"seasons","2027"),{year:2027,name:"Boranda Premiere League",status:"completed",completedAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
+   try{
+    await setDoc(doc(db,"seasons","2027"),{year:2027,name:"Boranda Premiere League",status:"completed",completedAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
+   }catch(seasonError){console.error("Final match saved, but season status update failed:",seasonError);alert("Final match was submitted, but the season status could not be updated. Please check Season Manager.");}
   }
   alert("Final result submitted. Tournament standings and playoff progression will update.");
  }catch(err){current.finalSubmitted=false;alert("Submission failed: "+err.message);}
