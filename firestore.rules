@@ -10,11 +10,19 @@ service cloud.firestore {
         request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2" ||
         get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['admin', 'scorer']
       );
-      allow delete: if request.auth != null &&
-        resource.data.finalSubmitted != true && (
-          request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2" ||
-          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['admin', 'scorer']
-        );
+      allow delete: if request.auth != null && (
+        (
+          request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2" &&
+          get(/databases/$(database)/documents/adminControls/tournamentReset).data.resetInProgress == true
+        ) ||
+        (
+          resource.data.finalSubmitted != true &&
+          (
+            request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2" ||
+            get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['admin', 'scorer']
+          )
+        )
+      );
       allow update: if request.auth != null &&
         resource.data.finalSubmitted != true && (
           request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2" ||
@@ -32,11 +40,19 @@ service cloud.firestore {
         get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['admin', 'scorer']
       );
       // Finally submitted match records cannot be updated or deleted.
-      allow delete: if request.auth != null &&
-        resource.data.finalSubmitted != true && (
-          request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2" ||
-          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['admin', 'scorer']
-        );
+      allow delete: if request.auth != null && (
+        (
+          request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2" &&
+          get(/databases/$(database)/documents/adminControls/tournamentReset).data.resetInProgress == true
+        ) ||
+        (
+          resource.data.finalSubmitted != true &&
+          (
+            request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2" ||
+            get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['admin', 'scorer']
+          )
+        )
+      );
       allow update: if request.auth != null &&
         resource.data.finalSubmitted != true && (
           request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2" ||
@@ -128,6 +144,14 @@ service cloud.firestore {
     // CENTRAL PLAYER DIRECTORY. Season squads reference stable player IDs.
     match /players/{playerId} {
       allow read: if true;
+      allow create, update, delete: if request.auth != null &&
+        request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2";
+    }
+
+    // Explicit reset gate. Only the primary administrator can open/close it.
+    match /adminControls/{controlId} {
+      allow read: if request.auth != null &&
+        request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2";
       allow create, update, delete: if request.auth != null &&
         request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2";
     }
