@@ -967,7 +967,7 @@ async function ballUnlocked({runs=0,batterRuns=null,legal=true,wicket=false,runO
  }
  if(extra)current.extras[extra]=(current.extras[extra]||0)+(extra==="noBall"?1:runs);
  current.playerSetup={striker:$("strikerSelect").value,nonStriker:$("nonStrikerSelect").value,bowler:$("bowlerSelect").value,manualStriker:$("manualStriker").value.trim(),manualNonStriker:$("manualNonStriker").value.trim(),manualBowler:$("manualBowler").value.trim()};
- current.events.push({runs,batterRuns:creditedBatterRuns,legal,wicket,runOut:!!(wicket&&runOut),dismissalType:wicket?(runOut?"run out":dismissalType):null,dismissalFielder:wicket?(dismissalFielder||""):null,extra,striker,nonStriker,bowler,dismissedRole:wicket?dismissedRole:null,incomingBatter:wicket?incomingBatter:null,at:new Date().toISOString()});
+ current.events.push({runs,batterRuns:creditedBatterRuns,legal,wicket,runOut:!!(wicket&&runOut),dismissalType:wicket?(runOut?"run out":dismissalType):null,dismissalFielder:wicket?(dismissalFielder||""):null,dismissedBatter:wicket?(dismissedRole==="nonStriker"?nonStriker:striker):null,extra,striker,nonStriker,bowler,dismissedRole:wicket?dismissedRole:null,incomingBatter:wicket?incomingBatter:null,at:new Date().toISOString()});
  if(current.innings===2&&current.target&&current.runs>=current.target){
    current.status="completed";
    if(current.isSuperOver){
