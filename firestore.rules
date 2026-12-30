@@ -94,8 +94,19 @@ service cloud.firestore {
       allow read: if true;
       // Season roots may be created or updated by the primary admin, but
       // cannot be deleted through the client API (archives stay addressable).
-      allow create, update: if request.auth != null &&
-        request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2";
+      // New seasons must start as upcoming. Status can only move forward:
+      // upcoming -> active -> completed. This prevents reopening an archived
+      // season to bypass the child-record write lock below.
+      allow create: if request.auth != null &&
+        request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2" &&
+        request.resource.data.status == "upcoming";
+      allow update: if request.auth != null &&
+        request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2" &&
+        (
+          request.resource.data.status == resource.data.status ||
+          (resource.data.status == "upcoming" && request.resource.data.status == "active") ||
+          (resource.data.status == "active" && request.resource.data.status == "completed")
+        );
       allow delete: if false;
     }
 
