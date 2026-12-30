@@ -880,6 +880,7 @@ button.alt::after { display:none !important; }
             <h1>BORANDA PREMIERE LEAGUE 2027</h1>
 
             <div class="sub">एक गाव, एक मैदान, एकच जल्लोष!</div>
+            <div id="seasonStatusBadge" style="display:inline-flex;align-items:center;gap:6px;margin-top:9px;padding:5px 11px;border-radius:20px;background:#fff3c4;color:#554000;font-size:11px;font-weight:900;letter-spacing:.8px">● BPL 2027 · UPCOMING</div>
         </div>
 
     </div>
@@ -1496,7 +1497,7 @@ document.getElementById("pointsbody").innerHTML = teams.map((team, index) => `
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, onSnapshot, doc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const publicFirebaseConfig = {
   apiKey: "AIzaSyD6tp2fe0v7cZBgZohMUJfeMj0VIWqmzVA",
@@ -1509,6 +1510,17 @@ const publicFirebaseConfig = {
 };
 const publicApp = initializeApp(publicFirebaseConfig, "BPLPublicApp");
 const publicDb = getFirestore(publicApp);
+const seasonStatusBadge = document.getElementById("seasonStatusBadge");
+onSnapshot(doc(publicDb,"seasons","2027"), snap => {
+  const season = snap.exists() ? snap.data() : {};
+  const status = String(season.status || "upcoming").toLowerCase();
+  const labels = {upcoming:"UPCOMING",setup:"SETUP",active:"LIVE SEASON",current:"CURRENT SEASON",completed:"COMPLETED"};
+  const label = labels[status] || status.toUpperCase();
+  seasonStatusBadge.textContent = "● BPL " + Number(season.year || 2027) + " · " + label;
+  seasonStatusBadge.style.background = status === "active" || status === "current" ? "#d8f7e4" : status === "completed" ? "#e5e7eb" : "#fff3c4";
+  seasonStatusBadge.style.color = status === "active" || status === "current" ? "#075b2b" : status === "completed" ? "#374151" : "#554000";
+}, err => console.warn("Season status unavailable:", err));
+
 const liveContainer = document.getElementById("liveMatches");
 const liveStatus = document.getElementById("liveStatus");
 const announcementsContainer = document.getElementById("publicAnnouncements");
