@@ -125,7 +125,7 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
 <h2 class="section-title">📢 BPL Announcement Manager</h2>
 <p class="muted">Publish updates to the public website, view all saved announcements and remove outdated posts.</p>
 <label for="announcementText">New announcement</label>
-<textarea id="announcementText" rows="3" placeholder="Write an announcement for BPL visitors"></textarea>
+<textarea id="announcementText" rows="3" maxlength="300" placeholder="Write an announcement for BPL visitors (maximum 300 characters)"></textarea>
 <button id="publishAnnouncement" type="button" style="margin-top:10px">📢 Publish announcement</button>
 <span id="announcementStatus" class="muted" style="margin-left:10px" role="status" aria-live="polite"></span>
 <hr style="border:0;border-top:1px solid #e8eaf4;margin:18px 0">
@@ -192,6 +192,7 @@ $("adminAnnouncementList").addEventListener("click",async e=>{
 $("publishAnnouncement").onclick=async()=>{
  const message=$("announcementText").value.trim();
  if(!message)return alert("Enter an announcement first.");
+ if(message.length>300){$("announcementStatus").textContent="Announcement must be 300 characters or fewer.";return;}
  if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID)return alert("Admin access required.");
  const btn=$("publishAnnouncement");btn.disabled=true;$("announcementStatus").textContent="Publishing…";
  try{await addDoc(collection(db,"announcements"),{message,createdAt:serverTimestamp(),active:true,createdBy:auth.currentUser.uid});$("announcementText").value="";$("announcementStatus").textContent="Published successfully. It is now visible on the public website.";}
