@@ -571,14 +571,14 @@ $("finalSubmitBtn").onclick=async()=>{
  if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Admin access required.");return;}
  if(!current||current.status!=="completed"||current.innings!==2||!current.firstInnings){alert("Complete both innings first.");return;}
  if(current.finalSubmitted){alert("This match is already submitted.");return;}
- finalSubmissionInProgress=true;
- $("finalSubmitBtn").disabled=true;
- const stateBeforeFinalSubmission=JSON.parse(JSON.stringify(current));
  const a=current.firstInnings,mainSecond=current.mainSecondInnings||snapshotInnings(current);
  const mainTied=Number(mainSecond.runs)===Number(a.runs);
  if(mainTied&&!current.superOver?.winner){alert("This match is tied. Complete a Super Over before final submission.");return;}
  const result=mainTied?(current.superOver.winner+" won after "+(current.superOver.round||1)+" Super Over(s)."):Number(mainSecond.runs)>Number(a.runs)?mainSecond.battingTeam+" won by "+(10-Number(mainSecond.wickets||0))+" wickets.":a.battingTeam+" won by "+(Number(a.runs)-Number(mainSecond.runs))+" runs.";
  if(!confirm("FINAL SUBMISSION\n"+a.battingTeam+": "+a.runs+"/"+a.wickets+"\n"+mainSecond.battingTeam+": "+mainSecond.runs+"/"+mainSecond.wickets+(mainTied?"\nSuper Over winner: "+current.superOver.winner:"")+"\n"+result+"\n\nSubmit and lock this match?"))return;
+ finalSubmissionInProgress=true;
+ $("finalSubmitBtn").disabled=true;
+ const stateBeforeFinalSubmission=JSON.parse(JSON.stringify(current));
  try{
   current.result=result;current.finalSubmitted=true;current.finalSubmittedAt=new Date().toISOString();current.finalSubmittedBy=auth.currentUser.uid;
   await save();
