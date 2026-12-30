@@ -627,6 +627,16 @@ function setBattingEnd(selectId,manualId,playerName){
   manual.value=name;
  }
 }
+function selectNextBowlerAutomatically(previousBowler){
+ const squad=[...new Set(teamPlayers[current?.bowlingTeam]||[])];
+ if(!squad.length)return "";
+ const previousIndex=squad.indexOf(previousBowler);
+ for(let step=1;step<=squad.length;step++){
+  const candidate=squad[(Math.max(previousIndex,-1)+step)%squad.length];
+  if(candidate&&candidate!==previousBowler)return candidate;
+ }
+ return "";
+}
 function rotateStrike(strikerName=chosenPlayer("striker"),nonStrikerName=chosenPlayer("nonStriker")){
  // Rebuild BOTH lists before swapping. The non-striker list normally excludes
  // the current striker, so simply assigning the old striker to it clears the
@@ -998,12 +1008,13 @@ async function ballUnlocked({runs=0,batterRuns=null,legal=true,wicket=false,runO
   if(completedRuns%2===1)rotateStrike(striker,nonStriker);
   if(legal&&current.legalBalls%6===0)rotateStrike(striker,nonStriker);
  }
- // Pause after six legal balls and request a different bowler.
+ // Automatically assign the next bowler in squad order after each over.
  if(legal&&current.legalBalls>0&&current.legalBalls%6===0&&current.status==="live"){
   current.lastBowler=bowler;
-  current.awaitingNextBowler=true;
-  $("bowlerSelect").value="";
-  $("manualBowler").value="";
+  const nextBowler=selectNextBowlerAutomatically(bowler);
+  current.awaitingNextBowler=false;
+  if(nextBowler)setBattingEnd("bowlerSelect","manualBowler",nextBowler);
+  else{$("bowlerSelect").value="";$("manualBowler").value="";}
  }
  current.playerSetup={
   ...(current.playerSetup||{}),
@@ -1021,7 +1032,7 @@ async function ballUnlocked({runs=0,batterRuns=null,legal=true,wicket=false,runO
   await beginSecondInnings(completedFirstInnings);
  }
  if(wicket && current.status==="live"){
-  alert("Wicket recorded. Select the replacement batter using the player controls.");
+  alert("Wicket recorded. Select only the incoming batter; the other batter and bowling setup remain in place.");
  }
 }
 async function beginSecondInnings(firstState=current){
