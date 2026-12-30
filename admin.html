@@ -586,7 +586,11 @@ function attachLive(){
     lastInnings=current.innings;
    }
   }else{current=null;showScore({});selectorsInitialized=false;lastInnings=null}
- },err=>{$("savedState").textContent="Firestore error: "+err.message});
+ },err=>{
+  current=null;
+  showScore({});
+  $("savedState").textContent="Firestore connection lost: "+err.message+" Scoring is blocked until you reconnect. Re-select this match to reconnect before continuing.";
+ });
 }
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginError").textContent="Signing in…";try{const cred=await signInWithEmailAndPassword(auth,$("email").value,$("password").value);if(cred.user.uid!==ADMIN_UID){await signOut(auth);throw new Error("This account is not authorised as the BPL administrator.")}}catch(err){$("loginError").textContent=err.message}});
 let unsubscribeSeasonStatus=null;
