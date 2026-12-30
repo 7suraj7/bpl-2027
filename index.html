@@ -1657,7 +1657,8 @@ function inningsScorecard(title,inn){
  const dismissed=dismissalEvents.length?dismissalEvents.map(e=>e.dismissedRole==="nonStriker"?e.nonStriker:e.striker).filter(Boolean):(!Array.isArray(inn.events)?(inn.dismissedPlayers||[]):[]);
  return '<section class="completed-scorecard"><div class="innings-heading"><span>'+safeText(title)+' · '+safeText(inn.battingTeam||"")+'</span><strong>'+Number(inn.runs||0)+'/'+Number(inn.wickets||0)+' ('+oversText(inn.legalBalls)+' ov)</strong></div>'+
  '<div class="public-scorecards"><div><h4>Batting</h4>'+renderBattingTable(inn.battingStats,dismissed)+'</div><div><h4>Bowling · '+safeText(inn.bowlingTeam||"")+'</h4>'+renderBowlingTable(inn.bowlingStats)+'</div></div>'+
- '<div class="innings-extra">Extras: '+extraTotal+' · Wides '+Number(extras.wide||0)+' · No-balls '+Number(extras.noBall||0)+' · Byes '+Number(extras.bye||0)+' · Leg-byes '+Number(extras.legBye||0)+'</div></section>';
+ '<div class="innings-extra">Extras: '+extraTotal+' · Wides '+Number(extras.wide||0)+' · No-balls '+Number(extras.noBall||0)+' · Byes '+Number(extras.bye||0)+' · Leg-byes '+Number(extras.legBye||0)+'</div>'+
+ (Number(inn.scoreAdjustment||0)?'<div class="innings-extra">Manual team-score adjustment: '+(Number(inn.scoreAdjustment)>0?'+':'')+Number(inn.scoreAdjustment)+' runs (not attributed to a batter or bowler).</div>':'')+'</section>';
 }
 const BPL_TEAM_NAMES = ["M.S. Strikers","Tanmay Fighter","Advocate Panther","Aai Ekvira","Harsh 11","Mauli Panthers","Devanshi 11"];
 function inningsOversForNRR(innings, isChase){
