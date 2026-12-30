@@ -1,6 +1,7 @@
 rules_version = '2';
 
 service cloud.firestore {
+  match /databases/{database}/documents {
   // The primary scorer account is explicitly authorised; secondary scorers
   // must have an /admins/{uid} document with role admin or scorer.
   function isBplScorer() {
@@ -18,7 +19,6 @@ service cloud.firestore {
       resource.data.finalSubmitted != true;
   }
 
-  match /databases/{database}/documents {
 
     // MATCHES
     match /matches/{matchId} {
