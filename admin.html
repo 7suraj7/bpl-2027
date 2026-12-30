@@ -748,7 +748,14 @@ async function ball({runs=0,batterRuns=null,legal=true,wicket=false,runOut=false
  // A wicket dismisses the current striker in this basic wicket flow.
  // Require the scorer to choose/type the incoming batter before the next ball.
  if(wicket && current.wickets<10 && current.status==="live"){
-  if(dismissedRole==="striker"){
+  // At the end of a legal over, ends change even when the delivery is a wicket.
+  // Rotate first, then clear the slot now occupied by the dismissed batter.
+  let slotToClear=dismissedRole;
+  if(legal&&current.legalBalls>0&&current.legalBalls%6===0){
+   rotateStrike();
+   slotToClear=dismissedRole==="striker"?"nonStriker":"striker";
+  }
+  if(slotToClear==="striker"){
    $("strikerSelect").value="";
    $("manualStriker").value="";
   }else{
