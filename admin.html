@@ -536,6 +536,7 @@ function enforceDistinctBatters(changedRole){
  return chosenPlayer("striker")!==chosenPlayer("nonStriker");
 }
 let playerSetupSaveGeneration=0;
+let playerSelectionDirtyUntil=0;
 function savePlayerSetup(){
  if(!current)return;
  if(current.finalSubmitted||finalSubmissionInProgress){
@@ -568,6 +569,7 @@ function savePlayerSetup(){
   }
  }
  current.playerSetup=setup;
+ playerSelectionDirtyUntil=Date.now()+2500;
  save().catch(error=>{
   if(generation!==playerSetupSaveGeneration||String(current?.matchNumber)!==String(stateBeforeSetupSave.matchNumber))return;
   current=stateBeforeSetupSave;
@@ -688,7 +690,11 @@ function attachLive(){
   // Do not let that older snapshot replace the scorer's state while writes are still pending.
   if(pendingMatchWrites>0)return;
   if(snap.exists()){
-   current=loadUndoStack(snap.data());
+   const incoming=loadUndoStack(snap.data());
+   if(Date.now()<playerSelectionDirtyUntil&&current&&String(current.matchNumber)===String(incoming.matchNumber)&&current.status==="live"){
+    incoming.playerSetup={...(incoming.playerSetup||{}),...(current.playerSetup||{})};
+   }
+   current=incoming;
    showScore(current);
    if(current.status==="live"&&(!selectorsInitialized||lastInnings!==current.innings)){
     setupPlayerSelectors(current);
