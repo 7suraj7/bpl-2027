@@ -229,11 +229,14 @@ function loadUndoStack(state){
  return state;
 }
 function pushUndoSnapshot(state){const snapshot=JSON.parse(JSON.stringify(state));delete snapshot.undoStack;state.undoStack=[...(state.undoStack||[]),snapshot].slice(-50);persistUndoStack(state);}
+let matchWriteQueue=Promise.resolve();
 async function writeMatchDocument(matchNumber,state){
  const data=JSON.parse(JSON.stringify(state));
  persistUndoStack(state);
  delete data.undoStack;
- await setDoc(matchDoc(matchNumber),data);
+ const write=matchWriteQueue.catch(()=>{}).then(()=>setDoc(matchDoc(matchNumber),data));
+ matchWriteQueue=write;
+ await write;
 }
 function playoffWinner(match){
  if(!match||match.finalSubmitted!==true||!match.firstInnings||Number(match.innings)!==2)return "";
