@@ -616,15 +616,23 @@ function ensureStats(){
  current.events=Array.isArray(current.events)?current.events:[];
  current.dismissedPlayers=Array.isArray(current.dismissedPlayers)?current.dismissedPlayers:[];
 }
-function rotateStrike(){
- const strikerSelect=$("strikerSelect").value;
- const nonStrikerSelect=$("nonStrikerSelect").value;
- $("strikerSelect").value=nonStrikerSelect;
- $("nonStrikerSelect").value=strikerSelect;
- const manualStriker=$("manualStriker").value;
- const manualNonStriker=$("manualNonStriker").value;
- $("manualStriker").value=manualNonStriker;
- $("manualNonStriker").value=manualStriker;
+function setBattingEnd(selectId,manualId,playerName){
+ const name=String(playerName||"");
+ const select=$(selectId),manual=$(manualId);
+ if([...select.options].some(option=>option.value===name)){
+  select.value=name;
+  manual.value="";
+ }else{
+  select.value="";
+  manual.value=name;
+ }
+}
+function rotateStrike(strikerName=chosenPlayer("striker"),nonStrikerName=chosenPlayer("nonStriker")){
+ // The batter identities are captured before the delivery is processed.
+ // Swap those identities directly so every odd completed run changes ends,
+ // whether players were selected from dropdowns or entered manually.
+ setBattingEnd("strikerSelect","manualStriker",nonStrikerName);
+ setBattingEnd("nonStrikerSelect","manualNonStriker",strikerName);
  if(current){
   current.playerSetup={
    ...(current.playerSetup||{}),
@@ -983,8 +991,8 @@ async function ballUnlocked({runs=0,batterRuns=null,legal=true,wicket=false,runO
   // Rotate ends for an odd number of completed runs. The automatic
   // wide/no-ball penalty is not a completed run, so exclude that 1 run.
   const completedRuns=extra==="wide"?Math.max(0,runs-1):extra==="noBall"?creditedBatterRuns:runs;
-  if(completedRuns%2===1)rotateStrike();
-  if(legal&&current.legalBalls%6===0)rotateStrike();
+  if(completedRuns%2===1)rotateStrike(striker,nonStriker);
+  if(legal&&current.legalBalls%6===0)rotateStrike(striker,nonStriker);
  }
  // Pause after six legal balls and request a different bowler.
  if(legal&&current.legalBalls>0&&current.legalBalls%6===0&&current.status==="live"){
