@@ -527,6 +527,19 @@ $("startMatch").onclick=async()=>{if(current?.finalSubmitted){alert("This match 
  };
  try{
   await save();
+  // Starting the first match automatically moves the 2027 season to LIVE.
+  // Keep this separate so a season-status write failure cannot undo scoring.
+  try {
+   await setDoc(doc(db,"seasons","2027"),{
+    year:2027,
+    name:"Boranda Premiere League",
+    status:"active",
+    startedAt:serverTimestamp(),
+    updatedAt:serverTimestamp()
+   },{merge:true});
+  } catch(seasonStatusError) {
+   console.warn("Match started, but season status could not be updated:",seasonStatusError);
+  }
   showScore(current);
   $("savedState").textContent="Innings 1 started. Player lists loaded for "+battingTeam+" and "+bowlingTeam+".";
  }catch(err){
