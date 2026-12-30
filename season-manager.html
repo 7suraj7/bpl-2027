@@ -38,6 +38,26 @@ label{font-size:12px;font-weight:800;display:block;margin:10px 0 5px}.row{displa
 <div id="createStatus" class="muted" role="status"></div>
 </section>
 <section class="panel">
+<h2>🛠️ Season Team & Fixture Setup</h2>
+<p class="muted">Create year-specific teams and fixtures. Players are stored in a shared directory and can be assigned to different teams in different years. This setup area does not alter the existing 2027 homepage or scorer.</p>
+<label for="setupYear">Choose season to configure</label><select id="setupYear"></select>
+<div class="grid" style="margin-top:14px">
+<div><h3>➕ Add / Update Team</h3>
+<label for="teamName">Team name</label><input id="teamName" placeholder="e.g. Boranda Warriors">
+<label for="teamOwner">Owner / Owners</label><input id="teamOwner" placeholder="Team owner names">
+<label for="iconPlayer">Icon player</label><input id="iconPlayer" placeholder="Player name">
+<label for="choicePlayer">Choice player</label><input id="choicePlayer" placeholder="Player name">
+<label for="teamPlayers">Squad players (one name per line)</label><textarea id="teamPlayers" rows="7" placeholder="Player 1&#10;Player 2&#10;Player 3"></textarea>
+<button id="saveTeam" type="button">Save Team & Squad</button><div id="teamStatus" class="muted" role="status"></div><div id="configuredTeams" class="muted"></div>
+</div>
+<div><h3>➕ Add / Update Fixture</h3>
+<label for="fixtureNumber">Match number</label><input id="fixtureNumber" type="number" min="1" max="100" placeholder="1">
+<label for="fixtureTime">Match time / date label</label><input id="fixtureTime" placeholder="09:00 AM">
+<label for="fixtureTeamA">Team A</label><select id="fixtureTeamA"><option value="">Select team</option></select>
+<label for="fixtureTeamB">Team B</label><select id="fixtureTeamB"><option value="">Select team</option></select>
+<button id="saveFixture" type="button">Save Fixture</button><div id="fixtureStatus" class="muted" role="status"></div><div id="configuredFixtures" class="muted"></div>
+</div></div></section>
+<section class="panel">
 <h2>📦 Preserve and Migrate Existing BPL 2027</h2>
 <div class="notice"><b>BPL 2027 is upcoming and has not started.</b> Keep using the existing 2027 setup for preparation. Do not copy or archive live match data now. The original teams, squads, fixtures and scoring collections remain untouched.</div>
 <div class="stats"><span>7 teams</span><span>82 players approx.</span><span>21 league fixtures</span><span>Season status: UPCOMING</span></div>
@@ -72,6 +92,45 @@ const fixtures=[
 function slug(s){return String(s).normalize("NFKC").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"team";}
 function playerId(name){let h=2166136261;for(const ch of name){h^=ch.codePointAt(0);h=Math.imul(h,16777619)}return "p-"+(h>>>0).toString(16);}
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+async function loadSeasonSetup(){
+ const year=$("setupYear").value;if(!year)return;
+ const teamSnap=await getDocs(collection(db,"seasons",year,"teams"));
+ const teamDocs=teamSnap.docs.map(d=>({id:d.id,...d.data()}));
+ $("configuredTeams").innerHTML="<b>Saved teams ("+teamDocs.length+")</b><br>"+(teamDocs.map(t=>safe(t.name)).join(" · ")||"No teams saved yet.");
+ ["fixtureTeamA","fixtureTeamB"].forEach(id=>{const el=$(id),old=el.value;el.innerHTML='<option value="">Select team</option>'+teamDocs.map(t=>'<option value="'+safe(t.name)+'">'+safe(t.name)+'</option>').join("");if(teamDocs.some(t=>t.name===old))el.value=old;});
+ const fixtureSnap=await getDocs(collection(db,"seasons",year,"fixtures"));
+ const rows=fixtureSnap.docs.map(d=>d.data()).sort((a,b)=>Number(a.matchNumber)-Number(b.matchNumber));
+ $("configuredFixtures").innerHTML="<b>Saved fixtures ("+rows.length+")</b><br>"+(rows.map(x=>"Match "+x.matchNumber+": "+safe(x.teamA)+" vs "+safe(x.teamB)).join("<br>")||"No fixtures saved yet.");
+}
+async function refreshSetupYears(){
+ const snap=await getDocs(collection(db,"seasons"));const years=snap.docs.map(d=>String(d.id)).sort((a,b)=>Number(a)-Number(b));
+ $("setupYear").innerHTML=years.map(y=>'<option value="'+safe(y)+'">BPL '+safe(y)+'</option>').join("");
+ if(years.includes("2028"))$("setupYear").value="2028";else if(years.includes("2027"))$("setupYear").value="2027";
+ await loadSeasonSetup();
+}
+$("setupYear").addEventListener("change",()=>loadSeasonSetup().catch(e=>$("teamStatus").textContent=e.message));
+$("saveTeam").onclick=async()=>{
+ try{await requireAdmin();const year=$("setupYear").value,name=$("teamName").value.trim(),owner=$("teamOwner").value.trim(),icon=$("iconPlayer").value.trim(),choice=$("choicePlayer").value.trim();
+ const players=[...new Set($("teamPlayers").value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean))];
+ if(!year||!name)throw new Error("Choose a season and enter a team name.");if(players.length<1)throw new Error("Enter at least one squad player.");if(icon&&!players.includes(icon))throw new Error("Icon player must be included in the squad.");if(choice&&!players.includes(choice))throw new Error("Choice player must be included in the squad.");
+ const ids=players.map(playerId),teamId=slug(name),batch=writeBatch(db);
+ batch.set(doc(db,"seasons",year,"teams",teamId),{name,owner,icon,choice,playerIds:ids,playerNames:players,updatedAt:serverTimestamp()});
+ players.forEach((player,i)=>batch.set(doc(db,"players",ids[i]),{name:player,updatedAt:serverTimestamp()},{merge:true}));
+ const existing=await getDocs(collection(db,"seasons",year,"teams"));
+ batch.set(doc(db,"seasons",year),{teamCount:existing.size+(existing.docs.some(d=>d.id===teamId)?0:1),updatedAt:serverTimestamp()},{merge:true});
+ await batch.commit();$("teamStatus").textContent="Saved "+name+" and "+players.length+" squad players in BPL "+year+".";await loadSeasonSetup();
+ }catch(e){$("teamStatus").textContent="Save failed: "+e.message;}
+};
+$("saveFixture").onclick=async()=>{
+ try{await requireAdmin();const year=$("setupYear").value,n=Number($("fixtureNumber").value),time=$("fixtureTime").value.trim(),teamA=$("fixtureTeamA").value,teamB=$("fixtureTeamB").value;
+ if(!year||!Number.isInteger(n)||n<1||n>100)throw new Error("Enter a valid match number.");if(!teamA||!teamB||teamA===teamB)throw new Error("Select two different teams.");if(!time)throw new Error("Enter a match time or date label.");
+ await setDoc(doc(db,"seasons",year,"fixtures","match-"+n),{matchNumber:n,time,teamA,teamB,updatedAt:serverTimestamp()});
+ const count=(await getDocs(collection(db,"seasons",year,"fixtures"))).size;await setDoc(doc(db,"seasons",year),{fixtureCount:count,updatedAt:serverTimestamp()},{merge:true});
+ $("fixtureStatus").textContent="Saved Match "+n+" in BPL "+year+".";await loadSeasonSetup();
+ }catch(e){$("fixtureStatus").textContent="Save failed: "+e.message;}
+};
+
 async function requireAdmin(){if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID)throw new Error("Only the authorised BPL administrator can perform this action.");}
 async function refreshSeasons(){
  const current2027=doc(db,"seasons","2027");
@@ -83,7 +142,7 @@ async function refreshSeasons(){
 }
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginError").textContent="Signing in…";try{const c=await signInWithEmailAndPassword(auth,$("email").value,$("password").value);if(c.user.uid!==ADMIN_UID){await signOut(auth);throw new Error("This account is not authorised as the BPL administrator.")}}catch(err){$("loginError").textContent=err.message}});
 $("logout").onclick=()=>signOut(auth);
-onAuthStateChanged(auth,user=>{const ok=!!user&&user.uid===ADMIN_UID;$("loginPanel").classList.toggle("hidden",ok);$("app").classList.toggle("hidden",!ok);$("logout").classList.toggle("hidden",!ok);if(ok)refreshSeasons().catch(e=>$("seasonList").textContent="Unable to load seasons: "+e.message)});
+onAuthStateChanged(auth,user=>{const ok=!!user&&user.uid===ADMIN_UID;$("loginPanel").classList.toggle("hidden",ok);$("app").classList.toggle("hidden",!ok);$("logout").classList.toggle("hidden",!ok);if(ok)refreshSeasons().then(refreshSetupYears).catch(e=>$("seasonList").textContent="Unable to load seasons: "+e.message)});
 $("createSeason").onclick=async()=>{
  const year=String($("newYear").value).trim(),name=$("newName").value.trim(),overs=Number($("newOvers").value);
  $("createStatus").textContent="Creating season…";
