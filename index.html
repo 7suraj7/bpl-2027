@@ -1602,7 +1602,7 @@ document.getElementById("pointsbody").innerHTML = teams.map((team, index) => `
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getFirestore, collection, onSnapshot, doc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, onSnapshot, doc, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const publicFirebaseConfig = {
   apiKey: "AIzaSyD6tp2fe0v7cZBgZohMUJfeMj0VIWqmzVA",
@@ -1873,39 +1873,78 @@ function renderLiveMatches(records) {
 }
 let lastCompletedSignature="";
 let lastVisibleLiveSignature="";
-onSnapshot(collection(publicDb,"liveScores"), snap => {
-  const records=snap.docs.map(d=>d.data());
-  const ordered=[...records].sort((a,b)=>{
-    const liveA=a.status==="live"?1:0,liveB=b.status==="live"?1:0;
-    if(liveA!==liveB)return liveB-liveA;
-    return String(b.updatedAt||"").localeCompare(String(a.updatedAt||""));
-  });
-  const visible=ordered.find(x=>x.status==="live")||ordered.find(x=>x.status==="completed")||null;
-  const visibleSignature=visible?JSON.stringify(visible):"NO_VISIBLE_MATCH";
-  if(visibleSignature!==lastVisibleLiveSignature){
-    lastVisibleLiveSignature=visibleSignature;
-    renderLiveMatches(records);
-  }
-  // Update the expensive tournament summaries only when a match completes
-  // or its final submission changes, not after every delivery.
-  const completedSignature=JSON.stringify(records
-    .filter(m=>m.status==="completed"||m.finalSubmitted===true)
-    .map(m=>[m.matchNumber,m.finalSubmitted===true,m.result,
-      m.firstInnings?.runs,m.firstInnings?.wickets,m.firstInnings?.legalBalls,
-      Number(m.innings)===2?m.runs:null,Number(m.innings)===2?m.wickets:null,
-      Number(m.innings)===2?m.legalBalls:null]));
-  if(completedSignature!==lastCompletedSignature){
-    lastCompletedSignature=completedSignature;
-    renderHomeMatchSections(records);
-    renderPointsTable(records);
-    renderTopPerformers(records);
-  }
-  liveStatus.title="Live data connected";
+const liveMatchRecords=new Map();
+const completedMatchRecords=new Map();
+const submittedMatchRecords=new Map();
+let completedLoadPromise=null;
+
+function publicRecords(){
+ const merged=new Map([...completedMatchRecords,...submittedMatchRecords,...liveMatchRecords]);
+ return [...merged.values()];
+}
+function renderPublicRecords(){
+ const records=publicRecords();
+ const ordered=[...records].sort((a,b)=>{
+  const liveA=a.status==="live"?1:0,liveB=b.status==="live"?1:0;
+  if(liveA!==liveB)return liveB-liveA;
+  return String(b.updatedAt||"").localeCompare(String(a.updatedAt||""));
+ });
+ const visible=ordered.find(x=>x.status==="live")||ordered.find(x=>x.status==="completed")||null;
+ const visibleSignature=visible?JSON.stringify(visible):"NO_VISIBLE_MATCH";
+ if(visibleSignature!==lastVisibleLiveSignature){
+  lastVisibleLiveSignature=visibleSignature;
+  renderLiveMatches(records);
+ }
+ const completedSignature=JSON.stringify(records
+  .filter(m=>m.status==="completed"||m.finalSubmitted===true)
+  .map(m=>[m.matchNumber,m.finalSubmitted===true,m.result,
+   m.firstInnings?.runs,m.firstInnings?.wickets,m.firstInnings?.legalBalls,
+   Number(m.innings)===2?m.runs:null,Number(m.innings)===2?m.wickets:null,
+   Number(m.innings)===2?m.legalBalls:null]));
+ if(completedSignature!==lastCompletedSignature){
+  lastCompletedSignature=completedSignature;
+  renderHomeMatchSections(records);
+  renderPointsTable(records);
+  renderTopPerformers(records);
+ }
+ liveStatus.title="Live data connected";
+}
+async function refreshCompletedMatches(){
+ if(completedLoadPromise)return completedLoadPromise;
+ completedLoadPromise=(async()=>{
+  try{
+   const snap=await getDocs(query(collection(publicDb,"liveScores"),where("status","==","completed")));
+   completedMatchRecords.clear();
+   snap.docs.forEach(d=>completedMatchRecords.set(d.id,d.data()));
+   renderPublicRecords();
+  }catch(err){console.warn("Completed match summaries could not be refreshed:",err);}
+  finally{completedLoadPromise=null;}
+ })();
+ return completedLoadPromise;
+}
+
+// Only the currently live match is streamed ball-by-ball to every visitor.
+// Completed match records are fetched only at page load / match completion,
+// while final submissions are watched separately for leaderboard updates.
+onSnapshot(query(collection(publicDb,"liveScores"),where("status","==","live")), snap => {
+ const hadLiveMatch=liveMatchRecords.size>0;
+ liveMatchRecords.clear();
+ snap.docs.forEach(d=>liveMatchRecords.set(d.id,d.data()));
+ renderPublicRecords();
+ if(hadLiveMatch && liveMatchRecords.size===0) refreshCompletedMatches();
 }, err => {
-  liveStatus.textContent="CONNECTION ERROR";
-  liveContainer.innerHTML='<p class="muted">Unable to load live scores. Please refresh later.</p>';
-  console.error("BPL live score error:",err);
+ liveStatus.textContent="CONNECTION ERROR";
+ liveContainer.innerHTML='<p class="muted">Unable to load live scores. Please refresh later.</p>';
+ console.error("BPL live score error:",err);
 });
+
+onSnapshot(query(collection(publicDb,"liveScores"),where("finalSubmitted","==",true)), snap => {
+ submittedMatchRecords.clear();
+ snap.docs.forEach(d=>submittedMatchRecords.set(d.id,d.data()));
+ renderPublicRecords();
+}, err => console.warn("Final tournament summaries unavailable:",err));
+
+refreshCompletedMatches();
 onSnapshot(collection(publicDb,"announcements"), snap => {
   const items=snap.docs.map(d=>d.data()).filter(x=>x.active!==false);
   items.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
