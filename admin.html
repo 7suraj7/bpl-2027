@@ -701,13 +701,21 @@ let deliverySaveInProgress=false;
 async function ball(options={}){
  if(deliverySaveInProgress){return;}
  deliverySaveInProgress=true;
+ const before=current?JSON.parse(JSON.stringify(current)):null;
  document.querySelectorAll(".scoring button").forEach(btn=>btn.disabled=true);
  if($("manualAddTotalBtn"))$("manualAddTotalBtn").disabled=true;
  try{
   await ballUnlocked(options);
  }catch(error){
-  $("savedState").textContent="Delivery save failed: "+(error?.message||String(error));
-  alert("Delivery could not be saved: "+(error?.message||String(error)));
+  if(before&&String(before.matchNumber)===String(current?.matchNumber)){
+   current=before;
+   persistUndoStack(current);
+   if(history.length)history.pop();
+   setupPlayerSelectors(current);
+   showScore(current);
+  }
+  $("savedState").textContent="Delivery save failed; the unsaved delivery was rolled back. "+(error?.message||String(error));
+  alert("Delivery could not be saved. The score has been restored to the last in-memory state. Check your connection before trying again.\n\n"+(error?.message||String(error)));
  }finally{
   deliverySaveInProgress=false;
   if(current)showScore(current);
