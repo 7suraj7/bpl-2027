@@ -683,11 +683,14 @@ $("resetEverythingBtn").onclick=async()=>{
   }
   const targets=["liveScores","announcements"];
   let deleted=0;
+  let resetStage="checking saved match records";
   for(const name of targets){
+   resetStage="deleting "+name;
    const snap=await getDocs(collection(db,name));
    for(const item of snap.docs){await deleteDoc(item.ref);deleted++;}
   }
   // Reset the 2027 season lifecycle as well as its score documents.
+  resetStage="reopening the 2027 season";
   await setDoc(doc(db,"seasons","2027"),{
    year:2027,name:"Boranda Premiere League",status:"upcoming",
    startedAt:null,completedAt:null,resetAt:serverTimestamp(),updatedAt:serverTimestamp()
@@ -706,8 +709,8 @@ $("resetEverythingBtn").onclick=async()=>{
   $("announcementStatus").textContent="";
   alert("Tournament data reset successfully. Teams, fixtures and admin login are unchanged.");
  }catch(err){
-  status.textContent="Reset failed: "+err.message;
-  alert("Reset failed: "+err.message);
+  status.textContent="Reset failed while "+resetStage+": "+err.message;
+  alert("Reset failed while "+resetStage+": "+err.message);
  }finally{tournamentResetInProgress=false;btn.disabled=false;}
 };
 
