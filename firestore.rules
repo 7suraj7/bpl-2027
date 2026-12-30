@@ -71,16 +71,22 @@ service cloud.firestore {
     // YEARLY SEASON ROOT DOCUMENTS
     match /seasons/{seasonYear} {
       allow read: if true;
-      allow create, update, delete: if request.auth != null &&
+      // Season roots may be created or updated by the primary admin, but
+      // cannot be deleted through the client API (archives stay addressable).
+      allow create, update: if request.auth != null &&
         request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2";
+      allow delete: if false;
     }
 
     // ALL YEAR-SCOPED DATA: teams, fixtures, live scores,
     // announcements, scorecards and season reports.
+    // Once a season is active or completed, its child records are immutable.
     match /seasons/{seasonYear}/{document=**} {
       allow read: if true;
       allow write: if request.auth != null &&
-        request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2";
+        request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2" &&
+        exists(/databases/$(database)/documents/seasons/$(seasonYear)) &&
+        get(/databases/$(database)/documents/seasons/$(seasonYear)).data.status == "upcoming";
     }
 
     // CENTRAL PLAYER DIRECTORY. Season squads reference stable player IDs.
