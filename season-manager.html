@@ -229,14 +229,18 @@ $("publishWorkbook").onclick=async()=>{
   }
   const directory=await Promise.all(allPlayers.map(p=>getDoc(doc(db,"players",p.id))));
   directory.forEach((snap,i)=>{if(snap.exists()&&String(snap.data().name||"")!==allPlayers[i].name)throw new Error("Player ID collision with existing directory entry for "+allPlayers[i].name+".");});
-  const operations=oldTeams.size+oldFixtures.size+parsed.teams.length+parsed.fixtures.length+allPlayers.length+1;
+  const desiredTeamIds=new Set(parsed.teams.map(team=>slug(team.name)+"-"+playerId(team.name).slice(2)));
+  const desiredFixtureIds=new Set(parsed.fixtures.map(f=>"match-"+f.matchNumber));
+  const obsoleteTeams=oldTeams.docs.filter(d=>!desiredTeamIds.has(d.id));
+  const obsoleteFixtures=oldFixtures.docs.filter(d=>!desiredFixtureIds.has(d.id));
+  const operations=obsoleteTeams.length+obsoleteFixtures.length+parsed.teams.length+parsed.fixtures.length+allPlayers.length+1;
   if(operations>450)throw new Error("This import needs "+operations+" Firestore operations, exceeding the safe single-batch limit. Reduce the workbook size and try again.");
   if(!confirm("Publish BPL "+parsed.year+" setup?\n\n"+parsed.teams.length+" teams, "+parsed.playerCount+" players and "+parsed.fixtures.length+" fixtures will replace the existing teams and fixtures for this upcoming season. Existing 2027 data and other seasons will not be changed. This action cannot be undone here."))return;
   await requireEditableSeason(parsed.year);
   if(String($("setupYear").value)!==parsed.year)throw new Error("Selected season changed. Please validate again.");
   const batch=writeBatch(db);
-  oldTeams.docs.forEach(d=>batch.delete(d.ref));
-  oldFixtures.docs.forEach(d=>batch.delete(d.ref));
+  obsoleteTeams.forEach(d=>batch.delete(d.ref));
+  obsoleteFixtures.forEach(d=>batch.delete(d.ref));
   parsed.teams.forEach(team=>{
    const teamId=slug(team.name)+"-"+playerId(team.name).slice(2);
    const ids=team.players.map(playerId);
