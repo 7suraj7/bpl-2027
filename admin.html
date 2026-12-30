@@ -993,9 +993,24 @@ $("wide").onclick=()=>{const n=extraAmount(1);if(n!==null)ball({runs:n,legal:fal
 $("noBall").onclick=()=>{const n=Number($("noBallBatRuns").value);if(!Number.isInteger(n)||n<0||n>7){alert("Enter batter runs from 0 to 7 for a no-ball.");return;}ball({runs:n+1,batterRuns:n,legal:false,extra:"noBall"});};
 $("bye").onclick=()=>{const n=extraAmount(1);if(n!==null)ball({runs:n,legal:true,extra:"bye"})};
 $("legBye").onclick=()=>{const n=extraAmount(1);if(n!==null)ball({runs:n,legal:true,extra:"legBye"})};
-["strikerSelect","nonStrikerSelect","bowlerSelect","manualStriker","manualNonStriker","manualBowler"].forEach(id=>{
- $(id).addEventListener("change",savePlayerSetup);
- $(id).addEventListener("blur",savePlayerSetup);
+// Dropdown selection must take priority over any previously typed manual name.
+const playerInputPairs=[
+ ["strikerSelect","manualStriker"],
+ ["nonStrikerSelect","manualNonStriker"],
+ ["bowlerSelect","manualBowler"]
+];
+playerInputPairs.forEach(([selectId,manualId])=>{
+ $(selectId).addEventListener("change",()=>{
+  if($(selectId).value)$(manualId).value="";
+  savePlayerSetup();
+  updateDismissedOptions();
+ });
+ $(manualId).addEventListener("input",()=>{
+  if($(manualId).value.trim())$(selectId).value="";
+  updateDismissedOptions();
+ });
+ $(manualId).addEventListener("change",savePlayerSetup);
+ $(manualId).addEventListener("blur",savePlayerSetup);
 });
 ["strikerSelect","nonStrikerSelect","manualStriker","manualNonStriker"].forEach(id=>{
  $(id).addEventListener("change",updateDismissedOptions);
