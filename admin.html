@@ -566,6 +566,7 @@ async function save(){
 $("startSuperOverBtn").onclick=startOrRepeatSuperOver;
 let finalSubmissionInProgress=false;
 $("finalSubmitBtn").onclick=async()=>{
+ if(deliverySaveInProgress){alert("Please wait for the current delivery to finish saving before submitting the match.");return;}
  if(finalSubmissionInProgress)return;
  if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Admin access required.");return;}
  if(!current||current.status!=="completed"||current.innings!==2||!current.firstInnings){alert("Complete both innings first.");return;}
@@ -1045,7 +1046,8 @@ $("undo").onclick=async()=>{
   alert("Undo could not be saved. The original score has been restored. Check your connection and try again.\n\n"+(err?.message||String(err)));
  }
 };
-$("endInnings").onclick=async()=>{if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
+$("endInnings").onclick=async()=>{if(deliverySaveInProgress){alert("Please wait for the current delivery to finish saving before ending the innings.");return;}
+ if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
  if(!current||current.status!=="live")return;
  if(!confirm("End innings "+current.innings+"?"))return;
  const stateBeforeEnding=JSON.parse(JSON.stringify(current));
@@ -1084,7 +1086,8 @@ $("endInnings").onclick=async()=>{if(current?.finalSubmitted){alert("This match 
  }
  if(completedFirstInnings) await beginSecondInnings(completedFirstInnings);
 };
-$("startSecond").onclick=async()=>{if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
+$("startSecond").onclick=async()=>{if(deliverySaveInProgress){alert("Please wait for the current delivery to finish saving before switching innings.");return;}
+ if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
  if(!current||current.innings!==1||(current.status!=="live"&&current.status!=="completed")){
   alert("Select and start a first-innings match before switching.");
   return;
