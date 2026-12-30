@@ -901,8 +901,8 @@ button.alt::after { display:none !important; }
   line-height:1;font-weight:1000;letter-spacing:-1.5px;
 }
 #live .public-scoreline>div:first-child span{color:#dbe5ff;font-size:12px;font-weight:800}
-#live .public-batting-team{text-align:right;color:#dbe5ff;font-size:11px;line-height:1.5}
-#live .public-batting-team b{display:block;color:#fff;font-size:14px}
+#live .public-batting-team{text-align:right;color:#ffdc70;font-size:9px;line-height:1.3;font-weight:1000;letter-spacing:1.2px;text-transform:uppercase}
+#live .public-batting-team b{display:inline-flex;align-items:center;justify-content:center;margin-top:5px;padding:8px 13px;border-radius:8px;background:linear-gradient(110deg,#ffdc70,#f5a623);color:#111a2c;font-size:clamp(14px,2.3vw,19px);font-weight:1000;letter-spacing:.2px;line-height:1.2;box-shadow:0 4px 12px rgba(245,166,35,.2)}
 #live .tv-score-metrics{
   display:flex;gap:0;flex-wrap:wrap;margin:0 12px;
   background:#0a1225;border:1px solid rgba(255,255,255,.10);
@@ -1864,7 +1864,7 @@ function renderLiveMatches(records) {
   return '<article class="public-live-card">'+
    '<div class="public-live-top"><span class="public-live-badge '+(isLive?'is-live':'is-done')+'">'+(isLive?'● LIVE':'✓ COMPLETED')+'</span><span class="muted">MATCH '+safeText(s.matchNumber||"")+'</span></div>'+
    '<h3>'+safeText(s.teamA||"Team A")+' <small>VS</small> '+safeText(s.teamB||"Team B")+'</h3>'+
-   '<div class="public-scoreline"><div><strong>'+Number(s.runs||0)+'/'+Number(s.wickets||0)+'</strong><span>'+oversText(s.legalBalls)+' overs · '+(Number(s.innings)===2?"2nd":"1st")+' innings</span></div><div class="public-batting-team">BATTING NOW <b>'+safeText(s.battingTeam||"—")+'</b></div></div>'+tvMetrics+tvLastOver+
+   '<div class="public-scoreline"><div><strong>'+Number(s.runs||0)+'/'+Number(s.wickets||0)+'</strong><span>'+oversText(s.legalBalls)+' overs · '+(Number(s.innings)===2?"2nd":"1st")+' innings</span></div><div class="public-batting-team">🏏 NOW BATTING <b>'+safeText(s.battingTeam||"—")+'</b></div></div>'+tvMetrics+tvLastOver+
    momentHtml+
    firstSummary+firstInningsDetails+chaseSummary+liveDetails+completedDetails+result+
    '<div class="muted" style="text-align:right;margin-top:10px">Last updated: '+(s.updatedAt?new Date(s.updatedAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"}):"—")+'</div>'+
