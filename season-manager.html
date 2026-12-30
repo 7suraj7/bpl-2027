@@ -37,7 +37,7 @@ label{font-size:12px;font-weight:800;display:block;margin:10px 0 5px}.row{displa
 <div class="row"><div><label for="newYear">League year</label><input id="newYear" type="number" min="2027" max="2100" value="2028"></div><div><label for="newName">League name</label><input id="newName" value="Boranda Premiere League"></div><div><label for="newOvers">Overs per innings</label><input id="newOvers" type="number" min="1" max="50" value="5"></div><div><button id="createSeason" type="button">Create Season</button></div></div>
 <div id="createStatus" class="muted" role="status"></div>
 </section>
-<section class="panel">
+<section class="panel" id="excel-upload">
 <h2>📤 Upload Next Season Setup (Excel)</h2>
 <p class="muted">For BPL 2028 and future seasons. Select the season above, upload the completed workbook, review the preview and then publish. Publishing replaces that upcoming season’s teams and fixtures. Existing 2027 data and completed/active seasons are protected.</p>
 <label for="seasonWorkbook">Excel workbook (.xlsx)</label><input id="seasonWorkbook" type="file" accept=".xlsx,.xls">
