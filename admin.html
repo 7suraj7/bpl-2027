@@ -246,7 +246,7 @@ function leagueStandingsFromRecords(records){
  const teamNames=[...new Set(fixtures.flatMap(x=>[x[1],x[2]]))];
  teamNames.forEach(name=>stats[name]={played:0,won:0,lost:0,tied:0,points:0,forRuns:0,forOvers:0,againstRuns:0,againstOvers:0});
  records.filter(m=>m.finalSubmitted===true&&Number(m.matchNumber)>=1&&Number(m.matchNumber)<=21&&m.firstInnings&&Number(m.innings)===2).forEach(m=>{
-  const f=m.firstInnings,s=m;
+  const f=m.firstInnings,s=m.mainSecondInnings||m;
   if(!stats[f.battingTeam]||!stats[s.battingTeam])return;
   const x=stats[f.battingTeam],y=stats[s.battingTeam];
   x.played++;y.played++;
@@ -254,8 +254,8 @@ function leagueStandingsFromRecords(records){
   const overs2=Number(s.legalBalls||0)>=30||Number(s.wickets||0)>=10?5:Number(s.legalBalls||0)/6;
   x.forRuns+=Number(f.runs||0);x.forOvers+=overs1;x.againstRuns+=Number(s.runs||0);x.againstOvers+=overs2;
   y.forRuns+=Number(s.runs||0);y.forOvers+=overs2;y.againstRuns+=Number(f.runs||0);y.againstOvers+=overs1;
-  if(Number(f.runs)===Number(s.runs)){x.tied++;y.tied++;x.points++;y.points++;}
-  else{const win=Number(f.runs)>Number(s.runs)?f.battingTeam:s.battingTeam;const lose=win===f.battingTeam?s.battingTeam:f.battingTeam;stats[win].won++;stats[win].points+=2;stats[lose].lost++;}
+  if(Number(f.runs)===Number(s.runs)&&!m.superOver?.winner){x.tied++;y.tied++;x.points++;y.points++;}
+  else{const win=Number(f.runs)===Number(s.runs)?m.superOver.winner:(Number(f.runs)>Number(s.runs)?f.battingTeam:s.battingTeam);const lose=win===f.battingTeam?s.battingTeam:f.battingTeam;stats[win].won++;stats[win].points+=2;stats[lose].lost++;}
  });
  return teamNames.map(name=>{const s=stats[name],nrr=(s.forOvers?s.forRuns/s.forOvers:0)-(s.againstOvers?s.againstRuns/s.againstOvers:0);return{name,...s,nrr};}).sort((x,y)=>y.points-x.points||y.nrr-x.nrr||y.won-x.won||x.name.localeCompare(y.name));
 }
@@ -305,7 +305,8 @@ function adminReportInnings(title,inn){
  return "<h3>"+adminReportEsc(title)+" — "+adminReportEsc(inn.battingTeam||"")+"</h3><p class='total'>"+Number(inn.runs||0)+"/"+Number(inn.wickets||0)+" ("+Math.floor(Number(inn.legalBalls||0)/6)+"."+(Number(inn.legalBalls||0)%6)+" overs)</p><h4>Batting</h4><table><tr><th>Player</th><th>Runs</th><th>Balls</th><th>4s</th><th>6s</th></tr>"+(bat.length?bat.map(([n,v])=>"<tr><td>"+adminReportEsc(n)+"</td><td>"+Number(v.runs||0)+"</td><td>"+Number(v.balls||0)+"</td><td>"+Number(v.fours||0)+"</td><td>"+Number(v.sixes||0)+"</td></tr>").join(""):"<tr><td colspan='5'>No batting data</td></tr>")+"</table><h4>Bowling — "+adminReportEsc(inn.bowlingTeam||"")+"</h4><table><tr><th>Bowler</th><th>Overs</th><th>Runs</th><th>Wickets</th></tr>"+(bowl.length?bowl.map(([n,v])=>"<tr><td>"+adminReportEsc(n)+"</td><td>"+Math.floor(Number(v.balls||0)/6)+"."+(Number(v.balls||0)%6)+"</td><td>"+Number(v.runs||0)+"</td><td>"+Number(v.wickets||0)+"</td></tr>").join(""):"<tr><td colspan='4'>No bowling data</td></tr>")+"</table><p>Extras: "+extra+" (Wides "+Number(ex.wide||0)+", No-balls "+Number(ex.noBall||0)+", Byes "+Number(ex.bye||0)+", Leg-byes "+Number(ex.legBye||0)+")</p>";
 }
 function adminOneReport(m){
- const second=Number(m.innings)===2?{battingTeam:m.battingTeam,bowlingTeam:m.bowlingTeam,runs:m.runs,wickets:m.wickets,legalBalls:m.legalBalls,extras:m.extras||{},battingStats:m.battingStats||{},bowlingStats:m.bowlingStats||{}}:null;
+ const savedSecond=m.mainSecondInnings||m;
+ const second=Number(m.innings)===2?{battingTeam:savedSecond.battingTeam,bowlingTeam:savedSecond.bowlingTeam,runs:savedSecond.runs,wickets:savedSecond.wickets,legalBalls:savedSecond.legalBalls,extras:savedSecond.extras||{},battingStats:savedSecond.battingStats||{},bowlingStats:savedSecond.bowlingStats||{}}:null;
  return "<article class='report'><div class='brand'>BORANDA PREMIERE LEAGUE 2027</div><h1>OFFICIAL MATCH REPORT</h1><h2>Match "+adminReportEsc(m.matchNumber)+" · "+adminReportDate(m.matchNumber)+"</h2><h2>"+adminReportEsc(m.teamA)+" vs "+adminReportEsc(m.teamB)+"</h2><p>"+(m.tossWinner?adminReportEsc(m.tossWinner)+" won the toss and chose to "+(m.tossDecision==="bat"?"bat":"bowl"):"Toss details not recorded")+"</p>"+adminReportInnings("1st Innings",m.firstInnings)+adminReportInnings("2nd Innings",second)+"<h2 class='result'>RESULT: "+adminReportEsc(m.result||"Result not recorded")+"</h2><p class='sign'>BORANDA CRICKET CLUB · BPL 2027</p></article>";
 }
 function renderAdminReports(snapshot){
