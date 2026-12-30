@@ -22,11 +22,16 @@ service cloud.firestore {
       allow read: if true;
       // The primary BPL administrator must be able to start and save matches
       // even when no separate /admins/{uid} role document exists.
-      allow create, delete: if request.auth != null && (
+      allow create: if request.auth != null && (
         request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2" ||
         get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['admin', 'scorer']
       );
-      // Once finalSubmitted is true, the score record becomes immutable.
+      // Finally submitted match records cannot be updated or deleted.
+      allow delete: if request.auth != null &&
+        resource.data.finalSubmitted != true && (
+          request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2" ||
+          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['admin', 'scorer']
+        );
       allow update: if request.auth != null &&
         resource.data.finalSubmitted != true && (
           request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2" ||
