@@ -41,6 +41,29 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+
+    // YEARLY SEASON ROOT DOCUMENTS
+    match /seasons/{seasonYear} {
+      allow read: if true;
+      allow create, update, delete: if request.auth != null &&
+        request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2";
+    }
+
+    // ALL YEAR-SCOPED DATA: teams, fixtures, live scores,
+    // announcements, scorecards and season reports.
+    match /seasons/{seasonYear}/{document=**} {
+      allow read: if true;
+      allow write: if request.auth != null &&
+        request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2";
+    }
+
+    // CENTRAL PLAYER DIRECTORY. Season squads reference stable player IDs.
+    match /players/{playerId} {
+      allow read: if true;
+      allow create, update, delete: if request.auth != null &&
+        request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2";
+    }
+
     // ADMIN ACCOUNTS
     match /admins/{userId} {
       allow read: if request.auth != null && request.auth.uid == userId;
