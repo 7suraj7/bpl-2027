@@ -180,17 +180,23 @@ $("saveFixture").onclick=async()=>{
   if(!validNames.has(teamA)||!validNames.has(teamB))throw new Error("One or both selected teams are no longer saved in BPL "+year+". Reload the season setup and select valid teams.");
   if($("setupYear").value!==year)throw new Error("The selected season changed. Please review the fixture and save again.");
   const fixtureRef=doc(db,"seasons",year,"fixtures","match-"+n);
-  const existingFixture=await getDoc(fixtureRef);
+  const [existingFixture,allFixtures]=await Promise.all([
+   getDoc(fixtureRef),
+   getDocs(collection(db,"seasons",year,"fixtures"))
+  ]);
   if(existingFixture.exists()){
    const oldFixture=existingFixture.data();
    const summary="Match "+n+" already exists in BPL "+year+" ("+String(oldFixture.teamA||"")+" vs "+String(oldFixture.teamB||"")+").";
    if(!confirm(summary+"\\n\\nDo you want to replace it with "+teamA+" vs "+teamB+"?"))return;
    if($("setupYear").value!==year)throw new Error("The selected season changed. Please select the season again.");
-   await requireEditableSeason(year);
   }
-  await setDoc(fixtureRef,{matchNumber:n,time,teamA,teamB,updatedAt:serverTimestamp()});
-  const count=(await getDocs(collection(db,"seasons",year,"fixtures"))).size;
-  await setDoc(doc(db,"seasons",year),{fixtureCount:count,updatedAt:serverTimestamp()},{merge:true});
+  await requireEditableSeason(year);
+  if($("setupYear").value!==year)throw new Error("The selected season changed. Please review the fixture and save again.");
+  const fixtureCount=allFixtures.size+(existingFixture.exists()?0:1);
+  const batch=writeBatch(db);
+  batch.set(fixtureRef,{matchNumber:n,time,teamA,teamB,updatedAt:serverTimestamp()});
+  batch.set(doc(db,"seasons",year),{fixtureCount,updatedAt:serverTimestamp()},{merge:true});
+  await batch.commit();
   if($("setupYear").value===year){
    $("fixtureStatus").textContent="Saved Match "+n+" in BPL "+year+".";
    await loadSeasonSetup();
