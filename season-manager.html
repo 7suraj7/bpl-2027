@@ -129,7 +129,7 @@ async function refreshSetupYears(){
 }
 $("setupYear").addEventListener("change",()=>loadSeasonSetup().catch(e=>$("teamStatus").textContent=e.message));
 $("saveTeam").onclick=async()=>{
- try{await requireAdmin();const year=$("setupYear").value,name=$("teamName").value.trim(),owner=$("teamOwner").value.trim(),icon=$("iconPlayer").value.trim(),choice=$("choicePlayer").value.trim();
+ try{await requireAdmin();const year=$("setupYear").value;await requireEditableSeason(year);const name=$("teamName").value.trim(),owner=$("teamOwner").value.trim(),icon=$("iconPlayer").value.trim(),choice=$("choicePlayer").value.trim();
  const players=[...new Set($("teamPlayers").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
  if(!year||!name)throw new Error("Choose a season and enter a team name.");if(players.length<1)throw new Error("Enter at least one squad player.");if(icon&&!players.includes(icon))throw new Error("Icon player must be included in the squad.");if(choice&&!players.includes(choice))throw new Error("Choice player must be included in the squad.");
  const ids=players.map(playerId),existing=await getDocs(collection(db,"seasons",year,"teams"));
@@ -148,7 +148,8 @@ $("saveTeam").onclick=async()=>{
 $("saveFixture").onclick=async()=>{
  try{
   await requireAdmin();
-  const year=$("setupYear").value,n=Number($("fixtureNumber").value),time=$("fixtureTime").value.trim(),teamA=$("fixtureTeamA").value,teamB=$("fixtureTeamB").value;
+  const year=$("setupYear").value;await requireEditableSeason(year);
+  const n=Number($("fixtureNumber").value),time=$("fixtureTime").value.trim(),teamA=$("fixtureTeamA").value,teamB=$("fixtureTeamB").value;
   if(!year||!Number.isInteger(n)||n<1||n>100)throw new Error("Enter a valid match number.");
   if(!teamA||!teamB||teamA===teamB)throw new Error("Select two different teams.");
   if(!time)throw new Error("Enter a match time or date label.");
@@ -167,6 +168,12 @@ $("saveFixture").onclick=async()=>{
 };
 
 async function requireAdmin(){if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID)throw new Error("Only the authorised BPL administrator can perform this action.");}
+async function requireEditableSeason(year){
+ const snap=await getDoc(doc(db,"seasons",String(year)));
+ if(!snap.exists())throw new Error("BPL "+year+" does not exist. Refresh the season list.");
+ const status=String(snap.data().status||"upcoming").toLowerCase();
+ if(status==="active"||status==="completed")throw new Error("BPL "+year+" is "+status+". Its teams and fixtures are locked to protect tournament records.");
+}
 async function refreshSeasons(){
  const current2027=doc(db,"seasons","2027");
  const current2027Snap=await getDoc(current2027);
