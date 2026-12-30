@@ -399,7 +399,7 @@ function showScore(s){
  if($("correctOvers"))$("correctOvers").value=Math.floor((s.legalBalls??0)/6);
  if($("correctBalls"))$("correctBalls").value=(s.legalBalls??0)%6;
  $("overs").textContent=(Math.floor((s.legalBalls??0)/6))+"."+((s.legalBalls??0)%6);
- $("inningsLabel").textContent=s.status==="live"?"LIVE · INNINGS "+s.innings:"STATUS · "+(s.status||"Not started");
+ $("inningsLabel").textContent=s.isSuperOver?((s.status==="live"?"SUPER OVER "+(s.superOver?.round||1)+" · LIVE":"SUPER OVER "+(s.superOver?.round||1)+" · "+(s.status||"Not started"))+" · INNINGS "+s.innings):(s.status==="live"?"LIVE · INNINGS "+s.innings:"STATUS · "+(s.status||"Not started"));
  $("battingTeams").textContent=s.teamA&&s.teamB?"Match: "+s.teamA+" vs "+s.teamB:"Select a fixture to begin scoring."; $("battingTeamName").textContent=s.battingTeam||"Waiting for match"; $("bowlingTeamName").textContent=s.bowlingTeam||"Waiting for match";
  $("targetText")&&($("targetText").textContent=s.target?"Target: "+s.target:"Target: —");
  $("requiredText")&&($("requiredText").textContent=s.innings===2&&s.target?"Need "+Math.max(0,s.target-s.runs)+" runs.":"Second innings target appears here.");
