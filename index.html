@@ -866,6 +866,111 @@ button.alt::after { display:none !important; }
   *,*::before,*::after { scroll-behavior:auto !important; transition:none !important; }
 }
 </style>
+
+<style>
+/* ===== TV BROADCAST STYLE: WEBSITE LIVE SCORE ONLY ===== */
+#live .public-live-card{
+  padding:0;overflow:hidden;border:0;border-radius:17px;
+  background:#10182d;color:#fff;
+  box-shadow:0 12px 30px rgba(12,22,54,.22);
+}
+#live .public-live-top{
+  padding:11px 16px;background:#080f20;color:#dbe5ff;
+  border-bottom:1px solid rgba(255,255,255,.12);
+}
+#live .public-live-badge{letter-spacing:1px}
+#live .public-live-badge.is-live{
+  background:#e21d48;color:#fff;animation:none;
+}
+#live .public-live-badge.is-done{background:#263b68;color:#dce7ff}
+#live .public-live-card h3{
+  margin:0;padding:15px 14px 10px;color:#fff;
+  font-size:clamp(15px,2.5vw,21px);letter-spacing:.4px;
+}
+#live .public-live-card h3 small{color:#ffcf4a}
+#live .public-scoreline{
+  margin:0 12px;padding:17px 16px;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;
+  gap:12px;align-items:center;
+  border:1px solid rgba(255,255,255,.13);border-radius:12px;
+  background:linear-gradient(105deg,#172b55,#203e79 58%,#30245e);
+}
+#live .public-scoreline>div:first-child{display:flex;align-items:baseline;gap:11px;flex-wrap:wrap}
+#live .public-scoreline strong{
+  color:#ffdb62;font-size:clamp(40px,8vw,58px);
+  line-height:1;font-weight:1000;letter-spacing:-1.5px;
+}
+#live .public-scoreline>div:first-child span{color:#dbe5ff;font-size:12px;font-weight:800}
+#live .public-batting-team{text-align:right;color:#dbe5ff;font-size:11px;line-height:1.5}
+#live .public-batting-team b{display:block;color:#fff;font-size:14px}
+#live .tv-score-metrics{
+  display:flex;gap:0;flex-wrap:wrap;margin:0 12px;
+  background:#0a1225;border:1px solid rgba(255,255,255,.10);
+  border-top:0;border-radius:0 0 11px 11px;overflow:hidden;
+}
+#live .tv-score-metric{flex:1;min-width:90px;text-align:center;padding:9px 7px;border-right:1px solid rgba(255,255,255,.10)}
+#live .tv-score-metric:last-child{border-right:0}
+#live .tv-score-metric b{display:block;color:#ffdb62;font-size:19px;line-height:1.2}
+#live .tv-score-metric span{display:block;color:#aebcda;font-size:9px;font-weight:900;letter-spacing:1px;margin-top:3px}
+#live .tv-last-over{margin:12px 12px 0;padding:10px 12px;border-radius:10px;background:#17233e;border:1px solid rgba(255,255,255,.10)}
+#live .tv-last-over-title{font-size:9px;letter-spacing:1.1px;color:#aebcda;font-weight:1000;margin-bottom:8px}
+#live .tv-ball-list{display:flex;gap:7px;flex-wrap:wrap}
+#live .tv-ball{
+  min-width:29px;height:29px;padding:0 7px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:#263858;color:#fff;font-size:11px;font-weight:1000;
+}
+#live .tv-ball.boundary{background:#087fa7}
+#live .tv-ball.six{background:#b47b12;color:#fff}
+#live .tv-ball.wicket{background:#d51f49}
+#live .tv-ball.extra{background:#5a4598}
+#live .public-target{margin:11px 12px 0;background:#3b2e15;color:#ffe39a;border:1px solid #73551e}
+#live .public-chase-summary{margin:10px 12px;background:#17233e;border-color:#31466e}
+#live .public-chase-stat{background:#0d1930;border:1px solid #263958}
+#live .public-chase-stat b{color:#ffdb62}
+#live .public-chase-stat span{color:#aebcda}
+#live .public-chase-note{color:#dce7ff}
+#live .public-first-innings{margin:10px 12px;background:#202c4b;border-color:#394b72;color:#e6edff}
+#live .public-first-innings strong{color:#ffdb62}
+#live .public-innings-details{margin:10px 12px;background:#17233e;border-color:#34496e}
+#live .public-innings-details>summary{background:#243e70}
+#live .public-live-card .public-scorecards{margin:10px 12px}
+#live .public-live-card .public-scorecards>div{
+  background:#17233e;border-color:#34496e;color:#fff;
+}
+#live .public-live-card .public-scorecards h4{color:#ffdb62}
+#live .public-live-card .public-player-row{border-color:#34496e;color:#fff}
+#live .public-live-card .public-player-row span{color:#d3def4}
+#live .public-live-card .public-batter-on-strike{
+  background:linear-gradient(90deg,#244d7b,#1d3c67)!important;
+  border-left-color:#ffdb62;
+}
+#live .public-live-card .public-batter-on-strike b,
+#live .public-live-card .public-batter-on-strike>span{color:#fff!important}
+#live .public-live-card .completed-scorecard{
+  margin:10px 12px;background:#17233e;border-color:#34496e;color:#fff;
+}
+#live .public-live-card .completed-scorecard h4{color:#ffdb62}
+#live .public-live-card .completed-scorecard .score-table th{color:#aebcda}
+#live .public-live-card .completed-scorecard .score-table td{color:#edf2ff;border-color:#34496e}
+#live .public-live-card .completed-scorecard .innings-heading{background:#243e70;color:#fff}
+#live .public-live-card .innings-extra,#live .public-live-card .muted{color:#aebcda}
+#live .public-live-card>.muted:last-child{padding:0 14px 12px}
+#live .public-result{margin:12px;background:#153d31;color:#a9f1c7}
+#live .live-moment{z-index:8}
+@media(max-width:560px){
+  #live .public-live-card{border-radius:13px}
+  #live .public-live-top{padding:9px 11px}
+  #live .public-scoreline{grid-template-columns:1fr;padding:14px 12px}
+  #live .public-batting-team{text-align:left}
+  #live .public-batting-team b{display:inline;margin-left:5px}
+  #live .tv-score-metric{min-width:75px;padding:8px 4px}
+  #live .tv-score-metric b{font-size:17px}
+  #live .tv-last-over{margin-left:10px;margin-right:10px}
+  #live .public-live-card .public-scorecards{grid-template-columns:1fr}
+}
+</style>
+
 </head>
 
 <body>
@@ -1745,10 +1850,21 @@ function renderLiveMatches(records) {
   const liveDetails=isLive?'<p class="muted">Current innings extras: '+extraTotal+'</p><div class="public-scorecards"><div><h4>Current Batters</h4>'+statRows(s.battingStats,"bat",striker,nonStriker)+'</div><div><h4>Current Bowler</h4>'+statRows(s.bowlingStats,"bowl",bowler)+'</div></div><p class="muted" style="font-size:11px;margin-top:4px">* Striker</p><div class="completed-scorecard"><h4>All Batters Summary</h4>'+renderBattingTable(s.battingStats,[striker,nonStriker])+'<h4>Bowling Summary · All Bowlers</h4>'+renderBowlingTable(s.bowlingStats)+'</div>':'';
   const completedDetails="";
   const result=s.result?'<div class="public-result">🏆 '+safeText(s.result)+'</div>':'';
+  const ballsFaced=Math.max(0,Number(s.legalBalls||0));
+  const currentRunRate=ballsFaced>0?(Number(s.runs||0)/(ballsFaced/6)).toFixed(2):"0.00";
+  const requiredRunRate=second&&ballsRemaining>0?(runsNeeded/(ballsRemaining/6)).toFixed(2):"—";
+  const recentBalls=eventList.slice(-6).map(ev=>{
+    let label=ev.wicket?"W":ev.extra==="wide"?"WD":ev.extra==="noBall"?"NB":ev.extra==="bye"?"B":ev.extra==="legBye"?"LB":String(Number(ev.runs||0));
+    if(ev.extra&&Number(ev.runs||0)>1)label+="+"+(Number(ev.runs||0)-1);
+    const kind=ev.wicket?"wicket":ev.extra?"extra":Number(ev.runs)===6?"six":Number(ev.runs)===4?"boundary":"";
+    return '<span class="tv-ball '+kind+'">'+safeText(label)+'</span>';
+  }).join("");
+  const tvMetrics='<div class="tv-score-metrics"><div class="tv-score-metric"><b>'+currentRunRate+'</b><span>CRR</span></div><div class="tv-score-metric"><b>'+requiredRunRate+'</b><span>RRR</span></div><div class="tv-score-metric"><b>'+oversText(s.legalBalls)+'</b><span>OVERS</span></div><div class="tv-score-metric"><b>'+Number(s.wickets||0)+'/10</b><span>WICKETS</span></div></div>';
+  const tvLastOver=recentBalls?'<div class="tv-last-over"><div class="tv-last-over-title">RECENT BALLS</div><div class="tv-ball-list">'+recentBalls+'</div></div>':'';
   return '<article class="public-live-card">'+
    '<div class="public-live-top"><span class="public-live-badge '+(isLive?'is-live':'is-done')+'">'+(isLive?'● LIVE':'✓ COMPLETED')+'</span><span class="muted">MATCH '+safeText(s.matchNumber||"")+'</span></div>'+
    '<h3>'+safeText(s.teamA||"Team A")+' <small>VS</small> '+safeText(s.teamB||"Team B")+'</h3>'+
-   '<div class="public-scoreline"><div><strong>'+Number(s.runs||0)+'/'+Number(s.wickets||0)+'</strong><span>'+oversText(s.legalBalls)+' overs · '+(Number(s.innings)===2?"2nd":"1st")+' innings</span></div><div class="public-batting-team">Batting: <b>'+safeText(s.battingTeam||"—")+'</b></div></div>'+
+   '<div class="public-scoreline"><div><strong>'+Number(s.runs||0)+'/'+Number(s.wickets||0)+'</strong><span>'+oversText(s.legalBalls)+' overs · '+(Number(s.innings)===2?"2nd":"1st")+' innings</span></div><div class="public-batting-team">BATTING NOW <b>'+safeText(s.battingTeam||"—")+'</b></div></div>'+tvMetrics+tvLastOver+
    momentHtml+
    firstSummary+firstInningsDetails+chaseSummary+liveDetails+completedDetails+result+
    '<div class="muted" style="text-align:right;margin-top:10px">Last updated: '+(s.updatedAt?new Date(s.updatedAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"}):"—")+'</div>'+
