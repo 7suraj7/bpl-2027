@@ -465,8 +465,11 @@ function chosenPlayer(role){
  const selectId=role==="striker"?"strikerSelect":role==="nonStriker"?"nonStrikerSelect":"bowlerSelect";
  return $(manualId).value.trim()||$(selectId).value;
 }
+let playerSetupSaveGeneration=0;
 function savePlayerSetup(){
  if(!current)return;
+ const generation=++playerSetupSaveGeneration;
+ const stateBeforeSetupSave=JSON.parse(JSON.stringify(current));
  ensureStats();
  const setup={
   striker:$("strikerSelect").value,
@@ -490,7 +493,13 @@ function savePlayerSetup(){
   }
  }
  current.playerSetup=setup;
- save();
+ save().catch(error=>{
+  if(generation!==playerSetupSaveGeneration||String(current?.matchNumber)!==String(stateBeforeSetupSave.matchNumber))return;
+  current=stateBeforeSetupSave;
+  setupPlayerSelectors(current);
+  showScore(current);
+  $("savedState").textContent="Player selection could not be saved; previous selection restored. "+(error?.message||String(error));
+ });
 }
 function renderPlayerCards(s){
  const bat=s.battingStats||{}, bowl=s.bowlingStats||{};
