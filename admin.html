@@ -951,14 +951,26 @@ if($("manualAddTotalBtn"))$("manualAddTotalBtn").onclick=async()=>{if(current?.f
  const value=Number($("manualAddTotal").value);
  if(!Number.isInteger(value)||value<1||value>999){alert("Enter a whole number from 1 to 999.");return}
  if(!confirm("Add "+value+" runs to the team total without changing overs or player statistics?"))return;
+ const stateBeforeAdd=JSON.parse(JSON.stringify(current));
+ const historyBeforeAdd=history.slice();
  // Keep manual total adjustments undoable just like ball-by-ball scoring.
  pushUndoSnapshot(current);history.push(JSON.parse(JSON.stringify(current)));
  current.runs=Number(current.runs||0)+value;
  current.scoreAdjustment=Number(current.scoreAdjustment||0)+value;
  current.events=current.events||[];
  current.events.push({type:"manual-score-adjustment",delta:value,reason:"Manual add runs control",at:new Date().toISOString(),by:auth.currentUser.uid});
- $("manualAddTotal").value="";
- await save();
+ try{
+  await save();
+  $("manualAddTotal").value="";
+ }catch(err){
+  current=stateBeforeAdd;
+  history=historyBeforeAdd;
+  persistUndoStack(current);
+  setupPlayerSelectors(current);
+  showScore(current);
+  $("savedState").textContent="Manual run addition failed; previous score restored. "+(err?.message||String(err));
+  alert("Manual run addition could not be saved. The previous score has been restored.\n\n"+(err?.message||String(err)));
+ }
 };
 $("applyScoreCorrection").onclick=async()=>{
  if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
@@ -969,6 +981,8 @@ $("applyScoreCorrection").onclick=async()=>{
  if(!reason){alert("Enter a reason for this correction.");$("correctionReason").focus();return;}
  if(Number(current.runs||0)+delta<0){alert("The adjustment cannot make the team total negative.");return;}
  if(!confirm("Apply "+(delta>0?"+":"")+delta+" team runs?\nReason: "+reason+"\n\nBatter runs, bowler figures, wickets and overs will not change."))return;
+ const stateBeforeCorrection=JSON.parse(JSON.stringify(current));
+ const historyBeforeCorrection=history.slice();
  pushUndoSnapshot(current);history.push(JSON.parse(JSON.stringify(current)));
  current.runs=Number(current.runs||0)+delta;
  current.scoreAdjustment=Number(current.scoreAdjustment||0)+delta;
@@ -985,7 +999,15 @@ $("applyScoreCorrection").onclick=async()=>{
   $("scoreAdjustmentStatus").textContent="Saved. Current total: "+current.runs+"/"+current.wickets+"; cumulative manual adjustment: "+(current.scoreAdjustment>0?"+":"")+current.scoreAdjustment+".";
   $("correctRunDelta").value=0;
   $("correctionReason").value="";
- }catch(err){alert("Correction could not be saved: "+(err?.message||String(err)));}
+ }catch(err){
+  current=stateBeforeCorrection;
+  history=historyBeforeCorrection;
+  persistUndoStack(current);
+  setupPlayerSelectors(current);
+  showScore(current);
+  $("scoreAdjustmentStatus").textContent="Correction failed; previous score restored. "+(err?.message||String(err));
+  alert("Correction could not be saved. The previous score has been restored.\n\n"+(err?.message||String(err)));
+ }
 };
 $("undo").onclick=async()=>{
  if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
