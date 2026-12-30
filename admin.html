@@ -75,6 +75,7 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
 <div class="metric"><label>Non-striker</label><select id="nonStrikerSelect"></select><label for="manualNonStriker">Or enter non-striker name manually</label><input id="manualNonStriker" placeholder="Type player name if not listed"></div>
 <div class="metric"><label>🎯 Current bowler</label><select id="bowlerSelect"></select><label for="manualBowler">Or enter bowler name manually</label><input id="manualBowler" placeholder="Type player name if not listed"></div>
 </div>
+<p id="playerSaveStatus" role="status" aria-live="polite" class="muted" style="margin:8px 0 0">Choose players; selected names will appear in their dropdowns.</p>
 <div id="overBowlerPrompt" class="metric hidden" style="grid-column:1/-1;background:#fff4d9;border:2px solid #e7b63c">
  <b style="color:#805000;font-size:15px">🏏 OVER COMPLETED</b>
  <p id="overBowlerMessage" class="muted" style="margin:7px 0 0"></p>
@@ -539,13 +540,12 @@ let playerSetupSaveGeneration=0;
 let playerSelectionDirtyUntil=0;
 function savePlayerSetup(){
  if(!current)return;
+ const status=$("playerSaveStatus");
  if(current.finalSubmitted||finalSubmissionInProgress){
-  $("savedState").textContent="This match is finally submitted or being submitted. Player selections are locked.";
-  if(current)setupPlayerSelectors(current);
+  if(status){status.textContent="This match is finally submitted or being submitted. Player selections are locked.";status.style.color="#b42318";}
   return;
  }
  const generation=++playerSetupSaveGeneration;
- const stateBeforeSetupSave=JSON.parse(JSON.stringify(current));
  ensureStats();
  const setup={
   striker:$("strikerSelect").value,
@@ -569,13 +569,19 @@ function savePlayerSetup(){
   }
  }
  current.playerSetup=setup;
- playerSelectionDirtyUntil=Date.now()+2500;
- save().catch(error=>{
-  if(generation!==playerSetupSaveGeneration||String(current?.matchNumber)!==String(stateBeforeSetupSave.matchNumber))return;
-  current=stateBeforeSetupSave;
-  setupPlayerSelectors(current);
-  showScore(current);
-  $("savedState").textContent="Player selection could not be saved; previous selection restored. "+(error?.message||String(error));
+ const matchAtSelection=String(current.matchNumber);
+ if(status){status.textContent="Saving selected players…";status.style.color="#805000";}
+ save().then(()=>{
+  if(generation===playerSetupSaveGeneration&&String(current?.matchNumber)===matchAtSelection&&status){
+   status.textContent="Selected players saved.";
+   status.style.color="#16834a";
+  }
+ }).catch(error=>{
+  console.error("Player selection save failed:",error);
+  if(generation===playerSetupSaveGeneration&&String(current?.matchNumber)===matchAtSelection&&status){
+   status.textContent="Selected players remain visible, but saving failed: "+(error?.code||error?.message||String(error));
+   status.style.color="#b42318";
+  }
  });
 }
 function renderPlayerCards(s){
