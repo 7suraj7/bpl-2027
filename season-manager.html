@@ -132,7 +132,19 @@ $("saveTeam").onclick=async()=>{
  try{await requireAdmin();const year=$("setupYear").value;await requireEditableSeason(year);const name=$("teamName").value.trim(),owner=$("teamOwner").value.trim(),icon=$("iconPlayer").value.trim(),choice=$("choicePlayer").value.trim();
  const players=[...new Set($("teamPlayers").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
  if(!year||!name)throw new Error("Choose a season and enter a team name.");if(players.length<1)throw new Error("Enter at least one squad player.");if(icon&&!players.includes(icon))throw new Error("Icon player must be included in the squad.");if(choice&&!players.includes(choice))throw new Error("Choice player must be included in the squad.");
- const ids=players.map(playerId),existing=await getDocs(collection(db,"seasons",year,"teams"));
+ const ids=players.map(playerId);
+ // Player IDs are 32-bit hashes. Detect collisions before writing so
+ // different names cannot silently share one central directory record.
+ const idNames=new Map();
+ ids.forEach((id,i)=>{
+  if(idNames.has(id)&&idNames.get(id)!==players[i])throw new Error("Player ID collision detected between \""+idNames.get(id)+"\" and \""+players[i]+"\". Please adjust the player name.");
+  idNames.set(id,players[i]);
+ });
+ const directoryDocs=await Promise.all(ids.map(id=>getDoc(doc(db,"players",id))));
+ directoryDocs.forEach((snap,i)=>{
+  if(snap.exists()&&String(snap.data().name||"")!==players[i])throw new Error("Player ID collision with an existing directory record for \""+players[i]+"\". No changes were saved.");
+ });
+ const existing=await getDocs(collection(db,"seasons",year,"teams"));
  const baseTeamId=slug(name),existingById=existing.docs.find(d=>d.id===baseTeamId);
  let teamId=baseTeamId;
  if(existingById&&String(existingById.data().name||"")!==name){let hash=2166136261;for(const ch of name){hash^=ch.codePointAt(0);hash=Math.imul(hash,16777619);}teamId=baseTeamId+"-"+(hash>>>0).toString(16);}
