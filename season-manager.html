@@ -169,7 +169,16 @@ $("saveFixture").onclick=async()=>{
   const validNames=new Set(teamSnap.docs.map(d=>String(d.data().name||"")));
   if(!validNames.has(teamA)||!validNames.has(teamB))throw new Error("One or both selected teams are no longer saved in BPL "+year+". Reload the season setup and select valid teams.");
   if($("setupYear").value!==year)throw new Error("The selected season changed. Please review the fixture and save again.");
-  await setDoc(doc(db,"seasons",year,"fixtures","match-"+n),{matchNumber:n,time,teamA,teamB,updatedAt:serverTimestamp()});
+  const fixtureRef=doc(db,"seasons",year,"fixtures","match-"+n);
+  const existingFixture=await getDoc(fixtureRef);
+  if(existingFixture.exists()){
+   const oldFixture=existingFixture.data();
+   const summary="Match "+n+" already exists in BPL "+year+" ("+String(oldFixture.teamA||"")+" vs "+String(oldFixture.teamB||"")+").";
+   if(!confirm(summary+"\\n\\nDo you want to replace it with "+teamA+" vs "+teamB+"?"))return;
+   if($("setupYear").value!==year)throw new Error("The selected season changed. Please select the season again.");
+   await requireEditableSeason(year);
+  }
+  await setDoc(fixtureRef,{matchNumber:n,time,teamA,teamB,updatedAt:serverTimestamp()});
   const count=(await getDocs(collection(db,"seasons",year,"fixtures"))).size;
   await setDoc(doc(db,"seasons",year),{fixtureCount:count,updatedAt:serverTimestamp()},{merge:true});
   if($("setupYear").value===year){
