@@ -1671,7 +1671,7 @@ function renderTopPerformers(records){
  submitted.forEach(m=>{
   const innings=[
    {battingTeam:m.firstInnings.battingTeam,bowlingTeam:m.firstInnings.bowlingTeam,battingStats:m.firstInnings.battingStats||{},bowlingStats:m.firstInnings.bowlingStats||{}},
-   {battingTeam:m.battingTeam,bowlingTeam:m.bowlingTeam,battingStats:m.battingStats||{},bowlingStats:m.bowlingStats||{}}
+   {battingTeam:(m.mainSecondInnings||m).battingTeam,bowlingTeam:(m.mainSecondInnings||m).bowlingTeam,battingStats:(m.mainSecondInnings||m).battingStats||{},bowlingStats:(m.mainSecondInnings||m).bowlingStats||{}}
   ];
   innings.forEach(inn=>{
    Object.entries(inn.battingStats).forEach(([name,v])=>{
@@ -1758,7 +1758,7 @@ function renderPublicPlayoffs(records){
   {n:25,title:"FINAL",teams:q1Winner&&q2Winner?[q1Winner,q2Winner]:[],match:final,status:final?.finalSubmitted?"CHAMPION DECIDED":q1Winner&&q2Winner?"READY":"LOCKED",hint:"Winner Q1 vs Winner Q2"}
  ];
  box.innerHTML=stages.map(s=>{
-  const m=s.match,score=m?.finalSubmitted&&m.firstInnings&&Number(m.innings)===2?" · "+Number(m.firstInnings.runs||0)+"/"+Number(m.firstInnings.wickets||0)+" vs "+Number(m.runs||0)+"/"+Number(m.wickets||0):"";
+  const m=s.match,regSecond=m?.mainSecondInnings||m,score=m?.finalSubmitted&&m.firstInnings&&Number(m.innings)===2?" · "+Number(m.firstInnings.runs||0)+"/"+Number(m.firstInnings.wickets||0)+" vs "+Number(regSecond.runs||0)+"/"+Number(regSecond.wickets||0):"";
   const result=m?.finalSubmitted?(m.result||"Result submitted")+score:s.status==="LOCKED"?"🔒 "+(s.n<=23?"Waiting for all 21 league results":s.n===24?"Waiting for Qualifier 1 and Eliminator":"Waiting for Qualifier 1 and Qualifier 2"):s.status;
   return '<div class="match"><div class="no">MATCH '+s.n+' · '+s.title+'</div><div class="names">'+(s.teams.length?s.teams.map(safeText).join(' <span style="color:#9aa3b4">vs</span> '):s.hint)+'</div><div class="time">'+result+'</div></div>';
  }).join("");
@@ -1785,12 +1785,13 @@ function renderHomeMatchSections(records){
  document.getElementById("homeCompletedCount").textContent=completed.length+" match"+(completed.length===1?"":"es");
  document.getElementById("homeUpcomingCount").textContent=upcoming.length+" match"+(upcoming.length===1?"":"es");
  completedBox.innerHTML=completed.length?completed.map(s=>{
-  const second=Number(s.innings)===2?{battingTeam:s.battingTeam,bowlingTeam:s.bowlingTeam,runs:s.runs,wickets:s.wickets,legalBalls:s.legalBalls,extras:s.extras||{},battingStats:s.battingStats||{},bowlingStats:s.bowlingStats||{}}:null;
+  const savedSecond=s.mainSecondInnings||s;
+  const second=Number(s.innings)===2?{battingTeam:savedSecond.battingTeam,bowlingTeam:savedSecond.bowlingTeam,runs:savedSecond.runs,wickets:savedSecond.wickets,legalBalls:savedSecond.legalBalls,extras:savedSecond.extras||{},battingStats:savedSecond.battingStats||{},bowlingStats:savedSecond.bowlingStats||{}}:null;
   const scorecard='<div class="home-scorecard-panel" id="home-scorecard-'+safeText(s.matchNumber)+'">'+
    '<div class="public-first-innings"><b>Toss:</b> '+safeText(s.tossWinner||"Not recorded")+' · '+(s.tossDecision==="bat"?"Chose to bat":s.tossDecision==="bowl"?"Chose to bowl":"Decision not recorded")+'</div>'+
    (s.firstInnings?inningsScorecard("1ST INNINGS",s.firstInnings):'<div class="no-stats">First-innings scorecard is unavailable.</div>')+
    (second?inningsScorecard("2ND INNINGS",second):'<div class="no-stats">Second-innings scorecard is unavailable.</div>')+'</div>';
-  return '<article class="home-fixture-card"><div class="home-fixture-top"><span>MATCH '+safeText(s.matchNumber)+'</span><span>✓ COMPLETED</span></div><div class="home-fixture-teams">'+safeText(s.teamA||"")+' vs '+safeText(s.teamB||"")+'</div><div class="home-fixture-meta">'+(s.firstInnings?safeText(s.firstInnings.battingTeam)+': '+Number(s.firstInnings.runs||0)+'/'+Number(s.firstInnings.wickets||0)+' · ':"")+(Number(s.innings)===2?safeText(s.battingTeam)+': '+Number(s.runs||0)+'/'+Number(s.wickets||0):"")+'</div><div class="home-fixture-result">'+safeText(s.result||"Match completed")+'</div><button type="button" class="home-scorecard-link" data-match="'+safeText(s.matchNumber)+'" aria-expanded="false">View full scorecard ↓</button>'+scorecard+'</article>';
+  return '<article class="home-fixture-card"><div class="home-fixture-top"><span>MATCH '+safeText(s.matchNumber)+'</span><span>✓ COMPLETED</span></div><div class="home-fixture-teams">'+safeText(s.teamA||"")+' vs '+safeText(s.teamB||"")+'</div><div class="home-fixture-meta">'+(s.firstInnings?safeText(s.firstInnings.battingTeam)+': '+Number(s.firstInnings.runs||0)+'/'+Number(s.firstInnings.wickets||0)+' · ':"")+(Number(s.innings)===2?safeText(savedSecond.battingTeam)+': '+Number(savedSecond.runs||0)+'/'+Number(savedSecond.wickets||0):"")+'</div><div class="home-fixture-result">'+safeText(s.result||"Match completed")+'</div><button type="button" class="home-scorecard-link" data-match="'+safeText(s.matchNumber)+'" aria-expanded="false">View full scorecard ↓</button>'+scorecard+'</article>';
  }).join(""):'<div class="home-empty">No completed matches yet. Match results will appear here.</div>';
  upcomingBox.innerHTML=upcoming.length?upcoming.map(f=>'<article class="home-fixture-card"><div class="home-fixture-top"><span>MATCH '+f[0]+'</span><span>UPCOMING</span></div><div class="home-fixture-teams">'+safeText(f[2])+' vs '+safeText(f[3])+'</div><div class="home-fixture-meta">'+safeText(f[1])+' · '+(f[0]<=8?"Friday 15 Jan":f[0]<=16?"Saturday 16 Jan":"Sunday 17 Jan")+'</div></article>').join(""):'<div class="home-empty">All scheduled matches have started or been completed.</div>';
 }
