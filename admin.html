@@ -922,8 +922,11 @@ async function beginSecondInnings(firstState=current){
  setupPlayerSelectors(next);
  alert((next.isSuperOver?"Super Over":"First innings")+" completed! Second innings has started. Target: "+next.target);
 }
+let superOverTransitionInProgress=false;
 async function startOrRepeatSuperOver(){
+ if(superOverTransitionInProgress||deliverySaveInProgress||finalSubmissionInProgress||pendingMatchWrites>0){alert("Please wait for the current match save to finish before starting a Super Over.");return;}
  if(!current||current.status!=="completed"||current.innings!==2||current.finalSubmitted)return;
+ const stateBeforeSuperOver=JSON.parse(JSON.stringify(current));
  const mainSecond=current.mainSecondInnings||snapshotInnings(current);
  const previousRound=current.isSuperOver?{round:current.superOver?.round,firstInnings:current.superOver?.firstInnings,secondInnings:snapshotInnings(current),winner:current.superOver?.winner||""}:null;
  const rounds=[...(current.superOver?.rounds||[])];
@@ -935,14 +938,18 @@ async function startOrRepeatSuperOver(){
  const other=battingFirst===current.teamA?current.teamB:current.teamA;
  if(!confirm("Start Super Over "+round+"?\nBatting first: "+battingFirst+"\nBowling first: "+other+"\nEach side gets 1 over and 2 wickets."))return;
  current={...current,mainSecondInnings:mainSecond,isSuperOver:true,superOver:{round,rounds,winner:"",firstInnings:null},innings:1,battingTeam:battingFirst,bowlingTeam:other,runs:0,wickets:0,legalBalls:0,extras:{wide:0,noBall:0,bye:0,legBye:0},battingStats:{},bowlingStats:{},playerSetup:{},dismissedPlayers:[],awaitingNextBowler:false,lastBowler:null,events:[],target:null,status:"live",result:null};
- const previousState=current.isSuperOver?JSON.parse(JSON.stringify(current)):null;
+ superOverTransitionInProgress=true;
  try{
   await save();
  }catch(error){
-  if(previousState){current=previousState;setupPlayerSelectors(current);showScore(current);}
+  current=stateBeforeSuperOver;
+  setupPlayerSelectors(current);
+  showScore(current);
   $("savedState").textContent="Super Over could not be started. The previous match state was restored. "+(error?.message||String(error));
   alert("Could not start the Super Over. The previous saved state has been restored. Check your connection and try again.\n\n"+(error?.message||String(error)));
   return;
+ }finally{
+  superOverTransitionInProgress=false;
  }
  setupPlayerSelectors(current);showScore(current);
 }
