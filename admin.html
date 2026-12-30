@@ -508,6 +508,9 @@ function ensureStats(){
  current.battingStats=current.battingStats||{};
  current.bowlingStats=current.bowlingStats||{};
  current.playerSetup=current.playerSetup||{};
+ current.extras=current.extras||{wide:0,noBall:0,bye:0,legBye:0};
+ current.events=Array.isArray(current.events)?current.events:[];
+ current.dismissedPlayers=Array.isArray(current.dismissedPlayers)?current.dismissedPlayers:[];
 }
 function rotateStrike(){
  const strikerSelect=$("strikerSelect").value;
@@ -695,16 +698,16 @@ async function ball({runs=0,batterRuns=null,legal=true,wicket=false,runOut=false
  ensureStats();
  const striker=chosenPlayer("striker"), nonStriker=chosenPlayer("nonStriker"), bowler=chosenPlayer("bowler");
  if(!striker||!nonStriker||!bowler){alert("Select or manually enter the striker, non-striker and bowler before scoring.");return}
- // Enforce the new-bowler rule at delivery time as well as in the selector's change handler.
- // This prevents a same-bowler delivery if the selector event/save has not fired.
+ if(striker===nonStriker){alert("Striker and non-striker must be different players.");return}
+ const alreadyOut=current.dismissedPlayers||[];
+ if(alreadyOut.includes(striker)||alreadyOut.includes(nonStriker)){alert("A dismissed player cannot bat again in this innings. Select an available batter.");return}
+ // Validate the next bowler only after all batter checks pass, so a rejected delivery
+ // cannot accidentally clear the required-bowler state.
  if(current.awaitingNextBowler){
   if(bowler===current.lastBowler){alert("The same bowler cannot bowl two consecutive overs. Please select another bowler.");return}
   current.awaitingNextBowler=false;
   current.lastBowler=bowler;
  }
- if(striker===nonStriker){alert("Striker and non-striker must be different players.");return}
- const alreadyOut=current.dismissedPlayers||[];
- if(alreadyOut.includes(striker)||alreadyOut.includes(nonStriker)){alert("A dismissed player cannot bat again in this innings. Select an available batter.");return}
  pushUndoSnapshot(current);history.push(JSON.parse(JSON.stringify(current)));
  current.runs+=runs;
  const bs=current.battingStats[striker]||(current.battingStats[striker]={runs:0,balls:0,fours:0,sixes:0});
