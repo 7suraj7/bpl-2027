@@ -671,9 +671,9 @@ function updateTossTeams(){
  const el=$("tossWinner");el.innerHTML='<option value="">Select toss-winning team</option>';
  if(fixture){[fixture[1],fixture[2]].forEach(team=>{const o=document.createElement("option");o.value=team;o.textContent=team;el.append(o)})}
 }
-$("matchSelect").onchange=()=>{localStorage.setItem("bplAdminLastMatch",$("matchSelect").value);updateTossTeams();if(auth.currentUser?.uid===ADMIN_UID)attachLive()};
+$("matchSelect").onchange=()=>{if(deliverySaveInProgress||finalSubmissionInProgress){$("matchSelect").value=String(activeMatch||current?.matchNumber||"");alert("Please wait for the current save to finish before switching matches.");return;}localStorage.setItem("bplAdminLastMatch",$("matchSelect").value);updateTossTeams();if(auth.currentUser?.uid===ADMIN_UID)attachLive()};
 updateTossTeams();
-$("startMatch").onclick=async()=>{if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
+$("startMatch").onclick=async()=>{if(deliverySaveInProgress||finalSubmissionInProgress){alert("Please wait for the current save to finish before starting or resetting a match.");return;}if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
  if(current&&String(current.matchNumber)===String($("matchSelect").value)&&current.status&&!allowMatchReset){alert("This match has already been started. Use the separate RESET MATCH button if you need to restart it.");return;}
  const selectedFixture=availableFixtures.find(x=>String(x[0])===$("matchSelect").value);if(!selectedFixture){alert("This playoff match is not available yet. Complete the previous stage first.");return;}const [n,a,b]=selectedFixture;
  const tossWinner=$("tossWinner").value,decision=$("tossDecision").value;
@@ -734,6 +734,7 @@ $("startMatch").onclick=async()=>{if(current?.finalSubmitted){alert("This match 
  $("endInnings").disabled=false;
 };
 $("resetMatch").onclick=async()=>{
+ if(deliverySaveInProgress||finalSubmissionInProgress){alert("Please wait for the current save to finish before resetting a match.");return;}
  if(!current||String(current.matchNumber)!==String($("matchSelect").value)||!current.status){alert("There is no saved match to reset for this fixture.");return;}
  if(current.finalSubmitted){alert("This match is finally submitted and locked. It cannot be reset here.");return;}
  if(!confirm("Reset Match "+current.matchNumber+"? All innings scores and player statistics for this match will be cleared."))return;
