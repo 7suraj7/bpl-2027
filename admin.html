@@ -286,7 +286,7 @@ function loadAdminPdfLibrary(){
 async function adminSavePdf(contentHtml,fileName){
  if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Only the authorised administrator can generate reports.");return;}
  const host=document.createElement("div");
- host.style.cssText="position:fixed;left:-10000px;top:0;width:190mm;background:#fff;color:#172044;font-family:Arial,sans-serif;padding:0;margin:0;z-index:-1";
+ host.style.cssText="position:fixed;left:0;top:0;width:190mm;max-height:100vh;overflow:auto;background:#fff;color:#172044;font-family:Arial,sans-serif;padding:0;margin:0;z-index:2147483647;pointer-events:none;";
  host.innerHTML="<style>.report{page-break-after:always;break-after:page;width:100%;margin:0 auto 8mm}.report:last-child{page-break-after:auto;break-after:auto}.brand{background:#101b55;color:white;padding:15px;text-align:center;font-weight:bold;letter-spacing:2px}h1{text-align:center;color:#263b9d}h2{color:#202e70}h3{border-bottom:2px solid #d9def0;padding-bottom:6px;margin-top:20px}.total{font-size:22px;font-weight:bold}table{border-collapse:collapse;width:100%;margin-bottom:12px;font-size:12px}th,td{border:1px solid #dce1ed;padding:7px;text-align:left}th{background:#eef1fb}.result{background:#eef8f0;padding:12px}.sign{text-align:center;margin-top:35px;color:#65708c;font-size:11px}.summary{display:grid;grid-template-columns:1fr 1fr;gap:4px}tr{break-inside:avoid;page-break-inside:avoid}</style>"+contentHtml;
  document.body.appendChild(host);
  try{
