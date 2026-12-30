@@ -93,15 +93,33 @@ function slug(s){return String(s).normalize("NFKC").toLowerCase().replace(/[^\p{
 function playerId(name){let h=2166136261;for(const ch of name){h^=ch.codePointAt(0);h=Math.imul(h,16777619)}return "p-"+(h>>>0).toString(16);}
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
+let setupLoadSequence=0;
 async function loadSeasonSetup(){
  const year=$("setupYear").value;if(!year)return;
- const teamSnap=await getDocs(collection(db,"seasons",year,"teams"));
- const teamDocs=teamSnap.docs.map(d=>({id:d.id,...d.data()}));
- $("configuredTeams").innerHTML="<b>Saved teams ("+teamDocs.length+")</b><br>"+(teamDocs.map(t=>safe(t.name)).join(" · ")||"No teams saved yet.");
- ["fixtureTeamA","fixtureTeamB"].forEach(id=>{const el=$(id),old=el.value;el.innerHTML='<option value="">Select team</option>'+teamDocs.map(t=>'<option value="'+safe(t.name)+'">'+safe(t.name)+'</option>').join("");if(teamDocs.some(t=>t.name===old))el.value=old;});
- const fixtureSnap=await getDocs(collection(db,"seasons",year,"fixtures"));
- const rows=fixtureSnap.docs.map(d=>d.data()).sort((a,b)=>Number(a.matchNumber)-Number(b.matchNumber));
- $("configuredFixtures").innerHTML="<b>Saved fixtures ("+rows.length+")</b><br>"+(rows.map(x=>"Match "+x.matchNumber+": "+safe(x.teamA)+" vs "+safe(x.teamB)).join("<br>")||"No fixtures saved yet.");
+ const sequence=++setupLoadSequence;
+ $("configuredTeams").textContent="Loading teams…";
+ $("configuredFixtures").textContent="Loading fixtures…";
+ try{
+  const [teamSnap,fixtureSnap]=await Promise.all([
+   getDocs(collection(db,"seasons",year,"teams")),
+   getDocs(collection(db,"seasons",year,"fixtures"))
+  ]);
+  if(sequence!==setupLoadSequence||$("setupYear").value!==year)return;
+  const teamDocs=teamSnap.docs.map(d=>({id:d.id,...d.data()}));
+  $("configuredTeams").innerHTML="<b>Saved teams ("+teamDocs.length+")</b><br>"+(teamDocs.map(t=>safe(t.name)).join(" · ")||"No teams saved yet.");
+  ["fixtureTeamA","fixtureTeamB"].forEach(id=>{
+   const el=$(id),old=el.value;
+   el.innerHTML='<option value="">Select team</option>'+teamDocs.map(t=>'<option value="'+safe(t.name)+'">'+safe(t.name)+'</option>').join("");
+   if(teamDocs.some(t=>t.name===old))el.value=old;
+  });
+  const rows=fixtureSnap.docs.map(d=>d.data()).sort((a,b)=>Number(a.matchNumber)-Number(b.matchNumber));
+  $("configuredFixtures").innerHTML="<b>Saved fixtures ("+rows.length+")</b><br>"+(rows.map(x=>"Match "+x.matchNumber+": "+safe(x.teamA)+" vs "+safe(x.teamB)).join("<br>")||"No fixtures saved yet.");
+ }catch(e){
+  if(sequence!==setupLoadSequence)return;
+  $("configuredTeams").textContent="Unable to load teams: "+e.message;
+  $("configuredFixtures").textContent="Unable to load fixtures: "+e.message;
+  throw e;
+ }
 }
 async function refreshSetupYears(){
  const snap=await getDocs(collection(db,"seasons"));const years=snap.docs.map(d=>String(d.id)).sort((a,b)=>Number(a)-Number(b));
