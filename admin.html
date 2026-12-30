@@ -613,6 +613,9 @@ function attachLive(){
  let lastInnings=null;
  unsubscribe=onSnapshot(matchDoc(),snap=>{
   if(listenerGeneration!==matchListenerGeneration||String(activeMatch)!==String($("matchSelect").value))return;
+  // A local operation may have newer in-memory state than a snapshot already queued by Firestore.
+  // Do not let that older snapshot replace the scorer's state while writes are still pending.
+  if(pendingMatchWrites>0)return;
   if(snap.exists()){
    current=loadUndoStack(snap.data());
    showScore(current);
