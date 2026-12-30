@@ -1,15 +1,32 @@
-BPL 2027 UPDATED WEBSITE STARTER
+BORANDA PREMIERE LEAGUE (BPL) — OFFICIAL WEBSITE
+Repository: 7suraj7/bpl-2027
+Production site: https://bpl-2027.vercel.app/
 
-Included:
-- index.html: public-facing tournament website with all 7 team owners, icon players, choice players, full squads and 21 league fixtures plus 4 playoff fixtures.
-- teams.json: structured team and player data for future database import.
-- firestore.rules: starter Firestore access rules.
+PROJECT OVERVIEW
+A Firebase-backed tournament website for Boranda Premiere League.
+The public homepage displays teams, squads, fixtures, live scores, completed scorecards,
+points table, player leaderboards, announcements and public comments.
 
-Important:
-This is a static website prototype. It does not yet provide secure admin login, persistent scoring or live score synchronization. Firebase setup and implementation are still required before official use.
+ADMIN PAGES
+- admin.html: authenticated match scoring, match controls, announcements, reports and reset.
+- edit-match.html: authenticated detailed match and scorecard editor.
+- admin-comments.html: authenticated public-comment moderation.
+- season-manager.html: create and manage year-specific season setup.
 
-To preview: open index.html in a browser.
-To publish: deploy the files to Vercel, Netlify or Firebase Hosting.
-To enable live scoring: configure Firebase Authentication + Firestore, add a scorer/admin role document, implement authenticated writes and public realtime listeners. Never put service-account secrets in browser code.
+DATA AND SECURITY
+- Firebase Authentication protects administrator pages.
+- Firestore stores liveScores, announcements, comments, admins and season data.
+- firestore.rules is the source file for Firestore security rules; publishing changes
+  to Firebase Console is a separate deployment step.
+- The public homepage can read public tournament information; writes are restricted
+  according to firestore.rules.
+- The current 2027 scorer continues to use the legacy root liveScores and announcements
+  collections. Season-aware migration is intentionally locked until the 2027 season
+  is completed. Do not delete or migrate legacy data before verifying a backup.
 
-Schedule details were transcribed from the supplied BPL 2027 poster. Team/roster details were transcribed from the user's message.
+DEVELOPMENT NOTES
+- The site is deployed as static HTML through Vercel.
+- Firebase Web SDK: 10.14.1.
+- After changing HTML files, verify the Vercel deployment and test both public and
+  authenticated admin flows in a browser.
+- After changing firestore.rules, publish the rules separately in Firebase Console.
