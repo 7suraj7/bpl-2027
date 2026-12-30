@@ -112,7 +112,7 @@ async function refreshSetupYears(){
 $("setupYear").addEventListener("change",()=>loadSeasonSetup().catch(e=>$("teamStatus").textContent=e.message));
 $("saveTeam").onclick=async()=>{
  try{await requireAdmin();const year=$("setupYear").value,name=$("teamName").value.trim(),owner=$("teamOwner").value.trim(),icon=$("iconPlayer").value.trim(),choice=$("choicePlayer").value.trim();
- const players=[...new Set($("teamPlayers").value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean))];
+ const players=[...new Set($("teamPlayers").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
  if(!year||!name)throw new Error("Choose a season and enter a team name.");if(players.length<1)throw new Error("Enter at least one squad player.");if(icon&&!players.includes(icon))throw new Error("Icon player must be included in the squad.");if(choice&&!players.includes(choice))throw new Error("Choice player must be included in the squad.");
  const ids=players.map(playerId),teamId=slug(name),batch=writeBatch(db);
  batch.set(doc(db,"seasons",year,"teams",teamId),{name,owner,icon,choice,playerIds:ids,playerNames:players,updatedAt:serverTimestamp()});
