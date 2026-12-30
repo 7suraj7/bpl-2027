@@ -105,7 +105,10 @@ service cloud.firestore {
         (
           request.resource.data.status == resource.data.status ||
           (resource.data.status == "upcoming" && request.resource.data.status == "active") ||
-          (resource.data.status == "active" && request.resource.data.status == "completed")
+          (resource.data.status == "active" && request.resource.data.status == "completed") ||
+          // Allow the primary admin's explicit tournament reset to reopen the season.
+          (request.resource.data.status == "upcoming" &&
+           request.resource.data.resetAt == request.time)
         );
       allow delete: if false;
     }
