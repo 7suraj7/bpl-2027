@@ -475,11 +475,22 @@ function updateDismissedOptions(){
  if([...el.options].some(o=>o.value===previous))el.value=previous;
 }
 function setupPlayerSelectors(s){
- const bat=teamPlayers[s.battingTeam]||[], bowl=teamPlayers[s.bowlingTeam]||[];
+ const bat=[...new Set(teamPlayers[s.battingTeam]||[])], bowl=[...new Set(teamPlayers[s.bowlingTeam]||[])];
  const defaults=s.playerSetup||{};
  const dismissed=s.dismissedPlayers||[];
- fillPlayerSelect("strikerSelect",s.battingTeam,defaults.striker||bat.find(name=>!dismissed.includes(name)),dismissed);
- fillPlayerSelect("nonStrikerSelect",s.battingTeam,defaults.nonStriker||bat.find(name=>!dismissed.includes(name)&&name!==defaults.striker),dismissed);
+ // Resolve the striker first, then explicitly exclude that actual selection
+ // when choosing the non-striker. The previous code compared against
+ // defaults.striker (often an empty string), which selected the same opener twice.
+ const availableBatters=bat.filter(name=>!dismissed.includes(name));
+ const striker=availableBatters.includes(defaults.striker)
+  ? defaults.striker
+  : availableBatters[0]||"";
+ const availableNonStrikers=availableBatters.filter(name=>name!==striker);
+ const nonStriker=availableNonStrikers.includes(defaults.nonStriker)
+  ? defaults.nonStriker
+  : availableNonStrikers[0]||"";
+ fillPlayerSelect("strikerSelect",s.battingTeam,striker,dismissed);
+ fillPlayerSelect("nonStrikerSelect",s.battingTeam,nonStriker,[...dismissed,striker]);
  fillPlayerSelect("bowlerSelect",s.bowlingTeam,defaults.bowler||bowl[0]);
  $("manualStriker").value=defaults.manualStriker||"";
  $("manualNonStriker").value=defaults.manualNonStriker||"";
