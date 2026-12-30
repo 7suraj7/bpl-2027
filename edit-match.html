@@ -173,7 +173,7 @@ async function load(){let id=$("matchSelect").value;if(!id)return $("loadStatus"
 function drawInnings(id,obj,which){
 let el=$(id);if(!obj){el.innerHTML="<h3>"+(which==="first"?"First":"Second")+" innings</h3><p class=muted>Not recorded</p>";return}
 let rawExtras=obj.extras||{},extras={wide:Number(rawExtras.wide??rawExtras.wides??0),noBall:Number(rawExtras.noBall??rawExtras.noBalls??0),bye:Number(rawExtras.bye??rawExtras.byes??0),legBye:Number(rawExtras.legBye??rawExtras.legByes??0)},bat=obj.battingStats||{},bowl=obj.bowlingStats||{};
-el.innerHTML='<h3>'+(which==="first"?"First Innings":"Second / Current Innings")+'</h3><div class="grid">'+teamField("battingTeam","Batting team",obj.battingTeam||"")+teamField("bowlingTeam","Bowling team",obj.bowlingTeam||"")+number("runs","Total runs",obj.runs)+number("wickets","Total wickets",obj.wickets)+number("legalBalls","Legal balls",obj.legalBalls)+'</div><h3>Extras</h3><div class="grid">'+Object.entries(extras).map(([k,v])=>number("extra-"+k,k,v)).join("")+'</div><h3>Batting scorecard</h3><div id="'+which+'Bat">'+rows(which,"bat",bat,obj.battingTeam||"")+'</div><button class="secondary" data-add="'+which+'-bat" type="button">＋ Add Batter</button><h3>Bowling scorecard</h3><div id="'+which+'Bowl">'+rows(which,"bowl",bowl,obj.bowlingTeam||"")+'</div><button class="secondary" data-add="'+which+'-bowl" type="button">＋ Add Bowler</button>';
+el.innerHTML='<h3>'+(which==="first"?"First Innings":"Second / Current Innings")+'</h3><div class="grid">'+teamField("battingTeam","Batting team",obj.battingTeam||"")+teamField("bowlingTeam","Bowling team",obj.bowlingTeam||"")+number("runs","Total runs",obj.runs)+number("wickets","Total wickets",obj.wickets)+number("legalBalls","Legal balls",obj.legalBalls)+number("scoreAdjustment","Manual team-run adjustment",obj.scoreAdjustment||0)+'</div><h3>Extras</h3><div class="grid">'+Object.entries(extras).map(([k,v])=>number("extra-"+k,k,v)).join("")+'</div><h3>Batting scorecard</h3><div id="'+which+'Bat">'+rows(which,"bat",bat,obj.battingTeam||"")+'</div><button class="secondary" data-add="'+which+'-bat" type="button">＋ Add Batter</button><h3>Bowling scorecard</h3><div id="'+which+'Bowl">'+rows(which,"bowl",bowl,obj.bowlingTeam||"")+'</div><button class="secondary" data-add="'+which+'-bowl" type="button">＋ Add Bowler</button>';
 }
 function input(k,l,v){return '<div><label>'+esc(l)+'</label><input data-field="'+k+'" value="'+esc(v)+'"></div>'}
 function teamField(k,l,v){return '<div><label>'+esc(l)+'</label><select data-field="'+k+'">'+teamOptions(v)+'</select></div>'}
@@ -189,8 +189,9 @@ function recalculateTotal(box){
  bat.forEach(r=>{const i=r.querySelector('[data-stat="runs"]');if(i)batterRuns+=Number(i.value)||0});
  let extras=0;
  box.querySelectorAll('[data-field^="extra-"]').forEach(i=>{extras+=Number(i.value)||0});
+ const adjustment=Number(box.querySelector('[data-field="scoreAdjustment"]')?.value)||0;
  const total=box.querySelector('[data-field="runs"]');
- if(total)total.value=batterRuns+extras;
+ if(total)total.value=batterRuns+extras+adjustment;
 }
 document.addEventListener("input",e=>{
  if(e.target.matches("[data-stat],[data-field^='extra-']")){
@@ -199,7 +200,7 @@ document.addEventListener("input",e=>{
  }
 });
 function stats(which,type){let out={},el=$(which+(type==="bat"?"Bat":"Bowl"));el.querySelectorAll("[data-player]").forEach(r=>{let sel=r.querySelector("[data-pname]"),n=sel.value==="__manual__"?r.querySelector("[data-manual-name]").value.trim():sel.value;if(!n)return;let o={};r.querySelectorAll("[data-stat]").forEach(i=>{let v=i.value;if(v!==""&&!Number.isNaN(Number(v)))v=Number(v);o[i.dataset.stat]=v});out[n]=o});return out}
-function innings(id,which,base){if(!base)return null;let o=copy(base),el=$(id);recalculateTotal(el);el.querySelectorAll("[data-field]").forEach(i=>{let k=i.dataset.field;if(k.startsWith("extra-")){o.extras=o.extras||{};o.extras[k.slice(6)]=Number(i.value)||0}else if(["runs","wickets","legalBalls"].includes(k))o[k]=Number(i.value)||0;else o[k]=i.value});o.extras={wide:Number(o.extras?.wide??0),noBall:Number(o.extras?.noBall??0),bye:Number(o.extras?.bye??0),legBye:Number(o.extras?.legBye??0)};o.battingStats=stats(which,"bat");o.bowlingStats=stats(which,"bowl");return o}
+function innings(id,which,base){if(!base)return null;let o=copy(base),el=$(id);recalculateTotal(el);el.querySelectorAll("[data-field]").forEach(i=>{let k=i.dataset.field;if(k.startsWith("extra-")){o.extras=o.extras||{};o.extras[k.slice(6)]=Number(i.value)||0}else if(["runs","wickets","legalBalls","scoreAdjustment"].includes(k))o[k]=Number(i.value)||0;else o[k]=i.value});o.extras={wide:Number(o.extras?.wide??0),noBall:Number(o.extras?.noBall??0),bye:Number(o.extras?.bye??0),legBye:Number(o.extras?.legBye??0)};o.battingStats=stats(which,"bat");o.bowlingStats=stats(which,"bowl");return o}
 function structured(){let m=copy(original);m.matchNumber=Number($("matchNumber").value)||$("matchNumber").value;for(let k of ["teamA","teamB","status","tossWinner","tossDecision","result"])m[k]=$(k).value;m.finalSubmitted=$("finalSubmitted").value==="true";if(original.firstInnings)m.firstInnings=innings("firstInnings","first",original.firstInnings);return Object.assign(m,innings("secondInnings","second",original))}
 function refreshJson(){try{$("rawJson").value=JSON.stringify(structured(),null,2)}catch(e){$("saveStatus").textContent=e.message}}
 $("toggleJson").onclick=()=>$("jsonBox").classList.toggle("hidden");$("refreshJson").onclick=()=>{refreshJson();$("useJson").checked=false};
