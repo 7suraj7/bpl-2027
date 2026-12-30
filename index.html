@@ -1490,35 +1490,13 @@ fixtures.forEach((match, index) => {
 // =====================================
 
 output += `
-
-<div class="day">
-    Playoffs · Sunday 17 January
+<div class="day">🏆 PLAYOFFS · TOP FOUR</div>
+<div id="playoffFixturesPublic">
+ <div class="match"><div class="no">MATCH 22 · QUALIFIER 1</div><div class="names">1st Place vs 2nd Place</div><div class="time">Available after all 21 league matches are submitted</div></div>
+ <div class="match"><div class="no">MATCH 23 · ELIMINATOR</div><div class="names">3rd Place vs 4th Place</div><div class="time">Available after all 21 league matches are submitted</div></div>
+ <div class="match"><div class="no">MATCH 24 · QUALIFIER 2</div><div class="names">Loser Qualifier 1 vs Winner Eliminator</div><div class="time">Unlocks after Matches 22 and 23</div></div>
+ <div class="match"><div class="no">MATCH 25 · FINAL</div><div class="names">Winner Qualifier 1 vs Winner Qualifier 2</div><div class="time">Unlocks after Match 24</div></div>
 </div>
-
-<div class="match">
-    <div class="no">Q1 · 02:00 PM</div>
-    <div class="names">1st Place vs 2nd Place</div>
-    <div class="time">Qualifier 1</div>
-</div>
-
-<div class="match">
-    <div class="no">E · 03:00 PM</div>
-    <div class="names">3rd Place vs 4th Place</div>
-    <div class="time">Eliminator</div>
-</div>
-
-<div class="match">
-    <div class="no">Q2 · 04:00 PM</div>
-    <div class="names">Loser Q1 vs Winner Eliminator</div>
-    <div class="time">Qualifier 2</div>
-</div>
-
-<div class="match">
-    <div class="no">FINAL · 05:00 PM</div>
-    <div class="names">Winner Q1 vs Winner Q2</div>
-    <div class="time">Final</div>
-</div>
-
 `;
 
 
@@ -1689,7 +1667,7 @@ function inningsOversForNRR(innings, isChase){
 }
 function renderTopPerformers(records){
  const batters={},bowlers={};
- const submitted=records.filter(m=>m.finalSubmitted===true&&Number(m.matchNumber)>=1&&Number(m.matchNumber)<=21&&m.firstInnings&&Number(m.innings)===2);
+ const submitted=records.filter(m=>m.finalSubmitted===true&&Number(m.matchNumber)>=1&&Number(m.matchNumber)<=25&&m.firstInnings&&Number(m.innings)===2);
  submitted.forEach(m=>{
   const innings=[
    {battingTeam:m.firstInnings.battingTeam,bowlingTeam:m.firstInnings.bowlingTeam,battingStats:m.firstInnings.battingStats||{},bowlingStats:m.firstInnings.bowlingStats||{}},
@@ -1758,7 +1736,41 @@ function renderPointsTable(records){
  }).sort((a,b)=>b.points-a.points||b.nrr-a.nrr||b.won-a.won||a.name.localeCompare(b.name));
  document.getElementById("pointsbody").innerHTML=rows.map((s,i)=>'<tr><td>'+ (i+1) +'</td><td><b>'+safeText(s.name)+'</b></td><td>'+s.played+'</td><td>'+s.won+'</td><td>'+s.lost+'</td><td>'+s.tied+'</td><td><b>'+s.points+'</b></td><td>'+s.nrr.toFixed(2)+'</td></tr>').join("");
 }
+function publicPlayoffWinner(match){
+ if(!match||match.finalSubmitted!==true||!match.firstInnings||Number(match.innings)!==2)return "";
+ const first=match.firstInnings,second=match;
+ if(Number(first.runs)===Number(second.runs))return "";
+ return Number(second.runs)>Number(first.runs)?second.battingTeam:first.battingTeam;
+}
+function renderPublicPlayoffs(records){
+ const box=document.getElementById("playoffFixturesPublic");if(!box)return;
+ const byNo=new Map(records.map(m=>[Number(m.matchNumber),m]));
+ const leagueDone=fixtures.every(([n])=>byNo.get(n)?.finalSubmitted===true);
+ const table=renderLeagueRanksForPlayoffs(records);
+ const q1=byNo.get(22),elim=byNo.get(23),q2=byNo.get(24),final=byNo.get(25);
+ const q1Loser=q1?.finalSubmitted?([q1.teamA,q1.teamB].find(t=>t!==publicPlayoffWinner(q1))||""):"";
+ const q1Winner=publicPlayoffWinner(q1),elimWinner=publicPlayoffWinner(elim),q2Winner=publicPlayoffWinner(q2);
+ const stages=[
+  {n:22,title:"QUALIFIER 1",teams:leagueDone?table.slice(0,2).map(x=>x.name):[],status:q1?.finalSubmitted?"COMPLETED":leagueDone?"READY":"LOCKED",hint:"1st place vs 2nd place"},
+  {n:23,title:"ELIMINATOR",teams:leagueDone?table.slice(2,4).map(x=>x.name):[],status:elim?.finalSubmitted?"COMPLETED":leagueDone?"READY":"LOCKED",hint:"3rd place vs 4th place"},
+  {n:24,title:"QUALIFIER 2",teams:q1Loser&&elimWinner?[q1Loser,elimWinner]:[],status:q2?.finalSubmitted?"COMPLETED":q1Loser&&elimWinner?"READY":"LOCKED",hint:"Loser Q1 vs Winner Eliminator"},
+  {n:25,title:"FINAL",teams:q1Winner&&q2Winner?[q1Winner,q2Winner]:[],status:final?.finalSubmitted?"CHAMPION DECIDED":q1Winner&&q2Winner?"READY":"LOCKED",hint:"Winner Q1 vs Winner Q2"}
+ ];
+ box.innerHTML=stages.map(s=>'<div class="match"><div class="no">MATCH '+s.n+' · '+s.title+'</div><div class="names">'+(s.teams.length?s.teams.map(safeText).join(' <span style="color:#9aa3b4">vs</span> '):s.hint)+'</div><div class="time">'+(s.status==="LOCKED"?"🔒 "+(s.n<=23?"Waiting for all 21 league results":s.n===24?"Waiting for Qualifier 1 and Eliminator":"Waiting for Qualifier 1 and Qualifier 2"):s.status)+'</div></div>').join("");
+}
+function renderLeagueRanksForPlayoffs(records){
+ const names=[...new Set(fixtures.flatMap(f=>[f[2],f[3]]))],stats={};
+ names.forEach(name=>stats[name]={points:0,won:0,forRuns:0,forOvers:0,againstRuns:0,againstOvers:0});
+ records.filter(m=>m.finalSubmitted===true&&Number(m.matchNumber)>=1&&Number(m.matchNumber)<=21&&m.firstInnings&&Number(m.innings)===2).forEach(m=>{
+  const f=m.firstInnings,s=m;if(!stats[f.battingTeam]||!stats[s.battingTeam])return;
+  const x=stats[f.battingTeam],y=stats[s.battingTeam],o1=Number(f.wickets||0)>=10||Number(f.legalBalls||0)>=30?5:Number(f.legalBalls||0)/6,o2=Number(s.wickets||0)>=10||Number(s.legalBalls||0)>=30?5:Number(s.legalBalls||0)/6;
+  x.forRuns+=Number(f.runs||0);x.forOvers+=o1;x.againstRuns+=Number(s.runs||0);x.againstOvers+=o2;y.forRuns+=Number(s.runs||0);y.forOvers+=o2;y.againstRuns+=Number(f.runs||0);y.againstOvers+=o1;
+  if(Number(f.runs)===Number(s.runs)){x.points++;y.points++;}else{const w=Number(f.runs)>Number(s.runs)?f.battingTeam:s.battingTeam;stats[w].points+=2;stats[w].won++;}
+ });
+ return names.map(name=>{const s=stats[name];return{name,...s,nrr:(s.forOvers?s.forRuns/s.forOvers:0)-(s.againstOvers?s.againstRuns/s.againstOvers:0)}}).sort((a,b)=>b.points-a.points||b.nrr-a.nrr||b.won-a.won||a.name.localeCompare(b.name));
+}
 function renderHomeMatchSections(records){
+ renderPublicPlayoffs(records);
  const byNumber=new Map(records.map(s=>[String(s.matchNumber),s]));
  const completed=records.filter(s=>s.status==="completed").sort((a,b)=>Number(a.matchNumber)-Number(b.matchNumber));
  const liveNumbers=new Set(records.filter(s=>s.status==="live").map(s=>String(s.matchNumber)));
