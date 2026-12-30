@@ -427,8 +427,9 @@ function showScore(s){
  const needsSuperOver=tiedMain||tiedSuper;
  $("startSuperOverBtn").style.display=needsSuperOver&&!s.finalSubmitted?"block":"none";
  $("finalSubmitBtn").style.display=needsSuperOver?"none":"block";
- $("finalSubmitBtn").disabled=!!s.finalSubmitted;
- $("finalSubmitBtn").textContent=s.finalSubmitted?"✓ RESULT FINALLY SUBMITTED":"✅ FINAL SUBMIT MATCH RESULT";
+ $("finalSubmitBtn").disabled=!!s.finalSubmitted||finalSubmissionInProgress;
+ $("finalSubmitBtn").textContent=finalSubmissionInProgress?"⏳ SUBMITTING RESULT…":s.finalSubmitted?"✓ RESULT FINALLY SUBMITTED":"✅ FINAL SUBMIT MATCH RESULT";
+ $("finalSubmitBtn").textContent=finalSubmissionInProgress?"⏳ SUBMITTING RESULT…":s.finalSubmitted?"✓ RESULT FINALLY SUBMITTED":"✅ FINAL SUBMIT MATCH RESULT";
  $("finalSubmitInfo").textContent=s.finalSubmitted?"Match is locked and included in the public points table.":"Verify both innings, then submit. This locks the match and publishes its points/NRR.";
  $("finalSubmitStatus").textContent=s.finalSubmitted?"Submitted: "+(s.finalSubmittedAt||"confirmed"):"";
  ["strikerSelect","nonStrikerSelect","bowlerSelect","manualStriker","manualNonStriker","manualBowler"].forEach(id=>{if($(id))$(id).disabled=!!s.finalSubmitted||finalSubmissionInProgress;});
@@ -578,7 +579,7 @@ async function save(){
 $("startSuperOverBtn").onclick=startOrRepeatSuperOver;
 let finalSubmissionInProgress=false;
 $("finalSubmitBtn").onclick=async()=>{
- if(deliverySaveInProgress){alert("Please wait for the current delivery to finish saving before submitting the match.");return;}
+ if(deliverySaveInProgress||pendingMatchWrites>0){alert("Please wait for all current match changes to finish saving before submitting the match.");return;}
  if(finalSubmissionInProgress)return;
  if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Admin access required.");return;}
  if(!current||current.status!=="completed"||current.innings!==2||!current.firstInnings){alert("Complete both innings first.");return;}
