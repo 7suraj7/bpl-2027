@@ -84,6 +84,7 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
 <div class="grid" style="margin-top:12px">
 
 <div class="metric"><b style="font-size:17px">Bowling scorecard</b><div id="bowlingCard" class="muted">Select a bowler.</div></div>
+<div class="metric" style="margin-top:8px"><b style="font-size:17px">Ball-by-ball history</b><div id="ballHistory" class="muted" style="margin-top:8px;max-height:420px;overflow:auto">No deliveries recorded yet.</div></div>
 </div>
 
 <div class="metric" style="margin-top:8px;background:#fff7e8;border:1px solid #f0c36d">
@@ -423,6 +424,28 @@ function watchAvailableMatches(){
  if(unsubscribeMatchList)unsubscribeMatchList();
  unsubscribeMatchList=onSnapshot(collection(db,"liveScores"),snap=>{refreshAvailableMatches(snap);renderAdminReports(snap);},err=>{$("savedState").textContent="Match list error: "+err.message;$("adminReportCount").textContent="Unable to load reports";});
 }
+function renderBallHistory(s){
+ const inningsList=[];
+ if(s.firstInnings&&Array.isArray(s.firstInnings.events))inningsList.push({title:"1st Innings · "+(s.firstInnings.battingTeam||""),data:s.firstInnings});
+ if(Array.isArray(s.events))inningsList.push({title:(s.isSuperOver?"Super Over "+(s.superOver?.round||1)+" · ":"")+(Number(s.innings)===2?"2nd":"1st")+" Innings · "+(s.battingTeam||""),data:s});
+ const renderInnings=({title,data})=>{
+  const events=Array.isArray(data.events)?data.events:[];
+  if(!events.length)return "<div style='padding:8px 0;color:#687085'>"+adminReportEsc(title)+": No deliveries yet.</div>";
+  let legalBalls=0,lastOver=-1,html="<div style='font-weight:800;margin:10px 0 6px'>"+adminReportEsc(title)+"</div>";
+  events.forEach(e=>{
+   const over=Math.floor(legalBalls/6),ball=(legalBalls%6)+1,label=(over+1)+"."+(ball);
+   if(over!==lastOver){if(lastOver!==-1)html+="</div>";html+="<div style='border:1px solid #e2e6f0;border-radius:9px;padding:8px;margin:6px 0'><b style='color:#354bc0'>Over "+(over+1)+"</b><div style='display:grid;gap:5px;margin-top:6px'>";lastOver=over;}
+   const extra=e.extra?String(e.extra).replace(/([A-Z])/g," $1").toUpperCase():"";
+   const outcome=e.wicket?"WICKET"+(e.dismissalType?" · "+String(e.dismissalType).toUpperCase():"")+(e.dismissalFielder?" ("+e.dismissalFielder+")":""):extra?extra+" · "+Number(e.runs||0)+" run(s)":Number(e.runs||0)+" run(s)";
+   html+="<div style='display:grid;grid-template-columns:42px 1fr;gap:8px;padding:5px 0;border-bottom:1px solid #edf0f5'><b>"+label+(e.legal===false?"*":"")+"</b><span>"+adminReportEsc(outcome)+" <small style='color:#687085'>— "+adminReportEsc(e.striker||"")+" vs "+adminReportEsc(e.bowler||"")+"</small></span></div>";
+   if(e.legal!==false)legalBalls++;
+  });
+  html+="</div></div>";
+  return html;
+ };
+ const box=document.getElementById("ballHistory");
+ if(box)box.innerHTML=inningsList.length?inningsList.map(renderInnings).join(""):"No deliveries recorded yet.";
+}
 function showScore(s){
  $("runs").textContent=s.runs??0;$("wickets").textContent=s.wickets??0;
  if($("scoreAdjustmentStatus"))$("scoreAdjustmentStatus").textContent="Recorded team-run adjustment: "+(Number(s.scoreAdjustment||0)>0?"+":"")+Number(s.scoreAdjustment||0)+" runs.";
@@ -435,6 +458,7 @@ function showScore(s){
  // Player controls stay editable for every live, unsubmitted innings.
  ["strikerSelect","nonStrikerSelect","bowlerSelect","manualStriker","manualNonStriker","manualBowler"].forEach(id=>{if($(id))$(id).disabled=!!s.finalSubmitted||finalSubmissionInProgress;});
  renderPlayerCards(s);
+  renderBallHistory(s);
  $("endInnings").disabled=s.status!=="live";
  $("startSecond").disabled=!(s.innings===1&&(s.status==="live"||s.status==="completed"));
  $("startMatch").disabled=!!s.status;
