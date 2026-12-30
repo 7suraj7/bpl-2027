@@ -516,8 +516,8 @@ function savePlayerSetup(){
 }
 function renderPlayerCards(s){
  const bat=s.battingStats||{}, bowl=s.bowlingStats||{};
- $("battingCard").innerHTML=Object.entries(bat).map(([name,v])=>'<div>'+name+' — '+v.runs+' runs ('+v.balls+' balls), 4s: '+v.fours+', 6s: '+v.sixes+'</div>').join("")||"No batting data yet.";
- $("bowlingCard").innerHTML=Object.entries(bowl).map(([name,v])=>'<div>'+name+' — '+v.wickets+' wickets, '+Math.floor(v.balls/6)+'.'+(v.balls%6)+' overs, '+v.runs+' runs</div>').join("")||"No bowling data yet.";
+ $("battingCard").innerHTML=Object.entries(bat).map(([name,v])=>'<div>'+adminReportEsc(name)+' — '+Number(v.runs||0)+' runs ('+Number(v.balls||0)+' balls), 4s: '+Number(v.fours||0)+', 6s: '+Number(v.sixes||0)+'</div>').join("")||"No batting data yet.";
+ $("bowlingCard").innerHTML=Object.entries(bowl).map(([name,v])=>'<div>'+adminReportEsc(name)+' — '+Number(v.wickets||0)+' wickets, '+Math.floor(Number(v.balls||0)/6)+'.'+(Number(v.balls||0)%6)+' overs, '+Number(v.runs||0)+' runs</div>').join("")||"No bowling data yet.";
 }
 function snapshotInnings(s){
  return {
