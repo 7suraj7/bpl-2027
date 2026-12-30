@@ -431,6 +431,8 @@ function showScore(s){
  $("targetText")&&($("targetText").textContent=s.target?"Target: "+s.target:"Target: —");
  $("requiredText")&&($("requiredText").textContent=s.innings===2&&s.target?"Need "+Math.max(0,s.target-s.runs)+" runs.":"Second innings target appears here.");
  $("savedState").textContent=JSON.stringify(s,null,2);
+ // Player controls stay editable for every live, unsubmitted innings.
+ ["strikerSelect","nonStrikerSelect","bowlerSelect","manualStriker","manualNonStriker","manualBowler"].forEach(id=>{if($(id))$(id).disabled=!!s.finalSubmitted||finalSubmissionInProgress;});
  renderPlayerCards(s);
  $("endInnings").disabled=s.status!=="live";
  $("startSecond").disabled=!(s.innings===1&&(s.status==="live"||s.status==="completed"));
@@ -484,15 +486,15 @@ function setupPlayerSelectors(s){
  // dropdown values and makes both ends appear to have the same player.
  let manualStriker=String(defaults.manualStriker||"").trim();
  let manualNonStriker=String(defaults.manualNonStriker||"").trim();
- const striker=manualStriker||(availableBatters.includes(defaults.striker)?defaults.striker:availableBatters[0]||"");
+ const striker=manualStriker||(availableBatters.includes(defaults.striker)?defaults.striker:"");
  if(manualNonStriker===striker)manualNonStriker="";
  const availableNonStrikers=availableBatters.filter(name=>name!==striker);
- const nonStriker=manualNonStriker||(availableNonStrikers.includes(defaults.nonStriker)?defaults.nonStriker:availableNonStrikers[0]||"");
+ const nonStriker=manualNonStriker||(availableNonStrikers.includes(defaults.nonStriker)?defaults.nonStriker:"");
  if(nonStriker===striker)manualNonStriker="";
  // A manual name is authoritative; otherwise select the matching squad entry.
  fillPlayerSelect("strikerSelect",s.battingTeam,manualStriker?"":striker,dismissed);
  fillPlayerSelect("nonStrikerSelect",s.battingTeam,manualNonStriker?"":nonStriker,[...dismissed,striker]);
- fillPlayerSelect("bowlerSelect",s.bowlingTeam,defaults.bowler||bowl[0]);
+ fillPlayerSelect("bowlerSelect",s.bowlingTeam,defaults.bowler||"");
  $("manualStriker").value=manualStriker;
  $("manualNonStriker").value=manualNonStriker;
  $("manualBowler").value=defaults.manualBowler||"";
