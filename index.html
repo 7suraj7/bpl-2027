@@ -1751,12 +1751,16 @@ function renderPublicPlayoffs(records){
  const q1Loser=q1?.finalSubmitted?([q1.teamA,q1.teamB].find(t=>t!==publicPlayoffWinner(q1))||""):"";
  const q1Winner=publicPlayoffWinner(q1),elimWinner=publicPlayoffWinner(elim),q2Winner=publicPlayoffWinner(q2);
  const stages=[
-  {n:22,title:"QUALIFIER 1",teams:leagueDone?table.slice(0,2).map(x=>x.name):[],status:q1?.finalSubmitted?"COMPLETED":leagueDone?"READY":"LOCKED",hint:"1st place vs 2nd place"},
-  {n:23,title:"ELIMINATOR",teams:leagueDone?table.slice(2,4).map(x=>x.name):[],status:elim?.finalSubmitted?"COMPLETED":leagueDone?"READY":"LOCKED",hint:"3rd place vs 4th place"},
-  {n:24,title:"QUALIFIER 2",teams:q1Loser&&elimWinner?[q1Loser,elimWinner]:[],status:q2?.finalSubmitted?"COMPLETED":q1Loser&&elimWinner?"READY":"LOCKED",hint:"Loser Q1 vs Winner Eliminator"},
-  {n:25,title:"FINAL",teams:q1Winner&&q2Winner?[q1Winner,q2Winner]:[],status:final?.finalSubmitted?"CHAMPION DECIDED":q1Winner&&q2Winner?"READY":"LOCKED",hint:"Winner Q1 vs Winner Q2"}
+  {n:22,title:"QUALIFIER 1",teams:leagueDone?table.slice(0,2).map(x=>x.name):[],match:q1,status:q1?.finalSubmitted?"COMPLETED":leagueDone?"READY":"LOCKED",hint:"1st place vs 2nd place"},
+  {n:23,title:"ELIMINATOR",teams:leagueDone?table.slice(2,4).map(x=>x.name):[],match:elim,status:elim?.finalSubmitted?"COMPLETED":leagueDone?"READY":"LOCKED",hint:"3rd place vs 4th place"},
+  {n:24,title:"QUALIFIER 2",teams:q1Loser&&elimWinner?[q1Loser,elimWinner]:[],match:q2,status:q2?.finalSubmitted?"COMPLETED":q1Loser&&elimWinner?"READY":"LOCKED",hint:"Loser Q1 vs Winner Eliminator"},
+  {n:25,title:"FINAL",teams:q1Winner&&q2Winner?[q1Winner,q2Winner]:[],match:final,status:final?.finalSubmitted?"CHAMPION DECIDED":q1Winner&&q2Winner?"READY":"LOCKED",hint:"Winner Q1 vs Winner Q2"}
  ];
- box.innerHTML=stages.map(s=>'<div class="match"><div class="no">MATCH '+s.n+' · '+s.title+'</div><div class="names">'+(s.teams.length?s.teams.map(safeText).join(' <span style="color:#9aa3b4">vs</span> '):s.hint)+'</div><div class="time">'+(s.status==="LOCKED"?"🔒 "+(s.n<=23?"Waiting for all 21 league results":s.n===24?"Waiting for Qualifier 1 and Eliminator":"Waiting for Qualifier 1 and Qualifier 2"):s.status)+'</div></div>').join("");
+ box.innerHTML=stages.map(s=>{
+  const m=s.match,score=m?.finalSubmitted&&m.firstInnings&&Number(m.innings)===2?" · "+Number(m.firstInnings.runs||0)+"/"+Number(m.firstInnings.wickets||0)+" vs "+Number(m.runs||0)+"/"+Number(m.wickets||0):"";
+  const result=m?.finalSubmitted?(m.result||"Result submitted")+score:s.status==="LOCKED"?"🔒 "+(s.n<=23?"Waiting for all 21 league results":s.n===24?"Waiting for Qualifier 1 and Eliminator":"Waiting for Qualifier 1 and Qualifier 2"):s.status;
+  return '<div class="match"><div class="no">MATCH '+s.n+' · '+s.title+'</div><div class="names">'+(s.teams.length?s.teams.map(safeText).join(' <span style="color:#9aa3b4">vs</span> '):s.hint)+'</div><div class="time">'+result+'</div></div>';
+ }).join("");
 }
 function renderLeagueRanksForPlayoffs(records){
  const names=[...new Set(fixtures.flatMap(f=>[f[2],f[3]]))],stats={};
