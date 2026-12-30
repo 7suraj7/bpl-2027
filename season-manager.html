@@ -146,11 +146,23 @@ $("saveTeam").onclick=async()=>{
  }catch(e){$("teamStatus").textContent="Save failed: "+e.message;}
 };
 $("saveFixture").onclick=async()=>{
- try{await requireAdmin();const year=$("setupYear").value,n=Number($("fixtureNumber").value),time=$("fixtureTime").value.trim(),teamA=$("fixtureTeamA").value,teamB=$("fixtureTeamB").value;
- if(!year||!Number.isInteger(n)||n<1||n>100)throw new Error("Enter a valid match number.");if(!teamA||!teamB||teamA===teamB)throw new Error("Select two different teams.");if(!time)throw new Error("Enter a match time or date label.");
- await setDoc(doc(db,"seasons",year,"fixtures","match-"+n),{matchNumber:n,time,teamA,teamB,updatedAt:serverTimestamp()});
- const count=(await getDocs(collection(db,"seasons",year,"fixtures"))).size;await setDoc(doc(db,"seasons",year),{fixtureCount:count,updatedAt:serverTimestamp()},{merge:true});
- $("fixtureStatus").textContent="Saved Match "+n+" in BPL "+year+".";await loadSeasonSetup();
+ try{
+  await requireAdmin();
+  const year=$("setupYear").value,n=Number($("fixtureNumber").value),time=$("fixtureTime").value.trim(),teamA=$("fixtureTeamA").value,teamB=$("fixtureTeamB").value;
+  if(!year||!Number.isInteger(n)||n<1||n>100)throw new Error("Enter a valid match number.");
+  if(!teamA||!teamB||teamA===teamB)throw new Error("Select two different teams.");
+  if(!time)throw new Error("Enter a match time or date label.");
+  const teamSnap=await getDocs(collection(db,"seasons",year,"teams"));
+  const validNames=new Set(teamSnap.docs.map(d=>String(d.data().name||"")));
+  if(!validNames.has(teamA)||!validNames.has(teamB))throw new Error("One or both selected teams are no longer saved in BPL "+year+". Reload the season setup and select valid teams.");
+  if($("setupYear").value!==year)throw new Error("The selected season changed. Please review the fixture and save again.");
+  await setDoc(doc(db,"seasons",year,"fixtures","match-"+n),{matchNumber:n,time,teamA,teamB,updatedAt:serverTimestamp()});
+  const count=(await getDocs(collection(db,"seasons",year,"fixtures"))).size;
+  await setDoc(doc(db,"seasons",year),{fixtureCount:count,updatedAt:serverTimestamp()},{merge:true});
+  if($("setupYear").value===year){
+   $("fixtureStatus").textContent="Saved Match "+n+" in BPL "+year+".";
+   await loadSeasonSetup();
+  }
  }catch(e){$("fixtureStatus").textContent="Save failed: "+e.message;}
 };
 
