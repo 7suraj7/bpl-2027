@@ -628,9 +628,12 @@ function setBattingEnd(selectId,manualId,playerName){
  }
 }
 function rotateStrike(strikerName=chosenPlayer("striker"),nonStrikerName=chosenPlayer("nonStriker")){
- // The batter identities are captured before the delivery is processed.
- // Swap those identities directly so every odd completed run changes ends,
- // whether players were selected from dropdowns or entered manually.
+ // Rebuild BOTH lists before swapping. The non-striker list normally excludes
+ // the current striker, so simply assigning the old striker to it clears the
+ // select value. After a swap, both batters must be valid options at both ends.
+ const dismissed=current?.dismissedPlayers||[];
+ fillPlayerSelect("strikerSelect",current.battingTeam,"",dismissed);
+ fillPlayerSelect("nonStrikerSelect",current.battingTeam,"",dismissed);
  setBattingEnd("strikerSelect","manualStriker",nonStrikerName);
  setBattingEnd("nonStrikerSelect","manualNonStriker",strikerName);
  if(current){
@@ -644,6 +647,7 @@ function rotateStrike(strikerName=chosenPlayer("striker"),nonStrikerName=chosenP
    manualBowler:$("manualBowler").value.trim()
   };
  }
+ updateDismissedOptions();
 }
 function matchDoc(matchNumber=activeMatch){
  if(!db)throw new Error("Firebase database is not initialized. Please reload the page.");
