@@ -566,6 +566,7 @@ function matchDoc(matchNumber=activeMatch){
  return doc(db,"liveScores","match-"+String(matchNumber));
 }
 async function save(){
+ if(tournamentResetInProgress)throw new Error("Tournament reset is in progress. Please wait before making match changes.");
  if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID)throw new Error("Admin login is not authorised.");
  if(!current)throw new Error("There is no match data to save.");
  const matchNumber=String(current.matchNumber||activeMatch||$("matchSelect").value||"");
@@ -578,6 +579,7 @@ async function save(){
 }
 $("startSuperOverBtn").onclick=startOrRepeatSuperOver;
 let finalSubmissionInProgress=false;
+let tournamentResetInProgress=false;
 $("finalSubmitBtn").onclick=async()=>{
  if(deliverySaveInProgress||pendingMatchWrites>0){alert("Please wait for all current match changes to finish saving before submitting the match.");return;}
  if(finalSubmissionInProgress)return;
@@ -645,11 +647,14 @@ onAuthStateChanged(auth,user=>{if(user&&user.uid===ADMIN_UID){$("loginPanel").cl
 $("logoutBtn").onclick=()=>signOut(auth);
 $("resetEverythingBtn").onclick=async()=>{
  if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Only the authorised administrator can reset tournament data.");return;}
+ if(tournamentResetInProgress||pendingMatchWrites>0||deliverySaveInProgress||finalSubmissionInProgress){alert("Please wait until all current match changes have finished saving before resetting tournament data.");return;}
  const first=confirm("WARNING: This will permanently delete ALL saved match scores, both innings scorecards, match results and public announcements. Teams and fixtures will remain. Continue?");
  if(!first)return;
  const second=prompt('To confirm permanent reset, type RESET');
  if(second!=="RESET"){alert("Reset cancelled. No data was deleted.");return;}
  const btn=$("resetEverythingBtn"),status=$("resetStatus");
+ if(tournamentResetInProgress)return;
+ tournamentResetInProgress=true;
  btn.disabled=true;status.textContent="Resetting tournament data…";
  try{
   const targets=["liveScores","announcements"];
@@ -679,7 +684,7 @@ $("resetEverythingBtn").onclick=async()=>{
  }catch(err){
   status.textContent="Reset failed: "+err.message;
   alert("Reset failed: "+err.message);
- }finally{btn.disabled=false;}
+ }finally{tournamentResetInProgress=false;btn.disabled=false;}
 };
 
 function updateTossTeams(){
@@ -687,9 +692,9 @@ function updateTossTeams(){
  const el=$("tossWinner");el.innerHTML='<option value="">Select toss-winning team</option>';
  if(fixture){[fixture[1],fixture[2]].forEach(team=>{const o=document.createElement("option");o.value=team;o.textContent=team;el.append(o)})}
 }
-$("matchSelect").onchange=()=>{if(deliverySaveInProgress||finalSubmissionInProgress||pendingMatchWrites>0){$("matchSelect").value=String(activeMatch||current?.matchNumber||"");alert("Please wait for all current match changes to finish saving before switching matches.");return;}localStorage.setItem("bplAdminLastMatch",$("matchSelect").value);updateTossTeams();if(auth.currentUser?.uid===ADMIN_UID)attachLive()};
+$("matchSelect").onchange=()=>{if(tournamentResetInProgress||deliverySaveInProgress||finalSubmissionInProgress||pendingMatchWrites>0){$("matchSelect").value=String(activeMatch||current?.matchNumber||"");alert("Please wait for all current match changes to finish saving before switching matches.");return;}localStorage.setItem("bplAdminLastMatch",$("matchSelect").value);updateTossTeams();if(auth.currentUser?.uid===ADMIN_UID)attachLive()};
 updateTossTeams();
-$("startMatch").onclick=async()=>{if(deliverySaveInProgress||finalSubmissionInProgress||pendingMatchWrites>0){alert("Please wait for all current match changes to finish saving before starting or resetting a match.");return;}if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
+$("startMatch").onclick=async()=>{if(tournamentResetInProgress||deliverySaveInProgress||finalSubmissionInProgress||pendingMatchWrites>0){alert("Please wait for all current match changes to finish saving before starting or resetting a match.");return;}if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
  if(current&&String(current.matchNumber)===String($("matchSelect").value)&&current.status&&!allowMatchReset){alert("This match has already been started. Use the separate RESET MATCH button if you need to restart it.");return;}
  const selectedFixture=availableFixtures.find(x=>String(x[0])===$("matchSelect").value);if(!selectedFixture){alert("This playoff match is not available yet. Complete the previous stage first.");return;}const [n,a,b]=selectedFixture;
  const tossWinner=$("tossWinner").value,decision=$("tossDecision").value;
