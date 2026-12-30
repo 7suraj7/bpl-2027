@@ -588,12 +588,15 @@ $("finalSubmitBtn").onclick=async()=>{
   if(current&&!current.finalSubmitted)$("finalSubmitBtn").disabled=false;
  }
 };
+let matchListenerGeneration=0;
 function attachLive(){
+ const listenerGeneration=++matchListenerGeneration;
  if(unsubscribe)unsubscribe();
  activeMatch=$("matchSelect").value;
  let selectorsInitialized=false;
  let lastInnings=null;
  unsubscribe=onSnapshot(matchDoc(),snap=>{
+  if(listenerGeneration!==matchListenerGeneration||String(activeMatch)!==String($("matchSelect").value))return;
   if(snap.exists()){
    current=loadUndoStack(snap.data());
    showScore(current);
@@ -604,6 +607,7 @@ function attachLive(){
    }
   }else{current=null;showScore({});selectorsInitialized=false;lastInnings=null}
  },err=>{
+  if(listenerGeneration!==matchListenerGeneration||String(activeMatch)!==String($("matchSelect").value))return;
   current=null;
   showScore({});
   $("savedState").textContent="Firestore connection lost: "+err.message+" Scoring is blocked until you reconnect. Re-select this match to reconnect before continuing.";
