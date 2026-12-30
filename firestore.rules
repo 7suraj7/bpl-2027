@@ -106,9 +106,10 @@ service cloud.firestore {
           request.resource.data.status == resource.data.status ||
           (resource.data.status == "upcoming" && request.resource.data.status == "active") ||
           (resource.data.status == "active" && request.resource.data.status == "completed") ||
-          // Allow the primary admin's explicit tournament reset to reopen the season.
+          // Allow only the primary admin to reopen a season through an explicit reset.
+          // Check that resetAt was changed instead of relying on timestamp equality.
           (request.resource.data.status == "upcoming" &&
-           request.resource.data.resetAt == request.time)
+           request.resource.data.diff(resource.data).affectedKeys().hasAny(['resetAt']))
         );
       allow delete: if false;
     }
