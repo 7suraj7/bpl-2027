@@ -697,7 +697,23 @@ $("resetMatch").onclick=async()=>{
  allowMatchReset=true;
  try{await $("startMatch").onclick();}finally{allowMatchReset=false;}
 };
-async function ball({runs=0,batterRuns=null,legal=true,wicket=false,runOut=false,extra=null,dismissedRole="striker",incomingBatter=""}){if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
+let deliverySaveInProgress=false;
+async function ball(options={}){
+ if(deliverySaveInProgress){return;}
+ deliverySaveInProgress=true;
+ document.querySelectorAll(".scoring button").forEach(btn=>btn.disabled=true);
+ if($("manualAddTotalBtn"))$("manualAddTotalBtn").disabled=true;
+ try{
+  await ballUnlocked(options);
+ }catch(error){
+  $("savedState").textContent="Delivery save failed: "+(error?.message||String(error));
+  alert("Delivery could not be saved: "+(error?.message||String(error)));
+ }finally{
+  deliverySaveInProgress=false;
+  if(current)showScore(current);
+ }
+}
+async function ballUnlocked({runs=0,batterRuns=null,legal=true,wicket=false,runOut=false,extra=null,dismissedRole="striker",incomingBatter=""}){if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
  if(!current||current.status!=="live"){alert("This innings is not live.");return}
  const inningsBallLimit=current.isSuperOver?6:30;
  if(current.legalBalls>=inningsBallLimit&&legal){alert(current.isSuperOver?"One Super Over is complete.":"Five overs are complete.");return}
