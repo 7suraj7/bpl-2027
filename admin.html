@@ -805,7 +805,7 @@ async function beginSecondInnings(firstState=current){
  setupPlayerSelectors(next);
  alert((next.isSuperOver?"Super Over":"First innings")+" completed! Second innings has started. Target: "+next.target);
 }
-async async function startOrRepeatSuperOver(){
+async function startOrRepeatSuperOver(){
  if(!current||current.status!=="completed"||current.innings!==2||current.finalSubmitted)return;
  const mainSecond=current.mainSecondInnings||snapshotInnings(current);
  const previousRound=current.isSuperOver?{round:current.superOver?.round,firstInnings:current.superOver?.firstInnings,secondInnings:snapshotInnings(current),winner:current.superOver?.winner||""}:null;
