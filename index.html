@@ -1634,12 +1634,12 @@ function statRows(stats, type, currentName="", otherName="") {
   const label=safeText(currentName)+' <strong class="current-player-star">*</strong>';
   return '<div class="public-player-row"><b>'+label+'</b><span>'+oversText(s.balls)+' ov · '+Number(s.runs||0)+' runs · '+Number(s.wickets||0)+' wkts</span></div>';
 }
-function renderBattingTable(stats, excludedNames=[]){
- const excluded=new Set(excludedNames||[]);
- const rows=Object.entries(stats||{}).filter(([name])=>!excluded.has(name));
- if(!rows.length)return '<div class="no-stats">No dismissed-batter details recorded yet.</div>';
- return '<table class="score-table"><thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th></tr></thead><tbody>'+
- rows.map(([name,v])=>'<tr><td><b>'+safeText(name)+'</b></td><td>'+Number(v.runs||0)+'</td><td>'+Number(v.balls||0)+'</td><td>'+Number(v.fours||0)+'</td><td>'+Number(v.sixes||0)+'</td></tr>').join("")+
+function renderBattingTable(stats, dismissedPlayers=[]){
+ const dismissed=new Set(dismissedPlayers||[]);
+ const rows=Object.entries(stats||{});
+ if(!rows.length)return '<div class="no-stats">No batting details recorded yet.</div>';
+ return '<table class="score-table"><thead><tr><th>Batter</th><th>Status</th><th>R</th><th>B</th><th>4s</th><th>6s</th></tr></thead><tbody>'+
+ rows.map(([name,v])=>'<tr><td><b>'+safeText(name)+'</b></td><td>'+(dismissed.has(name)?'OUT':'NOT OUT')+'</td><td>'+Number(v.runs||0)+'</td><td>'+Number(v.balls||0)+'</td><td>'+Number(v.fours||0)+'</td><td>'+Number(v.sixes||0)+'</td></tr>').join("")+
  '</tbody></table>';
 }
 function renderBowlingTable(stats){
@@ -1653,8 +1653,9 @@ function inningsScorecard(title,inn){
  if(!inn)return '';
  const extras=inn.extras||{};
  const extraTotal=Object.values(extras).reduce((sum,n)=>sum+Number(n||0),0);
+ const dismissed=Array.isArray(inn.dismissedPlayers)?inn.dismissedPlayers:(inn.events||[]).filter(e=>e.wicket).map(e=>e.dismissedRole==="nonStriker"?e.nonStriker:e.striker);
  return '<section class="completed-scorecard"><div class="innings-heading"><span>'+safeText(title)+' · '+safeText(inn.battingTeam||"")+'</span><strong>'+Number(inn.runs||0)+'/'+Number(inn.wickets||0)+' ('+oversText(inn.legalBalls)+' ov)</strong></div>'+
- '<div class="public-scorecards"><div><h4>Batting</h4>'+renderBattingTable(inn.battingStats)+'</div><div><h4>Bowling · '+safeText(inn.bowlingTeam||"")+'</h4>'+renderBowlingTable(inn.bowlingStats)+'</div></div>'+
+ '<div class="public-scorecards"><div><h4>Batting</h4>'+renderBattingTable(inn.battingStats,dismissed)+'</div><div><h4>Bowling · '+safeText(inn.bowlingTeam||"")+'</h4>'+renderBowlingTable(inn.bowlingStats)+'</div></div>'+
  '<div class="innings-extra">Extras: '+extraTotal+' · Wides '+Number(extras.wide||0)+' · No-balls '+Number(extras.noBall||0)+' · Byes '+Number(extras.bye||0)+' · Leg-byes '+Number(extras.legBye||0)+'</div></section>';
 }
 const BPL_TEAM_NAMES = ["M.S. Strikers","Tanmay Fighter","Advocate Panther","Aai Ekvira","Harsh 11","Mauli Panthers","Devanshi 11"];
