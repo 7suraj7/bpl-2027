@@ -98,7 +98,7 @@ main{max-width:1450px;margin:8px auto;padding:0 10px}.panel{background:white;bor
  <b style="font-size:14px;color:#a21d45">🚨 SELECT OUT BATSMAN</b>
  <select id="dismissedBatter" style="margin-top:6px;width:100%"><option value="">Select player who is OUT</option></select>
 </div>
-<div class="scoring"><button data-runs="0">0</button><button data-runs="1">1</button><button data-runs="2">2</button><button data-runs="3">3</button><button data-runs="4">4</button><button data-runs="6">6</button><div style="grid-column:1/-1;background:#f4f5ff;padding:12px;border-radius:12px"><label for="extraRuns" style="margin-top:0">Extra runs to add (enter 1, 2, 3, etc.)</label><input id="extraRuns" type="number" min="1" max="7" value="1" inputmode="numeric"><p class="muted">Wide amount includes the 1-run wide penalty. No-ball amount includes the 1-run no-ball penalty. Bye and leg-bye amount is the number of runs completed.</p></div><button id="wide" class="gold">Wide</button><button id="noBall" class="gold">No-ball</button><button id="bye" class="secondary">Bye</button><button id="legBye" class="secondary">Leg-bye</button><button id="wicket" class="danger">Wicket</button><label for="runOutWicket" style="grid-column:1/-1;display:flex;align-items:center;gap:9px;padding:9px 11px;background:#fff4e8;border:1px solid #f0c58b;border-radius:9px;font-weight:800;color:#814400"><input id="runOutWicket" type="checkbox" style="width:18px;height:18px;margin:0"> Run out — do not credit the bowler with a wicket</label><button id="undo" class="secondary">Undo last ball</button></div>
+<div class="scoring"><button data-runs="0">0</button><button data-runs="1">1</button><button data-runs="2">2</button><button data-runs="3">3</button><button data-runs="4">4</button><button data-runs="6">6</button><div style="grid-column:1/-1;background:#f4f5ff;padding:12px;border-radius:12px"><label for="extraRuns" style="margin-top:0">Wide / bye / leg-bye runs</label><input id="extraRuns" type="number" min="1" max="7" value="1" inputmode="numeric"><p class="muted">Wide amount includes the 1-run wide penalty. Bye and leg-bye amount is the number of runs completed.</p><label for="noBallBatRuns" style="display:block;margin-top:10px">No-ball: batter runs (0–6)</label><input id="noBallBatRuns" type="number" min="0" max="6" value="0" inputmode="numeric"><p class="muted">The scorer automatically adds the 1-run no-ball penalty. Batter runs are credited to the striker.</p></div><button id="wide" class="gold">Wide</button><button id="noBall" class="gold">No-ball</button><button id="bye" class="secondary">Bye</button><button id="legBye" class="secondary">Leg-bye</button><button id="wicket" class="danger">Wicket</button><label for="runOutWicket" style="grid-column:1/-1;display:flex;align-items:center;gap:9px;padding:9px 11px;background:#fff4e8;border:1px solid #f0c58b;border-radius:9px;font-weight:800;color:#814400"><input id="runOutWicket" type="checkbox" style="width:18px;height:18px;margin:0"> Run out — do not credit the bowler with a wicket</label><button id="undo" class="secondary">Undo last ball</button></div>
 <p class="muted" style="margin-bottom:0">Scoring controls are grouped on the right. Use manual correction if the displayed total needs adjustment.</p>
 </div></div>
 </section>
@@ -606,7 +606,7 @@ $("resetMatch").onclick=async()=>{
  allowMatchReset=true;
  try{await $("startMatch").onclick();}finally{allowMatchReset=false;}
 };
-async function ball({runs=0,legal=true,wicket=false,runOut=false,extra=null,dismissedRole="striker",incomingBatter=""}){if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
+async function ball({runs=0,batterRuns=null,legal=true,wicket=false,runOut=false,extra=null,dismissedRole="striker",incomingBatter=""}){if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
  if(!current||current.status!=="live"){alert("This innings is not live.");return}
  if(current.legalBalls>=30&&legal){alert("Five overs are complete.");return}
  ensureStats();
@@ -619,7 +619,8 @@ async function ball({runs=0,legal=true,wicket=false,runOut=false,extra=null,dism
  current.runs+=runs;
  const bs=current.battingStats[striker]||(current.battingStats[striker]={runs:0,balls:0,fours:0,sixes:0});
  const bw=current.bowlingStats[bowler]||(current.bowlingStats[bowler]={runs:0,balls:0,wickets:0});
- if(!extra){bs.runs+=runs;if(runs===4)bs.fours++;if(runs===6)bs.sixes++;}
+ const creditedBatterRuns=Number.isInteger(batterRuns)?batterRuns:(!extra?runs:0);
+ if(!extra||extra==="noBall"){bs.runs+=creditedBatterRuns;if(creditedBatterRuns===4)bs.fours++;if(creditedBatterRuns===6)bs.sixes++;}
  if(legal){current.legalBalls++;bs.balls++;bw.balls++;}
  if(extra==="wide"||extra==="noBall")bw.runs+=runs;
  else if(!extra)bw.runs+=runs;
@@ -630,9 +631,9 @@ async function ball({runs=0,legal=true,wicket=false,runOut=false,extra=null,dism
   const dismissedPlayer=dismissedRole==="striker"?striker:nonStriker;
   if(!current.dismissedPlayers.includes(dismissedPlayer))current.dismissedPlayers.push(dismissedPlayer);
  }
- if(extra)current.extras[extra]=(current.extras[extra]||0)+runs;
+ if(extra)current.extras[extra]=(current.extras[extra]||0)+(extra==="noBall"?1:runs);
  current.playerSetup={striker:$("strikerSelect").value,nonStriker:$("nonStrikerSelect").value,bowler:$("bowlerSelect").value,manualStriker:$("manualStriker").value.trim(),manualNonStriker:$("manualNonStriker").value.trim(),manualBowler:$("manualBowler").value.trim()};
- current.events.push({runs,legal,wicket,runOut:!!(wicket&&runOut),extra,striker,nonStriker,bowler,dismissedRole:wicket?dismissedRole:null,incomingBatter:wicket?incomingBatter:null,at:new Date().toISOString()});
+ current.events.push({runs,batterRuns:creditedBatterRuns,legal,wicket,runOut:!!(wicket&&runOut),extra,striker,nonStriker,bowler,dismissedRole:wicket?dismissedRole:null,incomingBatter:wicket?incomingBatter:null,at:new Date().toISOString()});
  if(current.innings===2&&current.target&&current.runs>=current.target){
    current.status="completed";
    current.result=current.battingTeam+" won by "+(10-current.wickets)+" wickets.";
@@ -666,7 +667,7 @@ async function ball({runs=0,legal=true,wicket=false,runOut=false,extra=null,dism
  } else if(!wicket){
   // Rotate ends for an odd number of completed runs. The automatic
   // wide/no-ball penalty is not a completed run, so exclude that 1 run.
-  const completedRuns=(extra==="wide"||extra==="noBall")?Math.max(0,runs-1):runs;
+  const completedRuns=extra==="wide"?Math.max(0,runs-1):extra==="noBall"?creditedBatterRuns:runs;
   if(completedRuns%2===1)rotateStrike();
   if(legal&&current.legalBalls%6===0)rotateStrike();
  }
@@ -714,7 +715,7 @@ function extraAmount(minimum=1){
  return value;
 }
 $("wide").onclick=()=>{const n=extraAmount(1);if(n!==null)ball({runs:n,legal:false,extra:"wide"})};
-$("noBall").onclick=()=>{const n=extraAmount(1);if(n!==null)ball({runs:n,legal:false,extra:"noBall"})};
+$("noBall").onclick=()=>{const n=Number($("noBallBatRuns").value);if(!Number.isInteger(n)||n<0||n>6){alert("Enter batter runs from 0 to 6 for a no-ball.");return;}ball({runs:n+1,batterRuns:n,legal:false,extra:"noBall"});};
 $("bye").onclick=()=>{const n=extraAmount(1);if(n!==null)ball({runs:n,legal:true,extra:"bye"})};
 $("legBye").onclick=()=>{const n=extraAmount(1);if(n!==null)ball({runs:n,legal:true,extra:"legBye"})};
 ["strikerSelect","nonStrikerSelect","bowlerSelect","manualStriker","manualNonStriker","manualBowler"].forEach(id=>{
