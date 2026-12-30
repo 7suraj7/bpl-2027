@@ -192,10 +192,17 @@ $("saveFixture").onclick=async()=>{
   }
   await requireEditableSeason(year);
   if($("setupYear").value!==year)throw new Error("The selected season changed. Please review the fixture and save again.");
-  const batch=writeBatch(db);
-  batch.set(fixtureRef,{matchNumber:n,time,teamA,teamB,updatedAt:serverTimestamp()});
-  if(!existingFixture.exists())batch.set(doc(db,"seasons",year),{fixtureCount:increment(1),updatedAt:serverTimestamp()},{merge:true});
-  await batch.commit();
+  await runTransaction(db,async(transaction)=>{
+   const [latestFixture,seasonSnap]=await Promise.all([
+    transaction.get(fixtureRef),
+    transaction.get(doc(db,"seasons",year))
+   ]);
+   if(!seasonSnap.exists())throw new Error("BPL "+year+" no longer exists.");
+   const seasonStatus=String(seasonSnap.data().status||"upcoming").toLowerCase();
+   if(seasonStatus==="active"||seasonStatus==="completed")throw new Error("BPL "+year+" is "+seasonStatus+". Its fixtures are locked.");
+   transaction.set(fixtureRef,{matchNumber:n,time,teamA,teamB,updatedAt:serverTimestamp()});
+   if(!latestFixture.exists())transaction.update(doc(db,"seasons",year),{fixtureCount:increment(1),updatedAt:serverTimestamp()});
+  });
   if($("setupYear").value===year){
    $("fixtureStatus").textContent="Saved Match "+n+" in BPL "+year+".";
    await loadSeasonSetup();
