@@ -42,7 +42,8 @@ service cloud.firestore {
         request.resource.data.message.size() >= 1 &&
         request.resource.data.message.size() <= 500 &&
         request.resource.data.createdAt is timestamp;
-      allow update, delete: if false;
+      allow update, delete: if request.auth != null &&
+        request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2";
     }
 
 
