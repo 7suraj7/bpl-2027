@@ -978,6 +978,7 @@ $("undo").onclick=async()=>{
 $("endInnings").onclick=async()=>{if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
  if(!current||current.status!=="live")return;
  if(!confirm("End innings "+current.innings+"?"))return;
+ const stateBeforeEnding=JSON.parse(JSON.stringify(current));
  pushUndoSnapshot(current);history.push(JSON.parse(JSON.stringify(current)));
  current.status="completed";
  if(current.isSuperOver){
@@ -999,7 +1000,18 @@ $("endInnings").onclick=async()=>{if(current?.finalSubmitted){alert("This match 
  }
  const completedFirstInnings=(current.innings===1 && current.firstInnings)
   ? JSON.parse(JSON.stringify(current)) : null;
- await save();
+ try{
+  await save();
+ }catch(error){
+  current=stateBeforeEnding;
+  persistUndoStack(current);
+  if(history.length)history.pop();
+  setupPlayerSelectors(current);
+  showScore(current);
+  $("savedState").textContent="Could not end innings; previous state restored. "+(error?.message||String(error));
+  alert("Could not save the innings completion. The previous innings has been restored. Check your connection and try again.\n\n"+(error?.message||String(error)));
+  return;
+ }
  if(completedFirstInnings) await beginSecondInnings(completedFirstInnings);
 };
 $("startSecond").onclick=async()=>{if(current?.finalSubmitted){alert("This match is locked after final submission.");return;}
@@ -1008,6 +1020,7 @@ $("startSecond").onclick=async()=>{if(current?.finalSubmitted){alert("This match
   return;
  }
  if(!confirm("Manually end Innings 1 and start Innings 2 now? The current score will become the first-innings score."))return;
+ const stateBeforeManualSwitch=JSON.parse(JSON.stringify(current));
  if(current.isSuperOver){
   current.superOver.firstInnings=snapshotInnings(current);
  }else if(!current.firstInnings){
@@ -1015,7 +1028,17 @@ $("startSecond").onclick=async()=>{if(current?.finalSubmitted){alert("This match
  }
  current.status="completed";
  const firstState=JSON.parse(JSON.stringify(current));
- await writeMatchDocument(current.matchNumber,firstState);
+ try{
+  await writeMatchDocument(current.matchNumber,firstState);
+ }catch(error){
+  current=stateBeforeManualSwitch;
+  persistUndoStack(current);
+  setupPlayerSelectors(current);
+  showScore(current);
+  $("savedState").textContent="Manual innings switch failed; previous state restored. "+(error?.message||String(error));
+  alert("Could not save the innings switch. The previous state has been restored. Check your connection and try again.\n\n"+(error?.message||String(error)));
+  return;
+ }
  current=firstState;
  await beginSecondInnings(firstState);
 };
