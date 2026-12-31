@@ -697,6 +697,13 @@ footer {
     to { opacity: 1; transform: translateY(0); }
 }
 
+/* Keep motion effects light on phones and lower-powered devices. */
+@media (max-width:650px) {
+    header, .hero { animation: none; }
+    .logo, .crest, .teamcard, section, .teamcard::before, .hero::before { animation: none; }
+    nav a, .comparison-backdrop { backdrop-filter: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: .01ms !important;
@@ -979,7 +986,7 @@ button.alt::after { display:none !important; }
 
     <div class="brand">
 
-        <img class="logo" src="IMG-20261228-WA0007.jpg" alt="Boranda Cricket Club Logo">
+        <img class="logo" src="IMG-20261228-WA0007.jpg" alt="Boranda Cricket Club Logo" width="78" height="78" decoding="async" fetchpriority="high">
 
         <div>
             <h1>BORANDA PREMIERE LEAGUE</h1>
@@ -1954,7 +1961,19 @@ function renderPublicRecords(){
   return String(b.updatedAt||"").localeCompare(String(a.updatedAt||""));
  });
  const visible=ordered.find(x=>x.status==="live")||ordered.find(x=>x.status==="completed")||null;
- const visibleSignature=visible?JSON.stringify(visible):"NO_VISIBLE_MATCH";
+ // Compare only scorecard-relevant fields; do not serialize the full event history per ball.
+ const updated=visible?.updatedAt;
+ const updateKey=updated&&typeof updated==="object"
+  ?String(updated.seconds||0)+":"+String(updated.nanoseconds||0)
+  :String(updated||"");
+ const latestEvent=Array.isArray(visible?.events)&&visible.events.length?visible.events[visible.events.length-1]:null;
+ const visibleSignature=visible?JSON.stringify([
+  visible.matchNumber,visible.status,visible.innings,visible.runs,visible.wickets,
+  visible.legalBalls,visible.battingTeam,visible.bowlingTeam,visible.target,
+  visible.result,visible.events?.length||0,updateKey,latestEvent?.at||"",
+  latestEvent?.wicket||false,latestEvent?.runs||0,latestEvent?.extra||"",
+  latestEvent?.dismissalType||""
+ ]):"NO_VISIBLE_MATCH";
  if(visibleSignature!==lastVisibleLiveSignature){
   lastVisibleLiveSignature=visibleSignature;
   renderLiveMatches(records);
@@ -2079,8 +2098,12 @@ onSnapshot(collection(publicDb,"announcements"), snap => {
    translateNode(document.body);
  }
  button.addEventListener("click",()=>{language=language==="en"?"mr":"en";localStorage.setItem("bpl-language",language);apply();});
- const observer=new MutationObserver(records=>{for(const record of records){if(record.type==="childList")record.addedNodes.forEach(translateNode);else if(record.type==="characterData")translateNode(record.target);}});
- observer.observe(document.body,{childList:true,subtree:true,characterData:true});
+ // Dynamic sections use innerHTML, so child-list observation is sufficient.
+  // Avoid extra observer callbacks for every translated text-node change.
+  const observer=new MutationObserver(records=>{
+    for(const record of records) if(record.type==="childList") record.addedNodes.forEach(translateNode);
+  });
+  observer.observe(document.body,{childList:true,subtree:true});
  apply();
 })();
 </script>
