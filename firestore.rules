@@ -165,6 +165,13 @@ service cloud.firestore {
         request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2";
     }
 
+    // PUBLIC DUMMY MATCH: everyone can watch; only the primary BPL admin can score.
+    match /testLiveScores/{matchId} {
+      allow read: if true;
+      allow create, update, delete: if request.auth != null &&
+        request.auth.uid == "cFqMxBSSGBfSDAG5Yu4iwUgFJpK2";
+    }
+
     // ADMIN ACCOUNTS
     match /admins/{userId} {
       allow read: if request.auth != null && request.auth.uid == userId;
