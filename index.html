@@ -745,6 +745,9 @@ footer {
 @media(max-width:600px){.committee-grid{grid-template-columns:1fr}.committee-card{padding:15px}.committee-banner{padding:21px 14px}}
 
 .current-player-star{color:#d99a00;font-size:18px;margin-left:3px}
+
+/* Public testing mode: keep timetable headings visible, obscure match details. */
+.testing-blur{filter:blur(6px);user-select:none;pointer-events:none;}
 </style>
 
 <style>
@@ -1001,6 +1004,7 @@ button.alt::after { display:none !important; }
         <a href="#home-match-status">Matches</a>
         <a href="#live">Live Score</a>
         <a href="#teams">Teams & Squads</a>
+        <a href="#fixtures">Fixtures</a>
         
         <a href="#points">Points Table</a>
         <a href="#committee">🏛️ Committee</a>
@@ -1051,9 +1055,9 @@ button.alt::after { display:none !important; }
             <div class="home-match-heading"><h2>🏆 Completed Matches</h2><span id="homeCompletedCount">0 matches</span></div>
             <div id="completedMatchesHome" class="home-match-list"><p class="muted">No completed matches yet.</p></div>
         </div>
-        <div class="home-match-panel" hidden>
+        <div class="home-match-panel">
             <div class="home-match-heading"><h2>📅 Upcoming Matches</h2><span id="homeUpcomingCount">21 matches</span></div>
-            <div id="upcomingMatchesHome" class="home-match-list"><p class="muted">Loading fixtures…</p></div>
+            <div id="upcomingMatchesHome" class="home-match-list testing-blur"><p class="muted">Loading fixtures…</p></div>
         </div>
     </section>
 
@@ -1068,14 +1072,14 @@ button.alt::after { display:none !important; }
 
     </section>
 
-    <section id="fixtures" hidden>
+    <section id="fixtures">
 
         <div class="head">
             <h2>Official Match Schedule</h2>
             <span class="muted">5 overs per innings</span>
         </div>
 
-        <div class="card" id="fixturesbox"></div>
+        <div class="card testing-blur" id="fixturesbox"></div>
 
     </section>
 
