@@ -369,7 +369,8 @@ function adminPrintReport(contentHtml,title){
  .summary{display:grid;grid-template-columns:1fr 1fr;gap:4px}tr{break-inside:avoid;page-break-inside:avoid}
  @media screen{body{background:#e9ecf5;padding:20px}.report{max-width:190mm;background:white;padding:12mm;box-shadow:0 2px 14px #0002;margin:0 auto 20px}}
  @media print{body{padding:0}.report{box-shadow:none;margin:0 auto}}
- </style></head><body>${contentHtml}</body></html>`;
+ </style></head><body>${contentHtml}<!-- Ball-by-ball history UI intentionally removed; keep existing scorer and undo controls. -->
+</body></html>`;
  let modal=document.getElementById("bplReportPreview");
  if(!modal){
   modal=document.createElement("div");
