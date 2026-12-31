@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BPL Dummy Match | Live Testing</title>
+<style>
+:root{--navy:#111747;--blue:#3155d9;--gold:#ffd447;--ink:#172044}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#f4f6ff,#eef4ff);font-family:Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(110deg,#111747,#3155d9,#7048c9);color:#fff;padding:20px;text-align:center;border-bottom:4px solid var(--gold)}
+header h1{margin:0;font-size:clamp(22px,5vw,32px)}header p{margin:6px 0 0;font-size:12px;letter-spacing:1px}
+main{max-width:760px;margin:20px auto;padding:0 12px}.card{background:#fff;border:1px solid #e1e6f5;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 8px 25px #18245b0d}
+.score{text-align:center;background:linear-gradient(140deg,#101747,#243da5);color:#fff;padding:24px;border-radius:14px}
+.score small{display:block;color:#dce4ff;font-weight:700;letter-spacing:2px}.total{font-size:clamp(48px,12vw,76px);font-weight:900;line-height:1.2}.meta{font-size:17px;color:#fce28a;font-weight:800}
+.teams{display:flex;justify-content:space-between;gap:10px;margin-top:16px;text-align:center}.teams div{flex:1;background:#f2f4ff;padding:12px;border-radius:10px;font-weight:800}
+.controls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.controls button,button{border:0;border-radius:10px;padding:13px;background:var(--blue);color:white;font-weight:800;font-size:16px}.controls .wicket,.danger{background:#c52e52}.secondary{background:#e9edff;color:#263a9d}
+input{width:100%;padding:12px;border:1px solid #d9deee;border-radius:9px;margin:6px 0 10px;font:inherit}
+.hidden{display:none!important}.muted{color:#68718f;font-size:13px}.status{text-align:center;font-weight:800;color:#177347}
+@media(max-width:420px){.controls{grid-template-columns:repeat(3,1fr)}.card{padding:12px}}
+</style></head>
+<body>
+<header><h1>🏏 BPL DUMMY MATCH</h1><p>PUBLIC LIVE TESTING SCOREBOARD · NOT AN OFFICIAL TOURNAMENT MATCH</p></header>
+<main>
+<section class="card">
+ <div class="score"><small>LIVE TEST SCORE</small><div class="total"><span id="runs">0</span>/<span id="wickets">0</span></div><div class="meta"><span id="overs">0.0</span> OVERS</div></div>
+ <div class="teams"><div>🟡 TEST TIGERS</div><div>🔵 TEST WARRIORS</div></div>
+ <p id="matchStatus" class="status">Waiting for the test scorer to start…</p>
+ <p class="muted" style="text-align:center">This is separate from BPL 2027 official scores, fixtures, points table and player statistics.</p>
+</section>
+<section class="card hidden" id="scoringPanel">
+ <h2 style="margin-top:0">Admin scoring controls</h2>
+ <p class="muted">Only the primary BPL admin account can change this dummy score.</p>
+ <div class="controls">
+  <button data-run="0">0</button><button data-run="1">1</button><button data-run="2">2</button><button data-run="3">3</button><button data-run="4">4</button><button data-run="6">6</button>
+  <button class="wicket" id="wicketBtn">WICKET</button><button class="secondary" id="undoBtn">UNDO</button><button class="danger" id="resetBtn">RESET TEST</button>
+ </div>
+ <p id="adminStatus" class="muted" role="status"></p>
+</section>
+<section class="card" id="loginPanel">
+ <h2 style="margin-top:0">Admin sign in</h2><p class="muted">Sign in to operate the dummy scoreboard. Visitors can watch without signing in.</p>
+ <form id="loginForm"><label>Email</label><input id="email" type="email" required autocomplete="username"><label>Password</label><input id="password" type="password" required autocomplete="current-password"><button type="submit" style="width:100%">Admin Sign In</button></form>
+ <p id="loginError" class="muted"></p>
+</section>
+<section class="card hidden" id="signedInPanel"><span class="status">ADMIN SCORING ENABLED</span> <button id="logoutBtn" class="secondary" style="float:right;padding:7px 10px;font-size:12px">Sign out</button><div style="clear:both"></div></section>
+</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,onSnapshot,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyD6tp2fe0v7cZBgZohMUJfeMj0VIWqmzVA",authDomain:"bpl-2027.firebaseapp.com",projectId:"bpl-2027",storageBucket:"bpl-2027.firebasestorage.app",messagingSenderId:"106370575923",appId:"1:106370575923:web:cf44e7d67f086b5bf97d46",measurementId:"G-LFYFD4F9YP"};
+const ADMIN_UID="cFqMxBSSGBfSDAG5Yu4iwUgFJpK2";
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),scoreRef=doc(db,"testLiveScores","publicDummy");
+const $=id=>document.getElementById(id);let current={runs:0,wickets:0,balls:0,history:[]};
+function paint(data){current=data||{runs:0,wickets:0,balls:0,history:[]};$("runs").textContent=current.runs||0;$("wickets").textContent=current.wickets||0;$("overs").textContent=Math.floor((current.balls||0)/6)+"."+((current.balls||0)%6);$("matchStatus").textContent=current.started?"TEST MATCH IN PROGRESS": "Waiting for the test scorer to start…";}
+onSnapshot(scoreRef,s=>paint(s.exists()?s.data():null),e=>{$("matchStatus").textContent="Score connection error: "+e.message;});
+onAuthStateChanged(auth,user=>{const admin=!!user&&user.uid===ADMIN_UID;$("loginPanel").classList.toggle("hidden",admin);$("scoringPanel").classList.toggle("hidden",!admin);$("signedInPanel").classList.toggle("hidden",!admin);if(user&&!admin){$("loginError").textContent="This account is not authorised to score.";signOut(auth);}});
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginError").textContent="Signing in…";try{await signInWithEmailAndPassword(auth,$("email").value,$("password").value);$("loginError").textContent="";}catch(err){$("loginError").textContent=err.message;}});
+$("logoutBtn").addEventListener("click",()=>signOut(auth));
+async function changeScore(kind,value=0){if(auth.currentUser?.uid!==ADMIN_UID)return;const status=$("adminStatus");status.textContent="Saving…";try{await runTransaction(db,async tx=>{const snap=await tx.get(scoreRef);const old=snap.exists()?snap.data():{runs:0,wickets:0,balls:0,history:[],started:false};const history=Array.isArray(old.history)?old.history.slice(-49):[];history.push({runs:old.runs||0,wickets:old.wickets||0,balls:old.balls||0,started:!!old.started});let next={...old,history,started:true,updatedAt:serverTimestamp()};if(kind==="run"){next.runs=(old.runs||0)+value;next.balls=(old.balls||0)+1;}else if(kind==="wicket"){next.wickets=Math.min(10,(old.wickets||0)+1);next.balls=(old.balls||0)+1;}else if(kind==="undo"){const prev=history.pop();if(prev)next={...prev,history,updatedAt:serverTimestamp()};else next={runs:0,wickets:0,balls:0,history:[],started:false,updatedAt:serverTimestamp()};}else if(kind==="reset"){next={runs:0,wickets:0,balls:0,history:[],started:false,updatedAt:serverTimestamp()};}tx.set(scoreRef,next);});status.textContent="Saved. Public scoreboard updated.";}catch(err){status.textContent="Save failed: "+err.message;}}
+document.querySelectorAll("[data-run]").forEach(b=>b.addEventListener("click",()=>changeScore("run",Number(b.dataset.run))));
+$("wicketBtn").addEventListener("click",()=>changeScore("wicket"));$("undoBtn").addEventListener("click",()=>changeScore("undo"));$("resetBtn").addEventListener("click",()=>{if(confirm("Reset the dummy test score only?"))changeScore("reset");});
+</script></body></html>
